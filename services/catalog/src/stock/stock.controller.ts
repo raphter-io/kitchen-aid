@@ -1,5 +1,5 @@
 import type { AccessTokenClaims } from "@app/contracts";
-import { ApiError, parseBody, withScope } from "@app/shared";
+import { parseBody } from "@app/shared";
 import {
   Body,
   Controller,
@@ -11,10 +11,10 @@ import {
   Post,
   Query,
 } from "@nestjs/common";
-import pg from "pg";
 import { CurrentAccess, RequireOneOf } from "../access/token.guard.ts";
 import { IdempotencyKey } from "../writes.ts";
 import { pageQuery } from "./history.ts";
+import { StockService, stockQuery } from "./stock.service.ts";
 import { newStockCount, StockCountsService } from "./stock-counts.service.ts";
 import {
   movementQuery,
@@ -27,16 +27,16 @@ import {
 export class StockController {
   readonly #counts: StockCountsService;
   readonly #movements: StockMovementsService;
-  readonly #pool: pg.Pool;
+  readonly #stock: StockService;
 
   constructor(
     @Inject(StockCountsService) counts: StockCountsService,
     @Inject(StockMovementsService) movements: StockMovementsService,
-    @Inject(pg.Pool) pool: pg.Pool,
+    @Inject(StockService) stock: StockService,
   ) {
     this.#counts = counts;
     this.#movements = movements;
-    this.#pool = pool;
+    this.#stock = stock;
   }
 
   @RequireOneOf("stock_count.submit")
@@ -101,25 +101,14 @@ export class StockController {
   }
 
   @RequireOneOf("stock.view")
+  @Get("stock")
+  overview(@CurrentAccess() access: AccessTokenClaims, @Query() query: unknown) {
+    return this.#stock.overview(access, parseBody(stockQuery, query));
+  }
+
+  @RequireOneOf("stock.view")
   @Get("items/:itemId/stock")
-  async ofItem(
-    @CurrentAccess() access: AccessTokenClaims,
-    @Param("itemId", ParseUUIDPipe) id: string,
-  ) {
-    const { rows } = await withScope(this.#pool, { establishmentId: access.establishment }, (db) =>
-      db.query(
-        `SELECT i.id AS "itemId", i.base_unit_code AS "baseUnit",
-             coalesce(sum(s.quantity), 0)::float AS quantity,
-             max(s.counted_at) AS "lastCountedAt",
-             coalesce(json_agg(json_build_object('zoneId', s.zone_id,
-               'quantity', s.quantity::float, 'countedAt', s.counted_at) ORDER BY s.zone_id)
-               FILTER (WHERE s.item_id IS NOT NULL), '[]') AS places
-           FROM items i LEFT JOIN stock_at(now(), ARRAY[$1::uuid]) s ON s.item_id = i.id
-           WHERE i.id = $1 GROUP BY i.id`,
-        [id],
-      ),
-    );
-    if (!rows[0]) throw new ApiError(404, "not_found", "Nothing here has this id");
-    return rows[0];
+  ofItem(@CurrentAccess() access: AccessTokenClaims, @Param("itemId", ParseUUIDPipe) id: string) {
+    return this.#stock.ofItem(access, id);
   }
 }

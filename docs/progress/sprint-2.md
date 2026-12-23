@@ -1,6 +1,6 @@
 # Sprint 2: stock and stock counts
 
-**Status**: PR-12 to PR-14 merged, PR-15 in progress. The order is still open to change: the owner has not approved it yet.
+**Status**: PR-12 to PR-15 merged, PR-16 in progress. The order is still open to change: the owner has not approved it yet.
 
 **Goal**: the chef counts a cold room on a phone, or an agent does it from what the chef said, and the app knows what is left.
 

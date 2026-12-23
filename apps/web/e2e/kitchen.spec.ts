@@ -156,6 +156,37 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     await page.getByRole("link", { name: /Chambre froide/ }).click();
   });
 
+  await test.step("what is left, and what is lost", async () => {
+    await expect(page.getByRole("link", { name: /Beurre doux.*870 g/ })).toBeVisible();
+    await navigation.getByRole("link", { name: "Cuisine" }).click();
+    const alert = page.getByRole("region", { name: "Bientôt à court" });
+    await expect(alert.getByRole("link", { name: /Beurre doux 870 g/ })).toBeVisible();
+    await alert.getByRole("link").click();
+    await expect(page.getByText("Sous l’alerte de 2,5 kg")).toBeVisible();
+
+    const note = page.getByRole("button", { name: "Noter une perte, une sortie ou une livraison" });
+    await note.click();
+    await page.getByLabel("Quantité").fill("1");
+    await page.getByRole("button", { name: "Noter", exact: true }).click();
+    await expect(page.getByText("Perte notée : 250 g.")).toBeVisible();
+    const stock = page.getByRole("region", { name: "Stock" });
+    await expect(stock.locator(".left")).toContainText("620 g");
+    await stock.getByRole("button", { name: "Annuler" }).click();
+    await expect(stock.locator(".left")).toContainText("870 g");
+
+    await note.click();
+    await page.getByLabel("Livraison").check();
+    await page.getByLabel("Quantité").fill("2");
+    await page.getByLabel("Unité").selectOption("kg");
+    await page.getByRole("button", { name: "Noter", exact: true }).click();
+    await expect(stock.locator(".left")).toContainText("2,87 kg");
+    await expect(page.getByText("Sous l’alerte")).toHaveCount(0);
+    await navigation.getByRole("link", { name: "Cuisine" }).click();
+    await expect(page.getByRole("link", { name: /Chambre froide/ })).toBeVisible();
+    await expect(alert).toHaveCount(0);
+    await page.getByRole("link", { name: /Chambre froide/ }).click();
+  });
+
   await test.step("archiving and restoring", async () => {
     await page.getByRole("link", { name: /Beurre doux/ }).click();
     await page.getByRole("button", { name: "Archiver", exact: true }).click();

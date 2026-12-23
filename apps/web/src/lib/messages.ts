@@ -21,6 +21,8 @@ const MESSAGES: Readonly<Record<string, string>> = {
   unknown_item: "Un des articles a été archivé. Recharge la page : ta saisie est gardée.",
   unknown_packaging:
     "Un des conditionnements a été archivé. Recharge la page : ta saisie est gardée.",
+  quantity_too_small: "Cette quantité est trop petite pour l’unité de l’article.",
+  already_cancelled: "C’est déjà annulé. Recharge la page.",
   quantity_too_large: "Une des quantités est beaucoup trop grande. Vérifie-la.",
   in_the_future: "L’heure du téléphone est en avance. Règle-la, puis réessaie.",
   invalid_request: "Une valeur n’est pas acceptée. Vérifie les champs.",

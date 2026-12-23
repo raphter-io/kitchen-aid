@@ -606,6 +606,20 @@
           }
         },
         {
+          "name": "Items under their alert level",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/stock?low=true",
+            "description": "Without `low`, every item. Items nobody ever counted are left out."
+          }
+        },
+        {
           "name": "How much is left",
           "request": {
             "method": "GET",
