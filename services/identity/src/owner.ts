@@ -1,0 +1,53 @@
+import { randomUUID } from "node:crypto";
+import { withScope } from "@app/shared";
+import type { Pool } from "pg";
+import { hashPassword, MIN_PASSWORD_LENGTH } from "./auth/passwords.ts";
+
+export interface NewOwner {
+  email: string;
+  displayName: string;
+  establishment: string;
+  password: string;
+}
+
+/** Creates an account with its first establishment, where it holds every permission. */
+export async function createOwner(pool: Pool, owner: NewOwner): Promise<string> {
+  if (owner.password.length < MIN_PASSWORD_LENGTH || owner.password.length > 128) {
+    throw new Error(`The password must have between ${MIN_PASSWORD_LENGTH} and 128 characters`);
+  }
+  const passwordHash = await hashPassword(owner.password);
+  const userId = randomUUID();
+  const establishmentId = randomUUID();
+  await withScope(pool, { userId, establishmentId }, async (db) => {
+    await db.query(
+      "INSERT INTO users (id, email, display_name, password_hash) VALUES ($1, $2, $3, $4)",
+      [userId, owner.email, owner.displayName, passwordHash],
+    );
+    await db.query("INSERT INTO establishments (id, name, owner_user_id) VALUES ($1, $2, $3)", [
+      establishmentId,
+      owner.establishment,
+      userId,
+    ]);
+    const role = await db.query<{ id: string }>(
+      "INSERT INTO roles (establishment_id, name) VALUES ($1, 'Chef') RETURNING id",
+      [establishmentId],
+    );
+    const roleId = role.rows[0]?.id;
+    await db.query(
+      `INSERT INTO role_permissions (establishment_id, role_id, permission_code)
+       SELECT $1, $2, code FROM permissions`,
+      [establishmentId, roleId],
+    );
+    await db.query(
+      `INSERT INTO memberships (establishment_id, user_id, role_id, starts_on)
+       SELECT id, $2, $3, (now() AT TIME ZONE timezone)::date FROM establishments WHERE id = $1`,
+      [establishmentId, userId, roleId],
+    );
+    await db.query(
+      `INSERT INTO security_events (establishment_id, actor_type, actor_id, event_type)
+       VALUES ($1, 'user', $2, 'account.created')`,
+      [establishmentId, userId],
+    );
+  });
+  return userId;
+}

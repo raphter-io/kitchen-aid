@@ -1,7 +1,10 @@
 import { Controller, Get, Inject, ServiceUnavailableException } from "@nestjs/common";
 
+import { Public } from "./auth/session.guard.ts";
+
 export const IS_READY = Symbol("IS_READY");
 
+@Public()
 @Controller()
 export class HealthController {
   readonly #isReady: () => Promise<boolean>;

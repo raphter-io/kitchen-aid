@@ -1,0 +1,91 @@
+openapi: 3.1.0
+info:
+  title: Identity API
+  version: 1.0.0
+  description: Served under /api/identity by the gateway.
+servers:
+  - url: /api/identity
+security:
+  - session: []
+paths:
+  /v1/sessions:
+    post:
+      summary: Sign in
+      description: |
+        The answer is the same for an unknown address, a wrong password and a
+        blocked account, so that it never reveals which accounts exist.
+        The gateway limits how often a client can call this route (429).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SignInRequest" }
+      responses:
+        "201":
+          description: Signed in. The session is in the `__Host-session` cookie.
+          headers:
+            Set-Cookie: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+  /v1/sessions/current:
+    delete:
+      summary: Sign out
+      responses:
+        "204": { description: Signed out. The session can no longer be used. }
+        "401": { $ref: "#/components/responses/Error" }
+  /v1/me:
+    get:
+      summary: The signed-in person and where they work
+      responses:
+        "200":
+          description: The signed-in person
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: __Host-session }
+  responses:
+    Error:
+      description: The request was refused
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    SignInRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 1, maxLength: 128 }
+    Me:
+      type: object
+      additionalProperties: false
+      required: [id, email, displayName, establishments]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        displayName: { type: string }
+        establishments:
+          description: Where the person works today
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code: { type: string, description: Stable, meant for programs }
+        message: { type: string, description: Meant for developers, not for display }
