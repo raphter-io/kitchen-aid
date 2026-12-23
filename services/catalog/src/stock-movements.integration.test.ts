@@ -200,3 +200,45 @@ test("the history is read page by page", async () => {
   expect(quantities).toEqual([1, 2, 3]);
   expect(rest.nextCursor).toBeNull();
 });
+
+test("items under their alert level stand out, unless nothing is known about them", async () => {
+  const item = async (name: string, minStock: number | null) =>
+    (await post("/v1/items", { name, kind: "purchased", baseUnit: "g", minStock })).json().id;
+  const flour = await item("Farine", 1000);
+  const sugar = await item("Sucre", 1000);
+  await item("Sel", 1000); // never counted
+  await record("receipt", flour, 999);
+  await record("receipt", sugar, 1000);
+  await record("issue", butter, 5); // no alert level
+
+  const low = (await chef.call("GET", "/v1/stock?low=true")).json().items;
+  expect(low).toEqual([
+    {
+      itemId: flour,
+      name: "Farine",
+      baseUnit: "g",
+      quantity: 999,
+      minStock: 1000,
+      parLevel: null,
+      lastCountedAt: null,
+    },
+  ]);
+
+  const some = await chef.call("GET", `/v1/stock?itemId=${sugar}&itemId=${butter}`);
+  expect(some.json().items).toMatchObject([
+    { name: "Beurre", quantity: -5 },
+    { name: "Sucre", quantity: 1000 },
+  ]);
+  const one = (await chef.call("GET", `/v1/stock?itemId=${cream}`)).json().items;
+  expect(one).toMatchObject([{ name: "Crème", quantity: null, lastCountedAt: null }]);
+  expect((await chef.call("GET", "/v1/stock")).json().items).toHaveLength(5);
+  expect((await chef.call("GET", "/v1/stock?itemId=nope")).statusCode).toBe(400);
+});
+
+test("what is left is only for those who may see the stock", async () => {
+  const cook = catalog.person(camping, ["stock_count.submit"]);
+  expect((await cook.call("GET", "/v1/stock")).statusCode).toBe(403);
+  await record("receipt", butter, 5);
+  const rival = catalog.person(await catalog.newEstablishment("Bistro"));
+  expect((await rival.call("GET", `/v1/stock?itemId=${butter}`)).json().items).toEqual([]);
+});

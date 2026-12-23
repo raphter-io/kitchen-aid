@@ -9,6 +9,7 @@ export type StorageZone = catalog["schemas"]["StorageZone"];
 export type ZoneType = StorageZone["zoneType"];
 export type SpokenQuantity = catalog["schemas"]["SpokenQuantity"];
 export type StockCount = catalog["schemas"]["StockCount"];
+export type MovementType = catalog["schemas"]["NewStockMovements"]["type"];
 export type Category = catalog["schemas"]["Category"];
 export type ReferenceData = catalog["schemas"]["ReferenceData"];
 

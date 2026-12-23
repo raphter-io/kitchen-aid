@@ -967,6 +967,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How much is left of several items
+         * @description Needs `stock.view`. Active items, sorted by name.
+         *     With `low`, only those under their alert level. An item nobody ever counted nor moved
+         *     is not one of them: nothing is known about it.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Repeat it for each item. All of them without it. */
+                    itemId?: string[];
+                    low?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One entry per item */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockOverview"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/items/{itemId}/stock": {
         parameters: {
             query?: never;
@@ -1622,6 +1670,20 @@ export interface components {
                 itemCount: number;
             }[];
             nextCursor: string | null;
+        };
+        StockOverview: {
+            items: {
+                /** Format: uuid */
+                itemId: string;
+                name: string;
+                baseUnit: string;
+                /** @description Everywhere, in the base unit. Empty when nothing is known. */
+                quantity: number | null;
+                minStock: number | null;
+                parLevel: number | null;
+                /** Format: date-time */
+                lastCountedAt: string | null;
+            }[];
         };
         ItemStock: {
             /** Format: uuid */

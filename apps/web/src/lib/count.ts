@@ -65,16 +65,20 @@ export function totalOf(item: Countable, entries: Entry[]): number | null {
   return total === null ? null : Math.round(total * 1000) / 1000;
 }
 
-/** What to send, in the words of the person: the API converts. */
+/** A quantity in the words of the person: the API converts. */
+export const toLine = (item: Countable, quantity: number, measure: string): SpokenQuantity => ({
+  itemId: item.id,
+  quantity,
+  ...(item.packagings.some((it) => it.id === measure)
+    ? { packagingId: measure }
+    : { unit: measure }),
+});
+
 export function toLines(items: Countable[], entries: Draft["entries"]): SpokenQuantity[] {
   return items.flatMap((item) =>
     (entries[item.id] ?? []).flatMap(({ text, measure }) => {
       const quantity = parseQuantity(text);
-      if (quantity === null) return [];
-      const packaged = item.packagings.some((it) => it.id === measure);
-      return [
-        { itemId: item.id, quantity, ...(packaged ? { packagingId: measure } : { unit: measure }) },
-      ];
+      return quantity === null ? [] : [toLine(item, quantity, measure)];
     }),
   );
 }

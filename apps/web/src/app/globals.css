@@ -482,6 +482,27 @@ summary {
   cursor: pointer;
 }
 
+/* Stock */
+
+.left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1rem;
+}
+
+.left strong {
+  font:
+    800 2.25rem / 1.1 "Sofia Sans Semi Condensed Variable",
+    system-ui,
+    sans-serif;
+}
+
+.low {
+  color: var(--alert);
+  font-weight: 700;
+}
+
 /* Count: down the shelf, one hand on the phone */
 
 .lines .count {
@@ -528,7 +549,8 @@ summary {
   gap: 0.5rem;
 }
 
-.resumed {
+.resumed,
+.done {
   padding: 0.5rem 1rem;
   background: var(--paper);
 }

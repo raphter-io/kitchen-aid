@@ -458,6 +458,28 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+  /v1/stock:
+    get:
+      summary: How much is left of several items
+      description: |
+        Needs `stock.view`. Active items, sorted by name.
+        With `low`, only those under their alert level. An item nobody ever counted nor moved
+        is not one of them: nothing is known about it.
+      parameters:
+        - name: itemId
+          in: query
+          description: Repeat it for each item. All of them without it.
+          schema: { type: array, maxItems: 200, items: { type: string, format: uuid } }
+        - { name: low, in: query, schema: { type: boolean, default: false } }
+      responses:
+        "200":
+          description: One entry per item
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StockOverview" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
   /v1/items/{itemId}/stock:
     get:
       summary: How much of an item is left
@@ -1019,6 +1041,27 @@ components:
               actor: { $ref: "#/components/schemas/Actor" }
               itemCount: { type: integer, minimum: 1 }
         nextCursor: { type: [string, "null"] }
+    StockOverview:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [itemId, name, baseUnit, quantity, minStock, parLevel, lastCountedAt]
+            properties:
+              itemId: { type: string, format: uuid }
+              name: { type: string }
+              baseUnit: { type: string }
+              quantity:
+                type: [number, "null"]
+                description: Everywhere, in the base unit. Empty when nothing is known.
+              minStock: { type: [number, "null"] }
+              parLevel: { type: [number, "null"] }
+              lastCountedAt: { type: [string, "null"], format: date-time }
     ItemStock:
       type: object
       additionalProperties: false

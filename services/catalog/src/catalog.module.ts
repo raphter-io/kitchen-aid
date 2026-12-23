@@ -5,6 +5,7 @@ import { CategoriesController } from "./organization/categories.controller.ts";
 import { ReferenceDataController } from "./organization/reference-data.controller.ts";
 import { StorageZonesController } from "./organization/storage-zones.controller.ts";
 import { StockController } from "./stock/stock.controller.ts";
+import { StockService } from "./stock/stock.service.ts";
 import { StockCountsService } from "./stock/stock-counts.service.ts";
 import { StockMovementsService } from "./stock/stock-movements.service.ts";
 
@@ -16,6 +17,6 @@ import { StockMovementsService } from "./stock/stock-movements.service.ts";
     ReferenceDataController,
     StockController,
   ],
-  providers: [ItemsService, StockCountsService, StockMovementsService],
+  providers: [ItemsService, StockCountsService, StockMovementsService, StockService],
 })
 export class CatalogModule {}

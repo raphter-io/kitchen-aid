@@ -3,6 +3,7 @@
 import { useParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { ItemForm } from "../../../../components/item-form.tsx";
+import { ItemStock } from "../../../../components/item-stock.tsx";
 import { useKitchen } from "../../../../components/kitchen.tsx";
 import { Packagings } from "../../../../components/packagings.tsx";
 import { Notice, Tape } from "../../../../components/ui.tsx";
@@ -87,6 +88,8 @@ export default function ItemPage() {
             </Tape>
           ))}
       </p>
+      <ItemStock item={item} zones={zones} />
+      <h2>Fiche</h2>
       <dl className="facts">
         {item.aliases.length > 0 && (
           <div>

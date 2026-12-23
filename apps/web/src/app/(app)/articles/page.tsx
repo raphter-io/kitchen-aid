@@ -5,11 +5,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useKitchen } from "../../../components/kitchen.tsx";
 import { Notice, Select, Tape } from "../../../components/ui.tsx";
-import { read } from "../../../lib/api.ts";
+import { type Item, read } from "../../../lib/api.ts";
 import { useAction, useLoad } from "../../../lib/hooks.ts";
-import { formatUnit } from "../../../lib/quantities.ts";
+import { formatQuantity, formatUnit } from "../../../lib/quantities.ts";
 
 const TYPING_PAUSE_MS = 250;
+/** How many items the API takes at once. */
+const STOCK_BATCH = 100;
 
 export default function ItemsPage() {
   const router = useRouter();
@@ -22,6 +24,7 @@ export default function ItemsPage() {
   const archived = params.get("archives") === "1";
   const [typed, setTyped] = useState(search);
   const more = useAction();
+  const seesStock = can("stock.view");
 
   const filter = useCallback(
     (name: string, value: string) => {
@@ -67,6 +70,27 @@ export default function ItemsPage() {
     [catalog, archived, search, zoneId, categoryId],
   );
   const { data: page, error, setData } = useLoad(useCallback(() => load(), [load]));
+
+  // Comes after the list, which does not wait for it.
+  const shown = page?.items;
+  const { data: stock } = useLoad(
+    useCallback(async () => {
+      if (!seesStock || !shown?.length) return new Map<string, number | null>();
+      const batches = [];
+      for (let start = 0; start < shown.length; start += STOCK_BATCH) {
+        const itemId = shown.slice(start, start + STOCK_BATCH).map((item) => item.id);
+        batches.push(read(catalog.GET("/v1/stock", { params: { query: { itemId } } })));
+      }
+      const answers = await Promise.all(batches);
+      return new Map(
+        answers.flatMap(({ items }) => items.map((it) => [it.itemId, it.quantity] as const)),
+      );
+    }, [catalog, seesStock, shown]),
+  );
+  const leftOf = (item: Item) => {
+    const quantity = stock?.get(item.id);
+    return quantity == null ? formatUnit(item.baseUnit) : formatQuantity(quantity, item.baseUnit);
+  };
 
   const loadMore = (cursor: string) =>
     more.run(async () => {
@@ -142,7 +166,7 @@ export default function ItemsPage() {
                     </Tape>
                   ))}
               </span>
-              <span className="aside">{formatUnit(item.baseUnit)}</span>
+              <span className="aside">{leftOf(item)}</span>
             </Link>
           </li>
         ))}
