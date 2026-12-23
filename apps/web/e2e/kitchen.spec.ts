@@ -11,7 +11,11 @@ async function signIn(page: Page, { email, password }: Owner) {
 
 const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
 
-test("a chef secures the account, sets the kitchen up and finds an item", async ({ page }) => {
+test("a chef secures the account, sets the kitchen up and finds an item", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
   const problems: string[] = [];
   page.on("pageerror", (error) => problems.push(error.message));
   page.on("console", (message) => {
@@ -195,8 +199,56 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     await expect(page.getByRole("button", { name: "Modifier" })).toBeVisible();
   });
 
+  await test.step("an agent counts with its own access, until it is withdrawn", async () => {
+    await navigation.getByRole("link", { name: "Compte", exact: true }).click();
+    await page.getByRole("link", { name: "Gérer les accès des agents" }).click();
+    await page.getByRole("button", { name: "Donner un accès" }).click();
+    await page.getByLabel("Nom de l’agent").fill("Lucy");
+    await page.getByRole("button", { name: "Créer l’accès" }).click();
+    const token = await page.locator("code").innerText();
+    await page.getByRole("button", { name: "J’ai rangé la clé" }).click();
+    await expect(page.getByText(token)).toHaveCount(0);
+    await expect(page.getByText("Pas encore venu")).toBeVisible();
+
+    // From here, only what the guide says, without the chef's session.
+    const agent = await playwright.request.newContext({ baseURL: baseURL ?? "" });
+    expect(await (await agent.get("/agent-guide.md")).text()).toContain("/v1/agent/access-tokens");
+    const enter = () =>
+      agent.post("/api/identity/v1/agent/access-tokens", {
+        headers: { authorization: `Bearer ${token}` },
+      });
+    const { accessToken } = await (await enter()).json();
+    const authorization = `Bearer ${accessToken}`;
+    const found = await agent.get("/api/catalog/v1/items?search=beurre", {
+      headers: { authorization },
+    });
+    const [butter] = (await found.json()).items;
+    const count = await agent.post("/api/catalog/v1/stock-counts", {
+      headers: { authorization, "idempotency-key": crypto.randomUUID() },
+      data: {
+        zoneId: butter.zoneIds[0],
+        lines: [{ itemId: butter.id, quantity: 4, packagingId: butter.packagings[0].id }],
+      },
+    });
+    expect(count.status()).toBe(201);
+
+    await navigation.getByRole("link", { name: "Inventaire" }).click();
+    await page.getByRole("link", { name: /un agent/ }).click();
+    await expect(page.getByText(/par un agent/)).toBeVisible();
+    await expect(page.getByText("1 kg", { exact: true })).toBeVisible();
+
+    await navigation.getByRole("link", { name: "Compte", exact: true }).click();
+    await page.getByRole("link", { name: "Gérer les accès des agents" }).click();
+    await expect(page.getByText(/Dernier passage/)).toBeVisible();
+    await page.getByRole("button", { name: "Retirer l’accès de Lucy" }).click();
+    await page.getByRole("button", { name: "Oui, retirer" }).click();
+    await expect(page.getByText("Aucun agent n’a accès")).toBeVisible();
+    expect((await enter()).status()).toBe(401);
+    await agent.dispose();
+  });
+
   await test.step("signing in again takes the phone", async () => {
-    await navigation.getByRole("link", { name: "Compte" }).click();
+    await navigation.getByRole("link", { name: "Compte", exact: true }).click();
     await page.getByRole("button", { name: "Se déconnecter" }).click();
     await expect(page).toHaveURL(/connexion$/);
     await signIn(page, owner);

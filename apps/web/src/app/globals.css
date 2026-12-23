@@ -192,6 +192,10 @@ form {
   cursor: pointer;
 }
 
+.link.danger {
+  color: var(--alert);
+}
+
 .actions {
   display: grid;
   grid-auto-flow: column;
@@ -563,6 +567,11 @@ summary {
   margin: 0 -1.25rem;
   padding: 0.75rem 1.25rem;
   background: var(--steel);
+}
+
+.secret {
+  padding: 0 1.25rem 1.25rem;
+  background: var(--paper);
 }
 
 /* Two-factor authentication */

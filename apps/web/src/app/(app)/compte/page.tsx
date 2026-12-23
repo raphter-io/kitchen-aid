@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useKitchen } from "../../../components/kitchen.tsx";
 import { TwoFactorSetup } from "../../../components/two-factor-setup.tsx";
@@ -9,7 +10,7 @@ import { useAction } from "../../../lib/hooks.ts";
 
 export default function AccountPage() {
   const router = useRouter();
-  const { me, establishment, choose, mustSecure } = useKitchen();
+  const { me, establishment, choose, mustSecure, can } = useKitchen();
   const { busy, error, run } = useAction();
 
   const signOut = () =>
@@ -44,6 +45,15 @@ export default function AccountPage() {
         </Select>
       )}
       <TwoFactorSetup />
+      {can("member.manage") && (
+        <section aria-labelledby="agents">
+          <h2 id="agents">Agents</h2>
+          <p>Une IA peut mettre le stock à jour à partir de ce que tu lui dis.</p>
+          <Link href="/agents" className="button quiet">
+            Gérer les accès des agents
+          </Link>
+        </section>
+      )}
       {error && <Notice>{error}</Notice>}
       <button type="button" className="button quiet" disabled={busy} onClick={signOut}>
         Se déconnecter

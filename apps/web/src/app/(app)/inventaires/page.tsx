@@ -6,7 +6,7 @@ import { useKitchen } from "../../../components/kitchen.tsx";
 import { Notice, Tape } from "../../../components/ui.tsx";
 import { read } from "../../../lib/api.ts";
 import { useLoad } from "../../../lib/hooks.ts";
-import { formatMoment } from "../../../lib/quantities.ts";
+import { formatMoment, nameOfActor } from "../../../lib/quantities.ts";
 
 const RECENT = 10;
 
@@ -65,8 +65,7 @@ export default function CountsPage() {
                     {count.itemCount} article{count.itemCount > 1 && "s"}
                   </span>
                   <small>
-                    {formatMoment(count.countedAt)}
-                    {count.actor.name && `, ${count.actor.name}`}
+                    {formatMoment(count.countedAt)}, {nameOfActor(count.actor)}
                   </small>
                 </Link>
               </li>
