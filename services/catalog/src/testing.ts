@@ -17,6 +17,8 @@ import { replicaHandlers } from "./replicas.ts";
 export const CHEF = [
   "stock.view",
   "stock_count.submit",
+  "stock_movement.create",
+  "stock_movement.view",
   "item.create",
   "item.update",
   "item.archive",

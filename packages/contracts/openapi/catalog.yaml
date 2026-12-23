@@ -542,6 +542,100 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /v1/stock-movements:
+    get:
+      summary: What went in and out, the most recent first
+      description: |
+        Needs `stock_movement.view`. Follow `nextCursor` to read the rest.
+      parameters:
+        - $ref: "#/components/parameters/filterItem"
+        - $ref: "#/components/parameters/cursor"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: One page of movements
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StockMovementPage" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Record a delivery, a use or a loss
+      description: |
+        Needs `stock_movement.create`. One call holds a whole delivery, all or nothing.
+
+        Quantities are positive: the type says whether they come in (`receipt`) or go out
+        (`issue` when used, `waste` when lost). Without a zone, the item goes in or out of the
+        one where it is kept, or of an unknown place if it has none or several.
+
+        What happened before the last count of a place does not change its stock.
+
+        Refused with the same codes as a count, and `quantity_too_small`.
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewStockMovements" }
+      responses:
+        "201":
+          description: Recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StockMovements" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/stock-transfers:
+    post:
+      summary: Move goods from one zone to another
+      description: |
+        Needs `stock_movement.create`. The total does not change. Opening a product is a
+        transfer to the zone of opened products.
+
+        Refused with the same codes as a movement.
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewStockTransfer" }
+      responses:
+        "201":
+          description: Recorded, as two movements per line
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StockMovements" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/stock-movements/{movementId}/cancel:
+    post:
+      summary: Cancel a movement
+      description: |
+        Needs `stock_movement.create`. Adds the opposite movement, dated like the first: nothing
+        is erased. Both halves of a transfer are cancelled together.
+
+        Answers 409 with `already_cancelled`, or `not_cancellable` for the gap of a count or for
+        a cancellation.
+      parameters:
+        - $ref: "#/components/parameters/movementId"
+      responses:
+        "200":
+          description: The movements that were added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StockMovements" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     accessToken:
@@ -555,6 +649,8 @@ components:
       { name: packagingId, in: path, required: true, schema: { type: string, format: uuid } }
     categoryId:
       { name: categoryId, in: path, required: true, schema: { type: string, format: uuid } }
+    movementId:
+      { name: movementId, in: path, required: true, schema: { type: string, format: uuid } }
     countId: { name: countId, in: path, required: true, schema: { type: string, format: uuid } }
     zoneId: { name: zoneId, in: path, required: true, schema: { type: string, format: uuid } }
     idempotencyKey:
@@ -571,6 +667,7 @@ components:
         description: "Part of a name or alias, whatever the case and accents",
       }
     filterCategory: { name: categoryId, in: query, schema: { type: string, format: uuid } }
+    filterItem: { name: itemId, in: query, schema: { type: string, format: uuid } }
     filterZone:
       {
         name: zoneId,
@@ -942,6 +1039,96 @@ components:
                 { type: [string, "null"], format: uuid, description: Empty when nobody said where }
               quantity: { type: number }
               countedAt: { type: [string, "null"], format: date-time }
+    NewStockMovements:
+      type: object
+      additionalProperties: false
+      required: [type, lines]
+      properties:
+        type: { type: string, enum: [receipt, issue, waste] }
+        occurredAt: { type: string, format: date-time, description: Now unless told otherwise }
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: object
+            additionalProperties: false
+            required: [itemId, quantity]
+            properties:
+              itemId: { type: string, format: uuid }
+              quantity: { type: number, exclusiveMinimum: 0 }
+              packagingId: { type: string, format: uuid }
+              unit: { type: string, description: Code of a unit }
+              zoneId: { type: [string, "null"], format: uuid }
+    NewStockTransfer:
+      type: object
+      additionalProperties: false
+      required: [fromZoneId, toZoneId, lines]
+      properties:
+        fromZoneId: { type: string, format: uuid }
+        toZoneId: { type: string, format: uuid }
+        occurredAt: { type: string, format: date-time, description: Now unless told otherwise }
+        lines:
+          {
+            type: array,
+            minItems: 1,
+            maxItems: 500,
+            items: { $ref: "#/components/schemas/SpokenQuantity" },
+          }
+    StockMovement:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          itemId,
+          itemName,
+          baseUnit,
+          zoneId,
+          type,
+          quantity,
+          occurredAt,
+          recordedAt,
+          serviceDate,
+          transferId,
+          cancels,
+          cancelledBy,
+          countId,
+          actor,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        itemId: { type: string, format: uuid }
+        itemName: { type: string }
+        baseUnit: { type: string }
+        zoneId: { type: [string, "null"], format: uuid, description: Empty when nobody said where }
+        type:
+          type: string
+          enum: [receipt, issue, waste, production_in, production_out, adjustment, transfer]
+          description: "`adjustment` is the gap found by a count"
+        quantity: { type: number, description: "In the base unit, negative when it goes out" }
+        occurredAt: { type: string, format: date-time }
+        recordedAt: { type: string, format: date-time }
+        serviceDate: { type: string, format: date, description: "1 a.m. belongs to the day before" }
+        transferId:
+          { type: [string, "null"], format: uuid, description: Shared by both halves of a transfer }
+        cancels: { type: [string, "null"], format: uuid }
+        cancelledBy: { type: [string, "null"], format: uuid }
+        countId: { type: [string, "null"], format: uuid }
+        actor: { $ref: "#/components/schemas/Actor" }
+    StockMovements:
+      type: object
+      additionalProperties: false
+      required: [movements]
+      properties:
+        movements: { type: array, items: { $ref: "#/components/schemas/StockMovement" } }
+    StockMovementPage:
+      type: object
+      additionalProperties: false
+      required: [movements, nextCursor]
+      properties:
+        movements: { type: array, items: { $ref: "#/components/schemas/StockMovement" } }
+        nextCursor: { type: [string, "null"] }
     Error:
       type: object
       additionalProperties: false

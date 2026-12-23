@@ -1149,6 +1149,198 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/stock-movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What went in and out, the most recent first
+         * @description Needs `stock_movement.view`. Follow `nextCursor` to read the rest.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    itemId?: components["parameters"]["filterItem"];
+                    /** @description `nextCursor` of the previous page */
+                    cursor?: components["parameters"]["cursor"];
+                    limit?: components["parameters"]["limit"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One page of movements */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockMovementPage"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /**
+         * Record a delivery, a use or a loss
+         * @description Needs `stock_movement.create`. One call holds a whole delivery, all or nothing.
+         *
+         *     Quantities are positive: the type says whether they come in (`receipt`) or go out
+         *     (`issue` when used, `waste` when lost). Without a zone, the item goes in or out of the
+         *     one where it is kept, or of an unknown place if it has none or several.
+         *
+         *     What happened before the last count of a place does not change its stock.
+         *
+         *     Refused with the same codes as a count, and `quantity_too_small`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Unique for each thing to add, such as a UUID */
+                    "Idempotency-Key": components["parameters"]["idempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewStockMovements"];
+                };
+            };
+            responses: {
+                /** @description Recorded */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockMovements"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stock-transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move goods from one zone to another
+         * @description Needs `stock_movement.create`. The total does not change. Opening a product is a
+         *     transfer to the zone of opened products.
+         *
+         *     Refused with the same codes as a movement.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Unique for each thing to add, such as a UUID */
+                    "Idempotency-Key": components["parameters"]["idempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewStockTransfer"];
+                };
+            };
+            responses: {
+                /** @description Recorded, as two movements per line */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockMovements"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stock-movements/{movementId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a movement
+         * @description Needs `stock_movement.create`. Adds the opposite movement, dated like the first: nothing
+         *     is erased. Both halves of a transfer are cancelled together.
+         *
+         *     Answers 409 with `already_cancelled`, or `not_cancellable` for the gap of a count or for
+         *     a cancellation.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    movementId: components["parameters"]["movementId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The movements that were added */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockMovements"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1450,6 +1642,86 @@ export interface components {
                 countedAt: string | null;
             }[];
         };
+        NewStockMovements: {
+            /** @enum {string} */
+            type: "receipt" | "issue" | "waste";
+            /**
+             * Format: date-time
+             * @description Now unless told otherwise
+             */
+            occurredAt?: string;
+            lines: {
+                /** Format: uuid */
+                itemId: string;
+                quantity: number;
+                /** Format: uuid */
+                packagingId?: string;
+                /** @description Code of a unit */
+                unit?: string;
+                /** Format: uuid */
+                zoneId?: string | null;
+            }[];
+        };
+        NewStockTransfer: {
+            /** Format: uuid */
+            fromZoneId: string;
+            /** Format: uuid */
+            toZoneId: string;
+            /**
+             * Format: date-time
+             * @description Now unless told otherwise
+             */
+            occurredAt?: string;
+            lines: components["schemas"]["SpokenQuantity"][];
+        };
+        StockMovement: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            itemId: string;
+            itemName: string;
+            baseUnit: string;
+            /**
+             * Format: uuid
+             * @description Empty when nobody said where
+             */
+            zoneId: string | null;
+            /**
+             * @description `adjustment` is the gap found by a count
+             * @enum {string}
+             */
+            type: "receipt" | "issue" | "waste" | "production_in" | "production_out" | "adjustment" | "transfer";
+            /** @description In the base unit, negative when it goes out */
+            quantity: number;
+            /** Format: date-time */
+            occurredAt: string;
+            /** Format: date-time */
+            recordedAt: string;
+            /**
+             * Format: date
+             * @description 1 a.m. belongs to the day before
+             */
+            serviceDate: string;
+            /**
+             * Format: uuid
+             * @description Shared by both halves of a transfer
+             */
+            transferId: string | null;
+            /** Format: uuid */
+            cancels: string | null;
+            /** Format: uuid */
+            cancelledBy: string | null;
+            /** Format: uuid */
+            countId: string | null;
+            actor: components["schemas"]["Actor"];
+        };
+        StockMovements: {
+            movements: components["schemas"]["StockMovement"][];
+        };
+        StockMovementPage: {
+            movements: components["schemas"]["StockMovement"][];
+            nextCursor: string | null;
+        };
         Error: {
             /** @description Stable */
             code: string;
@@ -1472,6 +1744,7 @@ export interface components {
         itemId: string;
         packagingId: string;
         categoryId: string;
+        movementId: string;
         countId: string;
         zoneId: string;
         /** @description Unique for each thing to add, such as a UUID */
@@ -1479,6 +1752,7 @@ export interface components {
         /** @description Part of a name or alias, whatever the case and accents */
         search: string;
         filterCategory: string;
+        filterItem: string;
         /** @description Items kept in this zone or in one of its sub-zones */
         filterZone: string;
         archived: boolean;
