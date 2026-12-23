@@ -2,7 +2,7 @@
 
 A kitchen management app built for the chef, who keeps it from one restaurant to the next: items, storage zones, stock and stock counts. Screens and AI agents use the same API, with the same permission checks.
 
-> **Status**: the repo holds its structure, its checks and the local stack. No service runs yet.
+> **Status**: both services run behind the gateway and exchange a test event. They have no feature yet.
 
 ## Layout
 
@@ -23,8 +23,9 @@ You need Node.js (version in [`.nvmrc`](.nvmrc)) and pnpm (version in [`package.
 
 ```sh
 pnpm install
-pnpm check   # lint, types and tests, same as CI
-pnpm format  # fix formatting
+pnpm check             # lint, types and unit tests
+pnpm test:integration  # with real PostgreSQL and RabbitMQ, needs Docker
+pnpm format            # fix formatting
 ```
 
 To run the local stack (Traefik, PostgreSQL, RabbitMQ), see [`deploy`](deploy).

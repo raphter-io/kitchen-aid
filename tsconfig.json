@@ -1,0 +1,17 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "packages/contracts"
+    },
+    {
+      "path": "packages/shared"
+    },
+    {
+      "path": "services/identity"
+    },
+    {
+      "path": "services/catalog"
+    }
+  ]
+}

@@ -34,6 +34,62 @@ services:
       timeout: 3s
       retries: 12
 
+  identity-migrate:
+    build: &identity-build
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args: { SERVICE: identity }
+    image: kitchen-app/identity
+    command: ["dist/migrate.js"]
+    environment: &identity-env
+      DATABASE_URL: postgres://identity:${IDENTITY_DB_PASSWORD}@postgres:5432/identity
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+    networks: [data]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  identity:
+    build: *identity-build
+    image: kitchen-app/identity
+    environment: *identity-env
+    networks: [edge, data]
+    <<: &service
+      read_only: true
+      cap_drop: [ALL]
+      security_opt: ["no-new-privileges:true"]
+      healthcheck:
+        test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/ready"]
+        interval: 5s
+        timeout: 4s
+        retries: 12
+    depends_on:
+      identity-migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+
+  catalog-migrate:
+    build: &catalog-build
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args: { SERVICE: catalog }
+    image: kitchen-app/catalog
+    command: ["dist/migrate.js"]
+    environment: &catalog-env
+      DATABASE_URL: postgres://catalog:${CATALOG_DB_PASSWORD}@postgres:5432/catalog
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+    networks: [data]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  catalog:
+    build: *catalog-build
+    image: kitchen-app/catalog
+    environment: *catalog-env
+    networks: [edge, data]
+    <<: *service
+    depends_on:
+      catalog-migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+
   postgres:
     image: postgres:18.7-alpine
     environment:

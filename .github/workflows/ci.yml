@@ -53,22 +53,42 @@ jobs:
       - name: Types
         if: ${{ !cancelled() }}
         run: pnpm typecheck
-      - name: Tests
+      - name: Unit tests
         if: ${{ !cancelled() }}
         run: pnpm test
+      - name: Integration tests
+        if: ${{ !cancelled() }}
+        run: pnpm test:integration
 
   stack:
     name: Local stack
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: cp deploy/.env.example deploy/.env
+      - name: Build the images
+        run: docker compose -f deploy/compose.yaml build
+      - name: Install Trivy
+        env:
+          VERSION: 0.77.0
+          SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+        run: |
+          curl -fsSL --retry 3 -o /tmp/trivy.tar.gz \
+            "https://github.com/aquasecurity/trivy/releases/download/v${VERSION}/trivy_${VERSION}_Linux-64bit.tar.gz"
+          echo "${SHA256}  /tmp/trivy.tar.gz" | sha256sum --check
+          tar -xzf /tmp/trivy.tar.gz -C /tmp trivy
+      - name: Scan the images for known flaws
+        run: |
+          for service in identity catalog; do
+            /tmp/trivy image --quiet --scanners vuln --severity HIGH,CRITICAL \
+              --ignore-unfixed --exit-code 1 "kitchen-app/$service"
+          done
       - name: Start the stack
         run: docker compose -f deploy/compose.yaml up --wait --wait-timeout 180
-      - name: Check database isolation and the gateway
+      - name: Check isolation, routes and the end-to-end event
         run: deploy/verify.sh
       - name: Logs on failure
         if: ${{ failure() }}
