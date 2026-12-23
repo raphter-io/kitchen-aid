@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import type { AddressInfo } from "node:net";
+import { establishmentSaved, memberSaved } from "@app/contracts";
 import { createTokenVerifier, type TokenVerifier } from "@app/shared";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { authenticatorCode } from "../auth/totp.ts";
@@ -146,6 +147,20 @@ test("an invited person creates their account with the role chosen for them", as
   // Has access, but cannot manage people.
   expect((await call("GET", `${chef.establishment}/invitations`, { token })).statusCode).toBe(403);
   expect((await createAgent(["stock.view"], token)).statusCode).toBe(403);
+});
+
+test("the other services are told about establishments and the people who join them", async () => {
+  const { rows } = await identity.owner.query(
+    "SELECT id, event_type AS type, occurred_at, payload AS data FROM outbox ORDER BY id",
+  );
+  const events = rows.map(({ occurred_at, ...event }) => ({
+    ...event,
+    occurredAt: occurred_at.toISOString(),
+  }));
+  const establishments = events.flatMap((event) => establishmentSaved.safeParse(event).data ?? []);
+  expect(establishments.map((event) => event.data.name)).toEqual(["chef's place", "rival's place"]);
+  const members = events.flatMap((event) => memberSaved.safeParse(event).data ?? []);
+  expect(members.map((event) => event.data.displayName)).toEqual(["chef", "rival", "New"]);
 });
 
 test("an invitation link works once, even opened twice at the same time", async () => {

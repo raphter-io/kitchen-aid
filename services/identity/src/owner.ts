@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { withScope } from "@app/shared";
 import type { Pool } from "pg";
+import { announceEstablishment, announceMember } from "./announcements.ts";
 import { hashPassword, newPassword } from "./auth/passwords.ts";
 
 export interface NewOwner {
@@ -48,6 +49,8 @@ export async function createOwner(pool: Pool, owner: NewOwner): Promise<string> 
        VALUES ($1, 'user', $2, 'account.created')`,
       [establishmentId, userId],
     );
+    await announceEstablishment(db, establishmentId);
+    await announceMember(db, establishmentId, userId);
   });
   return userId;
 }

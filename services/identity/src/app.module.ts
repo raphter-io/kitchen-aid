@@ -1,5 +1,11 @@
 import { catalogPing } from "@app/contracts";
-import { connectBroker, createReadinessCheck, requireEnv, startEventConsumer } from "@app/shared";
+import {
+  connectBroker,
+  createReadinessCheck,
+  OutboxRelay,
+  requireEnv,
+  startEventConsumer,
+} from "@app/shared";
 import { Inject, Logger, Module, type OnApplicationShutdown } from "@nestjs/common";
 import pg from "pg";
 import type { Connection, Consumer } from "rabbitmq-client";
@@ -34,6 +40,15 @@ const logError = (error: unknown) => logger.error(error);
         }),
     },
     {
+      provide: OutboxRelay,
+      inject: [pg.Pool, "BROKER"],
+      useFactory: (pool: pg.Pool, broker: Connection) => {
+        const relay = new OutboxRelay(pool, broker, logError);
+        relay.start();
+        return relay;
+      },
+    },
+    {
       provide: IS_READY,
       inject: [pg.Pool, "BROKER"],
       useFactory: (pool: pg.Pool, broker: Connection) => createReadinessCheck(pool, broker),
@@ -43,14 +58,21 @@ const logError = (error: unknown) => logger.error(error);
 export class AppModule implements OnApplicationShutdown {
   readonly #broker: Connection;
   readonly #consumer: Consumer;
+  readonly #relay: OutboxRelay;
 
-  constructor(@Inject("BROKER") broker: Connection, @Inject("EVENT_CONSUMER") consumer: Consumer) {
+  constructor(
+    @Inject("BROKER") broker: Connection,
+    @Inject("EVENT_CONSUMER") consumer: Consumer,
+    @Inject(OutboxRelay) relay: OutboxRelay,
+  ) {
     this.#broker = broker;
     this.#consumer = consumer;
+    this.#relay = relay;
   }
 
   async onApplicationShutdown() {
     await this.#consumer.close();
+    await this.#relay.stop();
     await this.#broker.close();
   }
 }

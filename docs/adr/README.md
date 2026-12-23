@@ -13,3 +13,4 @@ One record per choice that is costly to undo: the context, the decision and its 
 | [0007](0007-tenant-isolation.md)      | Establishments isolated by the database          | Accepted |
 | [0008](0008-sign-in.md)               | Sign-in and sessions                             | Accepted |
 | [0009](0009-two-factor-and-tokens.md) | Two-factor authentication and access tokens      | Accepted |
+| [0010](0010-catalog-data.md)          | Items, units and categories                      | Accepted |

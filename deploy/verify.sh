@@ -65,7 +65,7 @@ echo "ok: an event went from catalog to identity"
 email="verify-$(date +%s)@example.com"
 password="verify $(date +%s) password"
 printf '%s' "$password" | docker compose exec -T identity \
-  node dist/create-owner.js "$email" "Verify" "Verify" >/dev/null || fail "the first account was not created"
+  node dist/create-owner.js "$email" "$email" "Verify" >/dev/null || fail "the first account was not created"
 sign_in() { # sign_in <password>: prints the answer with its headers
   curl -si -H 'content-type: application/json' \
     -d "{\"email\":\"$email\",\"password\":\"$1\"}" "$gateway/api/identity/v1/sessions"
@@ -76,6 +76,15 @@ cookie=$(printf '%s' "$answer" | grep -io '__Host-session=[^;]*') ||
 me() { curl -s -o /dev/null -w '%{http_code}' -H "cookie: $cookie" "$gateway/api/identity/v1/me"; }
 [ "$(me)" = 200 ] || fail "the session does not work"
 echo "ok: signing in works"
+
+tries=0
+until [ "$(db catalog "$CATALOG_DB_PASSWORD" catalog \
+  "select count(*) from user_replicas u join categories c using (establishment_id) where u.display_name = '$email'")" = 10 ]; do
+  tries=$((tries + 1))
+  [ "$tries" -lt 30 ] || fail "the catalog did not receive the new establishment"
+  sleep 1
+done
+echo "ok: the catalog knows the new establishment and its chef"
 
 # post <path under /api/identity> [body]: sends a request with the session, prints the answer
 post() {
