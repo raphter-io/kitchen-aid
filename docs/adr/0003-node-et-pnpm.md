@@ -9,7 +9,7 @@ Les services et le site sont en TypeScript. Il faut une version de Node.js maint
 ## Décision
 
 - **Node.js 26**, version LTS active, maintenue jusqu'en avril 2029.
-- **pnpm** avec ses espaces de travail (*workspaces*). Sa version est fixée dans `package.json`.
+- **pnpm** avec ses espaces de travail (_workspaces_). Sa version est fixée dans `package.json`.
 
 ## Conséquences
 
