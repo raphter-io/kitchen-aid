@@ -16,3 +16,4 @@ One record per choice that is costly to undo: the context, the decision and its 
 | [0010](0010-catalog-data.md)            | Items, units and categories                      | Accepted |
 | [0011](0011-writing-through-the-api.md) | Writing through the API                          | Accepted |
 | [0012](0012-web-site.md)                | The site                                         | Accepted |
+| [0013](0013-stock.md)                   | How the stock is computed                        | Accepted |

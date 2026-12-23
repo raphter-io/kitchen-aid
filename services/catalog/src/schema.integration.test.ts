@@ -99,6 +99,24 @@ async function createRestaurant(name: string): Promise<Restaurant> {
        VALUES ($1, $1, 'key', '')`,
       [id],
     );
+    const count = await insert(
+      `INSERT INTO stock_counts (establishment_id, zone_id, covered_zone_ids, counted_at, actor_id, actor_type)
+       VALUES ($1, $2, ARRAY[$2::uuid], now(), $1, 'user')`,
+      fridge,
+    );
+    await insert(
+      `INSERT INTO stock_count_lines
+         (establishment_id, count_id, item_id, entered_quantity, entered_unit_code, counted_quantity)
+       VALUES ($1, $2, $3, 1, 'kg', 1000)`,
+      count,
+      butter,
+    );
+    await insert(
+      `INSERT INTO stock_movements
+         (establishment_id, item_id, quantity, movement_type, occurred_at, actor_id, actor_type)
+       VALUES ($1, $2, 500, 'receipt', now(), $1, 'user')`,
+      butter,
+    );
     return { id, butter, fridge };
   });
 }
@@ -112,6 +130,9 @@ const TENANT_TABLES = [
   "storage_zones",
   "item_storage_zones",
   "idempotency_keys",
+  "stock_counts",
+  "stock_count_lines",
+  "stock_movements",
 ];
 
 test.each(TENANT_TABLES)("%s: an establishment only sees its own rows", async (table) => {
@@ -230,6 +251,8 @@ test("units of the same nature convert, counted ones do not", async () => {
 
 test.each([
   ["delete an item", "DELETE FROM items"],
+  ["rewrite a movement", "UPDATE stock_movements SET quantity = 1"],
+  ["delete a count", "DELETE FROM stock_counts"],
   ["add a unit", "INSERT INTO units VALUES ('x', 'x', 'count', NULL, 9)"],
   ["turn isolation off", "ALTER TABLE items DISABLE ROW LEVEL SECURITY"],
 ])("the service cannot %s", async (_, sql) => {
