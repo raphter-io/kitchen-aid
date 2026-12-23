@@ -22,7 +22,14 @@ refused() { # refused <account> <password> <other service's database>
 }
 refused identity "$IDENTITY_DB_PASSWORD" catalog
 refused catalog "$CATALOG_DB_PASSWORD" identity
+refused identity_app "$IDENTITY_APP_DB_PASSWORD" catalog
+refused catalog_app "$CATALOG_APP_DB_PASSWORD" identity
 echo "ok: no service reaches the other's database"
+
+if db identity_app "$IDENTITY_APP_DB_PASSWORD" identity 'create table intruder ()' >/dev/null 2>&1; then
+  fail "a running service can change its schema"
+fi
+echo "ok: a running service cannot change its schema"
 
 code=$(curl -s -o /dev/null -w '%{http_code}' -u "$RABBITMQ_USER:$RABBITMQ_PASSWORD" \
   "http://127.0.0.1:${RABBITMQ_CONSOLE_PORT:-15672}/api/overview")
