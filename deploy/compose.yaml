@@ -41,9 +41,8 @@ services:
       args: { SERVICE: identity }
     image: kitchen-app/identity
     command: ["dist/migrate.js"]
-    environment: &identity-env
+    environment:
       DATABASE_URL: postgres://identity:${IDENTITY_DB_PASSWORD}@postgres:5432/identity
-      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
     networks: [data]
     depends_on:
       postgres: { condition: service_healthy }
@@ -51,7 +50,9 @@ services:
   identity:
     build: *identity-build
     image: kitchen-app/identity
-    environment: *identity-env
+    environment:
+      DATABASE_URL: postgres://identity_app:${IDENTITY_APP_DB_PASSWORD}@postgres:5432/identity
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
     networks: [edge, data]
     <<: &service
       read_only: true
@@ -73,9 +74,8 @@ services:
       args: { SERVICE: catalog }
     image: kitchen-app/catalog
     command: ["dist/migrate.js"]
-    environment: &catalog-env
+    environment:
       DATABASE_URL: postgres://catalog:${CATALOG_DB_PASSWORD}@postgres:5432/catalog
-      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
     networks: [data]
     depends_on:
       postgres: { condition: service_healthy }
@@ -83,7 +83,9 @@ services:
   catalog:
     build: *catalog-build
     image: kitchen-app/catalog
-    environment: *catalog-env
+    environment:
+      DATABASE_URL: postgres://catalog_app:${CATALOG_APP_DB_PASSWORD}@postgres:5432/catalog
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
     networks: [edge, data]
     <<: *service
     depends_on:
@@ -95,7 +97,9 @@ services:
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
       IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?copy .env.example to .env}
+      IDENTITY_APP_DB_PASSWORD: ${IDENTITY_APP_DB_PASSWORD:?copy .env.example to .env}
       CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD:?copy .env.example to .env}
+      CATALOG_APP_DB_PASSWORD: ${CATALOG_APP_DB_PASSWORD:?copy .env.example to .env}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
