@@ -14,3 +14,14 @@ Settings: `DATABASE_URL`, `RABBITMQ_URL` and `PORT` (3000 by default). `node dis
 ## Reading and writing data
 
 The service only sees rows inside a scope. Use `withScope(pool, { establishmentId, userId }, ...)` from `@app/shared`; outside it, tables look empty. See [ADR 0007](../../docs/adr/0007-tenant-isolation.md).
+
+## First account
+
+There is no public sign-up. With the local stack running, this creates an account and its first establishment. It asks for the password, which needs at least 12 characters:
+
+```sh
+docker compose -f deploy/compose.yaml exec identity \
+  node dist/create-owner.js chef@example.com "Chef" "My restaurant"
+```
+
+The API is described in [`identity.yaml`](../../packages/contracts/openapi/identity.yaml). Every route needs a session unless it is marked `@Public()`.

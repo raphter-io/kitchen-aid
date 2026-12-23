@@ -6,6 +6,12 @@ http:
       rule: PathPrefix(`/api/identity/`)
       middlewares: [strip-service]
       service: identity
+    # Takes over from the rule above for this path, being longer.
+    identity-sign-in:
+      entryPoints: [web]
+      rule: PathPrefix(`/api/identity/v1/sessions`) && Method(`POST`)
+      middlewares: [limit-sign-in, strip-service]
+      service: identity
     catalog:
       entryPoints: [web]
       rule: PathPrefix(`/api/catalog/`)
@@ -13,6 +19,9 @@ http:
       service: catalog
 
   middlewares:
+    # Per client address: 10 attempts at once, then one every 6 seconds.
+    limit-sign-in:
+      rateLimit: { average: 10, period: 1m, burst: 10 }
     strip-service:
       stripPrefix:
         prefixes: [/api/identity, /api/catalog]

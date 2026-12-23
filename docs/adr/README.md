@@ -11,3 +11,4 @@ One record per choice that is costly to undo: the context, the decision and its 
 | [0005](0005-local-stack.md)      | Local stack: PostgreSQL 18, Traefik and RabbitMQ | Accepted |
 | [0006](0006-events.md)           | Reliable events with an outbox                   | Accepted |
 | [0007](0007-tenant-isolation.md) | Establishments isolated by the database          | Accepted |
+| [0008](0008-sign-in.md)          | Sign-in and sessions                             | Accepted |

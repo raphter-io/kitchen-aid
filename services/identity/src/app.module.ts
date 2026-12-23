@@ -3,24 +3,21 @@ import { connectBroker, createReadinessCheck, requireEnv, startEventConsumer } f
 import { Inject, Logger, Module, type OnApplicationShutdown } from "@nestjs/common";
 import pg from "pg";
 import type { Connection, Consumer } from "rabbitmq-client";
+import { AuthModule } from "./auth/auth.module.ts";
+import { DatabaseModule } from "./database.module.ts";
 import { HealthController, IS_READY } from "./health.controller.ts";
 
-const env = requireEnv(["DATABASE_URL", "RABBITMQ_URL"]);
 const logger = new Logger("Infrastructure");
 const logError = (error: unknown) => logger.error(error);
 
 @Module({
+  imports: [DatabaseModule, AuthModule],
   controllers: [HealthController],
   providers: [
     {
-      provide: pg.Pool,
-      useFactory: () => {
-        const pool = new pg.Pool({ connectionString: env.DATABASE_URL });
-        pool.on("error", logError);
-        return pool;
-      },
+      provide: "BROKER",
+      useFactory: () => connectBroker(requireEnv(["RABBITMQ_URL"]).RABBITMQ_URL, logError),
     },
-    { provide: "BROKER", useFactory: () => connectBroker(env.RABBITMQ_URL, logError) },
     {
       provide: "EVENT_CONSUMER",
       inject: [pg.Pool, "BROKER"],
@@ -42,16 +39,10 @@ const logError = (error: unknown) => logger.error(error);
   ],
 })
 export class AppModule implements OnApplicationShutdown {
-  readonly #pool: pg.Pool;
   readonly #broker: Connection;
   readonly #consumer: Consumer;
 
-  constructor(
-    @Inject(pg.Pool) pool: pg.Pool,
-    @Inject("BROKER") broker: Connection,
-    @Inject("EVENT_CONSUMER") consumer: Consumer,
-  ) {
-    this.#pool = pool;
+  constructor(@Inject("BROKER") broker: Connection, @Inject("EVENT_CONSUMER") consumer: Consumer) {
     this.#broker = broker;
     this.#consumer = consumer;
   }
@@ -59,6 +50,5 @@ export class AppModule implements OnApplicationShutdown {
   async onApplicationShutdown() {
     await this.#consumer.close();
     await this.#broker.close();
-    await this.#pool.end();
   }
 }

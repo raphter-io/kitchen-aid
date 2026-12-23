@@ -61,3 +61,27 @@ until [ "$(db identity "$IDENTITY_DB_PASSWORD" identity \
   sleep 1
 done
 echo "ok: an event went from catalog to identity"
+
+email="verify-$(date +%s)@example.com"
+password="verify $(date +%s) password"
+printf '%s' "$password" | docker compose exec -T identity \
+  node dist/create-owner.js "$email" "Verify" "Verify" >/dev/null || fail "the first account was not created"
+sign_in() { # sign_in <password>: prints the answer with its headers
+  curl -si -H 'content-type: application/json' \
+    -d "{\"email\":\"$email\",\"password\":\"$1\"}" "$gateway/api/identity/v1/sessions"
+}
+answer=$(sign_in "$password")
+cookie=$(printf '%s' "$answer" | grep -io '__Host-session=[^;]*') ||
+  fail "sign-in (wait a minute if you just ran this script): $(printf '%s' "$answer" | head -1)"
+me() { curl -s -o /dev/null -w '%{http_code}' -H "cookie: $cookie" "$gateway/api/identity/v1/me"; }
+[ "$(me)" = 200 ] || fail "the session does not work"
+curl -s -X DELETE -H "cookie: $cookie" "$gateway/api/identity/v1/sessions/current"
+[ "$(me)" = 401 ] || fail "the session still works after signing out"
+echo "ok: signing in and out works"
+
+tries=0
+until sign_in "wrong" | head -1 | grep -q 429; do
+  tries=$((tries + 1))
+  [ "$tries" -lt 20 ] || fail "the gateway does not limit sign-in attempts"
+done
+echo "ok: the gateway stops a burst of sign-in attempts"

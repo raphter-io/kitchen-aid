@@ -6,8 +6,8 @@
 | PR-02 | CI and branch protection                                            | Merged      |
 | PR-03 | Local Docker Compose stack                                          | Merged      |
 | PR-04 | Walking skeleton: two services behind Traefik, one end-to-end event | Merged      |
-| PR-05 | Identity: schema                                                    | In progress |
-| PR-06 | Identity: sign-in                                                   | To do       |
+| PR-05 | Identity: schema                                                    | Merged      |
+| PR-06 | Identity: sign-in                                                   | In progress |
 | PR-07 | Identity: two-factor authentication and tokens                      | To do       |
 | PR-08 | Catalog: schema                                                     | To do       |
 | PR-09 | Catalog: items and zones API                                        | To do       |
