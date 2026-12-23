@@ -2,7 +2,7 @@
 
 A kitchen management app built for the chef, who keeps it from one restaurant to the next: items, storage zones, stock and stock counts. Screens and AI agents use the same API, with the same permission checks.
 
-> **Status**: both services run behind the gateway. You can create the first account and sign in through the API; there is no screen yet.
+> **Status**: both services run behind the gateway. Through the API, you can sign in, invite people, give agents access, and manage items and storage zones. There is no screen yet.
 
 ## Layout
 

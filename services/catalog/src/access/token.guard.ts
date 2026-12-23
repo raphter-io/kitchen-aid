@@ -6,6 +6,7 @@ import {
   type ExecutionContext,
   Inject,
   Injectable,
+  SetMetadata,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import type { FastifyRequest } from "fastify";
@@ -20,7 +21,16 @@ export const CurrentAccess = createParamDecorator((_: unknown, context: Executio
   return access;
 });
 
-/** Every route needs an access token, unless it is marked `@Public()`. */
+const NEEDED = "neededPermissions";
+
+/** Opens a route to whoever has one of these permissions. */
+export const RequireOneOf = (first: string, ...others: string[]) =>
+  SetMetadata(NEEDED, [first, ...others]);
+
+/** Opens a route to anyone with a valid token, whatever it allows. */
+export const AnyPermission = () => SetMetadata(NEEDED, []);
+
+/** Every route needs an access token and says which permission, unless it is `@Public()`. */
 @Injectable()
 export class TokenGuard implements CanActivate {
   readonly #reflector: Reflector;
@@ -41,8 +51,14 @@ export class TokenGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<SignedRequest>();
     const token = bearerToken(request.headers.authorization);
     const access = token && (await this.#verify(token));
-    if (!access)
+    if (!access) {
       throw new ApiError(401, "invalid_access_token", "A valid access token is required");
+    }
+    const needed = this.#reflector.getAllAndOverride<string[]>(NEEDED, targets);
+    if (!needed) throw new Error(`No permission declared on ${context.getHandler().name}`);
+    if (needed.length > 0 && !needed.some((it) => access.permissions.includes(it))) {
+      throw new ApiError(403, "forbidden", `Needs ${needed.join(" or ")}`);
+    }
     request.access = access;
     return true;
   }

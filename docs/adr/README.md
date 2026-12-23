@@ -2,15 +2,16 @@
 
 One record per choice that is costly to undo: the context, the decision and its consequences. An accepted record is not rewritten; a new one replaces it.
 
-| No.                                   | Decision                                         | Status   |
-| ------------------------------------- | ------------------------------------------------ | -------- |
-| [0001](0001-monorepo.md)              | One repo for all services                        | Accepted |
-| [0002](0002-microservices.md)         | Two services, each with its own database         | Accepted |
-| [0003](0003-node-and-pnpm.md)         | Node.js 26 and pnpm                              | Accepted |
-| [0004](0004-code-checks.md)           | Biome, TypeScript 6, Vitest and gitleaks         | Accepted |
-| [0005](0005-local-stack.md)           | Local stack: PostgreSQL 18, Traefik and RabbitMQ | Accepted |
-| [0006](0006-events.md)                | Reliable events with an outbox                   | Accepted |
-| [0007](0007-tenant-isolation.md)      | Establishments isolated by the database          | Accepted |
-| [0008](0008-sign-in.md)               | Sign-in and sessions                             | Accepted |
-| [0009](0009-two-factor-and-tokens.md) | Two-factor authentication and access tokens      | Accepted |
-| [0010](0010-catalog-data.md)          | Items, units and categories                      | Accepted |
+| No.                                     | Decision                                         | Status   |
+| --------------------------------------- | ------------------------------------------------ | -------- |
+| [0001](0001-monorepo.md)                | One repo for all services                        | Accepted |
+| [0002](0002-microservices.md)           | Two services, each with its own database         | Accepted |
+| [0003](0003-node-and-pnpm.md)           | Node.js 26 and pnpm                              | Accepted |
+| [0004](0004-code-checks.md)             | Biome, TypeScript 6, Vitest and gitleaks         | Accepted |
+| [0005](0005-local-stack.md)             | Local stack: PostgreSQL 18, Traefik and RabbitMQ | Accepted |
+| [0006](0006-events.md)                  | Reliable events with an outbox                   | Accepted |
+| [0007](0007-tenant-isolation.md)        | Establishments isolated by the database          | Accepted |
+| [0008](0008-sign-in.md)                 | Sign-in and sessions                             | Accepted |
+| [0009](0009-two-factor-and-tokens.md)   | Two-factor authentication and access tokens      | Accepted |
+| [0010](0010-catalog-data.md)            | Items, units and categories                      | Accepted |
+| [0011](0011-writing-through-the-api.md) | Writing through the API                          | Accepted |

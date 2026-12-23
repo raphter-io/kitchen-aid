@@ -9,27 +9,22 @@ import { Inject, Logger, Module, type OnApplicationShutdown } from "@nestjs/comm
 import pg from "pg";
 import type { Connection, Consumer } from "rabbitmq-client";
 import { AccessModule } from "./access/access.module.ts";
+import { CatalogModule } from "./catalog.module.ts";
+import { DatabaseModule } from "./database.module.ts";
 import { HealthController, IS_READY } from "./health.controller.ts";
 import { replicaHandlers } from "./replicas.ts";
 
-const env = requireEnv(["DATABASE_URL", "RABBITMQ_URL"]);
 const logger = new Logger("Infrastructure");
 const logError = (error: unknown) => logger.error(error);
 
 @Module({
-  imports: [AccessModule],
+  imports: [DatabaseModule, AccessModule, CatalogModule],
   controllers: [HealthController],
   providers: [
     {
-      provide: pg.Pool,
-      useFactory: () => {
-        const pool = new pg.Pool({ connectionString: env.DATABASE_URL });
-        // Not the error itself: pg attaches the whole connection to it.
-        pool.on("error", (error) => logger.error(error.message, error.stack));
-        return pool;
-      },
+      provide: "BROKER",
+      useFactory: () => connectBroker(requireEnv(["RABBITMQ_URL"]).RABBITMQ_URL, logError),
     },
-    { provide: "BROKER", useFactory: () => connectBroker(env.RABBITMQ_URL, logError) },
     {
       provide: OutboxRelay,
       inject: [pg.Pool, "BROKER"],
@@ -59,18 +54,15 @@ const logError = (error: unknown) => logger.error(error);
   ],
 })
 export class AppModule implements OnApplicationShutdown {
-  readonly #pool: pg.Pool;
   readonly #broker: Connection;
   readonly #relay: OutboxRelay;
   readonly #consumer: Consumer;
 
   constructor(
-    @Inject(pg.Pool) pool: pg.Pool,
     @Inject("BROKER") broker: Connection,
     @Inject(OutboxRelay) relay: OutboxRelay,
     @Inject("EVENT_CONSUMER") consumer: Consumer,
   ) {
-    this.#pool = pool;
     this.#broker = broker;
     this.#relay = relay;
     this.#consumer = consumer;
@@ -80,6 +72,5 @@ export class AppModule implements OnApplicationShutdown {
     await this.#consumer.close();
     await this.#relay.stop();
     await this.#broker.close();
-    await this.#pool.end();
   }
 }

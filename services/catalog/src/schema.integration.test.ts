@@ -94,6 +94,11 @@ async function createRestaurant(name: string): Promise<Restaurant> {
       "INSERT INTO item_storage_zones (establishment_id, item_id, zone_id) VALUES ($1, $2, $3)",
       [id, butter, fridge],
     );
+    await db.query(
+      `INSERT INTO idempotency_keys (establishment_id, actor_id, key, request_hash)
+       VALUES ($1, $1, 'key', '')`,
+      [id],
+    );
     return { id, butter, fridge };
   });
 }
@@ -106,6 +111,7 @@ const TENANT_TABLES = [
   "item_aliases",
   "storage_zones",
   "item_storage_zones",
+  "idempotency_keys",
 ];
 
 test.each(TENANT_TABLES)("%s: an establishment only sees its own rows", async (table) => {

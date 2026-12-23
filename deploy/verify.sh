@@ -117,6 +117,21 @@ docker compose unpause identity 2>/dev/null
 case $alone in *'"actor":"agent"'*) ;; *) fail "the catalog needs identity to check a token" ;; esac
 echo "ok: the catalog checks tokens on its own"
 
+chef=$(post "$establishment/access-tokens" | field accessToken)
+add_item() { # add_item <token> <idempotency key>
+  curl -s -X POST -H "authorization: Bearer $1" -H "idempotency-key: $2" \
+    -H 'content-type: application/json' -d '{"name":"Beurre doux","kind":"purchased","baseUnit":"g"}' \
+    "$gateway/api/catalog/v1/items"
+}
+item=$(add_item "$chef" verify-item-1 | field id)
+[ -n "$item" ] || fail "the chef cannot add an item"
+[ "$(add_item "$chef" verify-item-1 | field id)" = "$item" ] || fail "a repeated request adds a second item"
+add_item "$agent" verify-item-2 | grep -q invalid_access_token || fail "an agent token opens the catalog"
+add_item "$access" verify-item-2 | grep -q forbidden || fail "an agent can do more than it was allowed"
+curl -s -H "authorization: Bearer $access" "$gateway/api/catalog/v1/items?search=BEURRE" | grep -q "$item" ||
+  fail "an agent cannot find the item"
+echo "ok: the chef adds an item, an agent only reads it"
+
 curl -s -X DELETE -H "cookie: $cookie" "$gateway/api/identity/v1/sessions/current"
 [ "$(me)" = 401 ] || fail "the session still works after signing out"
 echo "ok: signing out works"

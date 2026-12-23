@@ -2,7 +2,14 @@ openapi: 3.1.0
 info:
   title: Catalog API
   version: 1.0.0
-  description: Served under /api/catalog by the gateway.
+  description: |
+    Served under /api/catalog by the gateway.
+
+    - Every POST that adds something needs an `Idempotency-Key`. Sending the same request
+      again with the same key gives the first answer and adds nothing.
+    - Every change needs the `version` that was read. It answers 409 `version_conflict` if
+      someone else changed the data in between: read it again, then retry.
+    - Nothing is deleted: things are archived, and can be restored.
 servers:
   - url: /api/catalog
 security:
@@ -17,11 +24,440 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Access" }
-        "401":
-          description: The access token is missing, invalid or expired
+        "401": { $ref: "#/components/responses/Error" }
+  /v1/reference-data:
+    get:
+      summary: Units and VAT rates
+      description: |
+        The same for everyone. Needs `stock.view` or `stock_count.submit`.
+      responses:
+        "200":
+          description: The reference data
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Error" }
+              schema: { $ref: "#/components/schemas/ReferenceData" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /v1/categories:
+    get:
+      summary: All categories
+      description: |
+        Archived ones included only when `archived` is true. Needs `stock.view` or `stock_count.submit`.
+      parameters:
+        - $ref: "#/components/parameters/archived"
+      responses:
+        "200":
+          description: The categories
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Category" } }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Add a category
+      description: |
+        Needs `zone.manage`.
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewCategory" }
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Category" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/categories/{categoryId}:
+    patch:
+      summary: Change a category
+      description: |
+        Needs `zone.manage`. Fields left out stay as they are.
+      parameters:
+        - $ref: "#/components/parameters/categoryId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangeCategory" }
+      responses:
+        "200":
+          description: Changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Category" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/categories/{categoryId}/archive:
+    post:
+      summary: Archive a category
+      description: |
+        Needs `zone.manage`. Refused with `in_use` while something active is in it.
+      parameters:
+        - $ref: "#/components/parameters/categoryId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Version" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Category" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/categories/{categoryId}/restore:
+    post:
+      summary: Restore a category
+      description: |
+        Needs `zone.manage`.
+      parameters:
+        - $ref: "#/components/parameters/categoryId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Version" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Category" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/storage-zones:
+    get:
+      summary: All storage zones
+      description: |
+        Archived ones included only when `archived` is true. Needs `stock.view` or `stock_count.submit`.
+      parameters:
+        - $ref: "#/components/parameters/archived"
+      responses:
+        "200":
+          description: The storage zones
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/StorageZone" } }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Add a storage zone
+      description: |
+        Needs `zone.manage`.
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewStorageZone" }
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StorageZone" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/storage-zones/{zoneId}:
+    patch:
+      summary: Change a storage zone
+      description: |
+        Needs `zone.manage`. Fields left out stay as they are.
+      parameters:
+        - $ref: "#/components/parameters/zoneId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangeStorageZone" }
+      responses:
+        "200":
+          description: Changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StorageZone" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/storage-zones/{zoneId}/archive:
+    post:
+      summary: Archive a storage zone
+      description: |
+        Needs `zone.manage`. Refused with `in_use` while something active is in it.
+      parameters:
+        - $ref: "#/components/parameters/zoneId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Version" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StorageZone" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/storage-zones/{zoneId}/restore:
+    post:
+      summary: Restore a storage zone
+      description: |
+        Needs `zone.manage`.
+      parameters:
+        - $ref: "#/components/parameters/zoneId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Version" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StorageZone" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/items:
+    get:
+      summary: Items, sorted by name
+      description: |
+        Needs `stock.view` or `stock_count.submit`.
+        Follow `nextCursor` to read the rest.
+      parameters:
+        - $ref: "#/components/parameters/search"
+        - $ref: "#/components/parameters/filterCategory"
+        - $ref: "#/components/parameters/filterZone"
+        - $ref: "#/components/parameters/archived"
+        - $ref: "#/components/parameters/cursor"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: One page of items
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ItemPage" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Add an item
+      description: |
+        Needs `item.create`, and `threshold.update` to set `minStock` or `parLevel`.
+        Answers 409 `name_taken` when another item has this name or alias.
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewItem" }
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Item" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/items/{itemId}:
+    get:
+      summary: One item
+      description: |
+        Needs `stock.view` or `stock_count.submit`.
+      parameters:
+        - $ref: "#/components/parameters/itemId"
+      responses:
+        "200":
+          description: The item
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Item" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: Change an item
+      description: |
+        Needs `item.update`, and `threshold.update` to change `minStock` or `parLevel`.
+        Fields left out stay as they are; `aliases` and `zoneIds` replace the whole list.
+        The previous name becomes an alias. The base unit cannot change: quantities are
+        kept in it.
+      parameters:
+        - $ref: "#/components/parameters/itemId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangeItem" }
+      responses:
+        "200":
+          description: Changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Item" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/items/{itemId}/archive:
+    post:
+      summary: Archive an item
+      description: |
+        Needs `item.archive`. Its name becomes free again.
+      parameters:
+        - $ref: "#/components/parameters/itemId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Version" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Item" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/items/{itemId}/restore:
+    post:
+      summary: Restore an item
+      description: |
+        Needs `item.archive`. Links to archived categories and zones are dropped.
+      parameters:
+        - $ref: "#/components/parameters/itemId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Version" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Item" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/items/{itemId}/packagings:
+    post:
+      summary: Add a packaging to an item
+      description: |
+        Needs `item.update`. Answers with the whole item.
+      parameters:
+        - $ref: "#/components/parameters/itemId"
+        - $ref: "#/components/parameters/idempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewPackaging" }
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Item" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/items/{itemId}/packagings/{packagingId}:
+    patch:
+      summary: Change a packaging
+      description: |
+        Needs `item.update`. `version` is the version of the item.
+      parameters:
+        - $ref: "#/components/parameters/itemId"
+        - $ref: "#/components/parameters/packagingId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangePackaging" }
+      responses:
+        "200":
+          description: The whole item
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Item" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/items/{itemId}/packagings/{packagingId}/archive:
+    post:
+      summary: Archive a packaging
+      description: |
+        Needs `item.update`. `version` is the version of the item.
+      parameters:
+        - $ref: "#/components/parameters/itemId"
+        - $ref: "#/components/parameters/packagingId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Version" }
+      responses:
+        "200":
+          description: The whole item
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Item" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     accessToken:
@@ -29,6 +465,44 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: Issued by the identity service, valid for 5 minutes.
+  parameters:
+    itemId: { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+    packagingId:
+      { name: packagingId, in: path, required: true, schema: { type: string, format: uuid } }
+    categoryId:
+      { name: categoryId, in: path, required: true, schema: { type: string, format: uuid } }
+    zoneId: { name: zoneId, in: path, required: true, schema: { type: string, format: uuid } }
+    idempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Unique for each thing to add, such as a UUID
+      schema: { type: string, minLength: 8, maxLength: 100 }
+    search:
+      {
+        name: search,
+        in: query,
+        schema: { type: string, minLength: 1, maxLength: 100 },
+        description: "Part of a name or alias, whatever the case and accents",
+      }
+    filterCategory: { name: categoryId, in: query, schema: { type: string, format: uuid } }
+    filterZone: { name: zoneId, in: query, schema: { type: string, format: uuid } }
+    archived: { name: archived, in: query, schema: { type: boolean, default: false } }
+    cursor:
+      {
+        name: cursor,
+        in: query,
+        schema: { type: string },
+        description: "`nextCursor` of the previous page",
+      }
+    limit:
+      { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+  responses:
+    Error:
+      description: The request was refused
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
   schemas:
     Access:
       type: object
@@ -39,6 +513,225 @@ components:
         actorId: { type: string, format: uuid }
         establishmentId: { type: string, format: uuid }
         permissions: { type: array, items: { type: string } }
+    ReferenceData:
+      type: object
+      additionalProperties: false
+      required: [units, vatRates]
+      properties:
+        units:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [code, label, dimension, factor]
+            properties:
+              code: { type: string }
+              label: { type: string, description: In French }
+              dimension: { type: string, enum: [mass, volume, count] }
+              factor: { type: [number, "null"], description: In grams or milliliters }
+        vatRates:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [code, country, percentage]
+            properties:
+              code: { type: string }
+              country: { type: string }
+              percentage: { type: number }
+    Version:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version: { type: integer, minimum: 1 }
+    NewCategory:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        position: { type: integer, minimum: 0, maximum: 1000 }
+    ChangeCategory:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version: { type: integer, minimum: 1 }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        position: { type: integer, minimum: 0, maximum: 1000 }
+    Category:
+      type: object
+      additionalProperties: false
+      required: [id, name, position, archived, version]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        position: { type: integer, minimum: 0, maximum: 1000 }
+        archived: { type: boolean }
+        version: { type: integer, minimum: 1 }
+    NewStorageZone:
+      type: object
+      additionalProperties: false
+      required: [name, zoneType]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        zoneType: { type: string, enum: [chilled, frozen, dry] }
+        parentZoneId:
+          {
+            type: [string, "null"],
+            format: uuid,
+            description: "A sub-zone is in a zone, never in another sub-zone",
+          }
+    ChangeStorageZone:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version: { type: integer, minimum: 1 }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        zoneType: { type: string, enum: [chilled, frozen, dry] }
+        parentZoneId:
+          {
+            type: [string, "null"],
+            format: uuid,
+            description: "A sub-zone is in a zone, never in another sub-zone",
+          }
+    StorageZone:
+      type: object
+      additionalProperties: false
+      required: [id, name, zoneType, parentZoneId, archived, version]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        zoneType: { type: string, enum: [chilled, frozen, dry] }
+        parentZoneId:
+          {
+            type: [string, "null"],
+            format: uuid,
+            description: "A sub-zone is in a zone, never in another sub-zone",
+          }
+        archived: { type: boolean }
+        version: { type: integer, minimum: 1 }
+    NewPackaging:
+      type: object
+      additionalProperties: false
+      required: [label, baseQuantity]
+      properties:
+        label: { type: string, minLength: 1, maxLength: 100 }
+        baseQuantity:
+          { type: number, exclusiveMinimum: 0, description: "What it holds, in the base unit" }
+        isCountDefault: { type: boolean, description: Offered first when counting }
+    ChangePackaging:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version: { type: integer, minimum: 1 }
+        label: { type: string, minLength: 1, maxLength: 100 }
+        baseQuantity:
+          { type: number, exclusiveMinimum: 0, description: "What it holds, in the base unit" }
+        isCountDefault: { type: boolean, description: Offered first when counting }
+    Packaging:
+      type: object
+      additionalProperties: false
+      required: [id, label, baseQuantity, isCountDefault]
+      properties:
+        id: { type: string, format: uuid }
+        label: { type: string, minLength: 1, maxLength: 100 }
+        baseQuantity:
+          { type: number, exclusiveMinimum: 0, description: "What it holds, in the base unit" }
+        isCountDefault: { type: boolean, description: Offered first when counting }
+    NewItem:
+      type: object
+      additionalProperties: false
+      required: [name, kind, baseUnit]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        kind: { type: string, enum: [purchased, produced] }
+        categoryId: { type: [string, "null"], format: uuid }
+        vatRate: { type: [string, "null"], description: Code of a VAT rate }
+        minStock: { type: [number, "null"], minimum: 0, description: In the base unit }
+        parLevel: { type: [number, "null"], minimum: 0, description: In the base unit }
+        shelfLifeDays: { type: [integer, "null"], minimum: 0, maximum: 10000 }
+        density: { type: [number, "null"], exclusiveMinimum: 0, description: Kilograms per liter }
+        pieceWeight:
+          { type: [number, "null"], exclusiveMinimum: 0, description: Average weight in grams }
+        aliases:
+          { type: array, maxItems: 50, items: { type: string, minLength: 1, maxLength: 100 } }
+        zoneIds: { type: array, maxItems: 50, items: { type: string, format: uuid } }
+        baseUnit: { type: string, description: Code of a unit }
+        packagings:
+          { type: array, maxItems: 50, items: { $ref: "#/components/schemas/NewPackaging" } }
+    ChangeItem:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version: { type: integer, minimum: 1 }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        kind: { type: string, enum: [purchased, produced] }
+        categoryId: { type: [string, "null"], format: uuid }
+        vatRate: { type: [string, "null"], description: Code of a VAT rate }
+        minStock: { type: [number, "null"], minimum: 0, description: In the base unit }
+        parLevel: { type: [number, "null"], minimum: 0, description: In the base unit }
+        shelfLifeDays: { type: [integer, "null"], minimum: 0, maximum: 10000 }
+        density: { type: [number, "null"], exclusiveMinimum: 0, description: Kilograms per liter }
+        pieceWeight:
+          { type: [number, "null"], exclusiveMinimum: 0, description: Average weight in grams }
+        aliases:
+          { type: array, maxItems: 50, items: { type: string, minLength: 1, maxLength: 100 } }
+        zoneIds: { type: array, maxItems: 50, items: { type: string, format: uuid } }
+    Item:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          name,
+          kind,
+          categoryId,
+          vatRate,
+          minStock,
+          parLevel,
+          shelfLifeDays,
+          density,
+          pieceWeight,
+          aliases,
+          zoneIds,
+          baseUnit,
+          packagings,
+          archived,
+          version,
+          updatedAt,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        kind: { type: string, enum: [purchased, produced] }
+        categoryId: { type: [string, "null"], format: uuid }
+        vatRate: { type: [string, "null"], description: Code of a VAT rate }
+        minStock: { type: [number, "null"], minimum: 0, description: In the base unit }
+        parLevel: { type: [number, "null"], minimum: 0, description: In the base unit }
+        shelfLifeDays: { type: [integer, "null"], minimum: 0, maximum: 10000 }
+        density: { type: [number, "null"], exclusiveMinimum: 0, description: Kilograms per liter }
+        pieceWeight:
+          { type: [number, "null"], exclusiveMinimum: 0, description: Average weight in grams }
+        aliases:
+          { type: array, maxItems: 50, items: { type: string, minLength: 1, maxLength: 100 } }
+        zoneIds: { type: array, maxItems: 50, items: { type: string, format: uuid } }
+        baseUnit: { type: string, description: Code of a unit }
+        packagings: { type: array, items: { $ref: "#/components/schemas/Packaging" } }
+        archived: { type: boolean }
+        version: { type: integer, minimum: 1 }
+        updatedAt: { type: string, format: date-time }
+    ItemPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Item" } }
+        nextCursor: { type: [string, "null"] }
     Error:
       type: object
       additionalProperties: false

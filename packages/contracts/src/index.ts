@@ -3,7 +3,9 @@ export {
   type EventEnvelope,
   establishmentSaved,
   eventEnvelope,
+  itemSaved,
   memberSaved,
+  storageZoneSaved,
 } from "./events.ts";
 export {
   type AccessTokenClaims,
