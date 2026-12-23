@@ -1,0 +1,590 @@
+{
+  "info": {
+    "name": "Kitchen app",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Requests ready to use on the local stack. Fill in the `email` and `password` variables, then run them from top to bottom: each one keeps what the next needs. See packages/contracts/README.md."
+  },
+  "item": [
+    {
+      "name": "1. Account",
+      "item": [
+        {
+          "name": "Sign in",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/identity/v1/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"\",\n  \"password\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Fill in `email` and `password` in the variables of the collection first. The body is built from them, with a code once two-factor authentication is on."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Computes the code an authenticator app would show. A code only works once: wait 30 seconds",
+                  "// before asking for another one.",
+                  "const { enc, HmacSHA1 } = require(\"crypto-js\");",
+                  "const secret = pm.collectionVariables.get(\"twoFactorSecret\");",
+                  "if (secret) {",
+                  "  const bits = [...secret]",
+                  "    .map((c) => \"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567\".indexOf(c).toString(2).padStart(5, \"0\"))",
+                  "    .join(\"\");",
+                  "  const key = bits.match(/.{4}/g).map((b) => parseInt(b, 2).toString(16)).join(\"\");",
+                  "  const step = Math.floor(Date.now() / 30000).toString(16).padStart(16, \"0\");",
+                  "  const hash = HmacSHA1(",
+                  "    enc.Hex.parse(step),",
+                  "    enc.Hex.parse(key.slice(0, key.length - (key.length % 2))),",
+                  "  ).toString();",
+                  "  const offset = parseInt(hash.slice(-1), 16) * 2;",
+                  "  const number = parseInt(hash.slice(offset, offset + 8), 16) & 0x7fffffff;",
+                  "  pm.collectionVariables.set(\"code\", String(number % 1000000).padStart(6, \"0\"));",
+                  "}",
+                  "",
+                  "const body = {",
+                  "  email: pm.collectionVariables.get(\"email\"),",
+                  "  password: pm.collectionVariables.get(\"password\"),",
+                  "};",
+                  "if (secret) body.code = pm.collectionVariables.get(\"code\");",
+                  "pm.request.body.raw = JSON.stringify(body);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const cookie = pm.response.headers.get(\"Set-Cookie\").split(\";\")[0];",
+                  "  pm.collectionVariables.set(\"session\", cookie);",
+                  "  pm.collectionVariables.set(\"establishmentId\", pm.response.json().establishments[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Who am I",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{session}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/identity/v1/me"
+          }
+        },
+        {
+          "name": "Set up two-factor authentication",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{session}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/identity/v1/me/two-factor",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Skip it if it is already on: put the secret of your authenticator app in `twoFactorSecret` instead."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"twoFactorSecret\", pm.response.json().secret);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Turn two-factor authentication on",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{session}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/identity/v1/me/two-factor/confirmation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{code}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Answers with the recovery codes, shown only once."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Computes the code an authenticator app would show. A code only works once: wait 30 seconds",
+                  "// before asking for another one.",
+                  "const { enc, HmacSHA1 } = require(\"crypto-js\");",
+                  "const secret = pm.collectionVariables.get(\"twoFactorSecret\");",
+                  "if (secret) {",
+                  "  const bits = [...secret]",
+                  "    .map((c) => \"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567\".indexOf(c).toString(2).padStart(5, \"0\"))",
+                  "    .join(\"\");",
+                  "  const key = bits.match(/.{4}/g).map((b) => parseInt(b, 2).toString(16)).join(\"\");",
+                  "  const step = Math.floor(Date.now() / 30000).toString(16).padStart(16, \"0\");",
+                  "  const hash = HmacSHA1(",
+                  "    enc.Hex.parse(step),",
+                  "    enc.Hex.parse(key.slice(0, key.length - (key.length % 2))),",
+                  "  ).toString();",
+                  "  const offset = parseInt(hash.slice(-1), 16) * 2;",
+                  "  const number = parseInt(hash.slice(offset, offset + 8), 16) & 0x7fffffff;",
+                  "  pm.collectionVariables.set(\"code\", String(number % 1000000).padStart(6, \"0\"));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get an access token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{session}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/identity/v1/establishments/{{establishmentId}}/access-tokens",
+            "description": "Lasts five minutes. Send it again when the catalog answers `invalid_access_token`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"accessToken\", pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Storage zones",
+      "item": [
+        {
+          "name": "What I may do",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/access"
+          }
+        },
+        {
+          "name": "Add a zone",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/storage-zones",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Chambre froide {{$timestamp}}\",\n  \"zoneType\": \"chilled\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"zoneId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List the zones",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/storage-zones"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Items",
+      "item": [
+        {
+          "name": "Units and VAT rates",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/reference-data"
+          }
+        },
+        {
+          "name": "List the categories",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/categories"
+          }
+        },
+        {
+          "name": "Add an item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/items",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Beurre doux {{$timestamp}}\",\n  \"kind\": \"purchased\",\n  \"baseUnit\": \"g\",\n  \"zoneIds\": [\n    \"{{zoneId}}\"\n  ],\n  \"minStock\": 2500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"itemId\", pm.response.json().id);",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"itemVersion\", pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add a packaging",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/items/{{itemId}}/packagings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"Plaquette\",\n  \"baseQuantity\": 250,\n  \"isCountDefault\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"itemVersion\", pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/items?search=beurre&limit=20"
+          }
+        },
+        {
+          "name": "Read an item",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/items/{{itemId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"itemVersion\", pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change an item",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/items/{{itemId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{itemVersion}},\n  \"parLevel\": 5000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Refused with `version_conflict` if someone changed the item since it was read: read it again."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"itemVersion\", pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Archive an item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/items/{{itemId}}/archive",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{itemVersion}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"itemVersion\", pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Restore an item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/items/{{itemId}}/restore",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{itemVersion}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"itemVersion\", pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. End",
+      "item": [
+        {
+          "name": "Sign out",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{session}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/identity/v1/sessions/current"
+          }
+        }
+      ]
+    }
+  ],
+  "protocolProfileBehavior": {
+    "disableCookies": true
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": ["pm.test(\"the request is accepted\", () => pm.response.to.be.success);"]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "twoFactorSecret",
+      "value": ""
+    },
+    {
+      "key": "code",
+      "value": ""
+    },
+    {
+      "key": "session",
+      "value": ""
+    },
+    {
+      "key": "establishmentId",
+      "value": ""
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "zoneId",
+      "value": ""
+    },
+    {
+      "key": "itemId",
+      "value": ""
+    },
+    {
+      "key": "itemVersion",
+      "value": ""
+    }
+  ]
+}
