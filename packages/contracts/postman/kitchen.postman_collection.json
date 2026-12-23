@@ -511,7 +511,65 @@
       ]
     },
     {
-      "name": "4. End",
+      "name": "4. Stock",
+      "item": [
+        {
+          "name": "Count a zone",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/stock-counts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"zoneId\": \"{{zoneId}}\",\n  \"lines\": [\n    { \"itemId\": \"{{itemId}}\", \"quantity\": 1.5, \"unit\": \"kg\" }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Only the items it names are affected. To say there is none left, count 0. Answers with the gap with the computed stock."
+          }
+        },
+        {
+          "name": "How much is left",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/items/{{itemId}}/stock"
+          }
+        },
+        {
+          "name": "Past counts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/stock-counts"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. End",
       "item": [
         {
           "name": "Sign out",
