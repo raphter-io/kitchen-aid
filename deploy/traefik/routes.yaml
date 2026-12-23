@@ -1,3 +1,26 @@
-# No routes yet: the gateway answers 404 to everything.
-# Services are added here starting with PR-04.
-http: {}
+# Only what is listed here can be reached from outside.
+http:
+  routers:
+    identity:
+      entryPoints: [web]
+      rule: PathPrefix(`/api/identity/`)
+      middlewares: [strip-service]
+      service: identity
+    catalog:
+      entryPoints: [web]
+      rule: PathPrefix(`/api/catalog/`)
+      middlewares: [strip-service]
+      service: catalog
+
+  middlewares:
+    strip-service:
+      stripPrefix:
+        prefixes: [/api/identity, /api/catalog]
+
+  services:
+    identity:
+      loadBalancer:
+        servers: [{ url: "http://identity:3000" }]
+    catalog:
+      loadBalancer:
+        servers: [{ url: "http://catalog:3000" }]

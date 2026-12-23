@@ -2,3 +2,8 @@ packages:
   - "services/*"
   - "apps/*"
   - "packages/*"
+# Install scripts stay blocked: these are optional speedups we do not need.
+allowBuilds:
+  cpu-features: false
+  protobufjs: false
+  ssh2: false

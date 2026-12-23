@@ -9,3 +9,4 @@ One record per choice that is costly to undo: the context, the decision and its 
 | [0003](0003-node-and-pnpm.md) | Node.js 26 and pnpm                              | Accepted |
 | [0004](0004-code-checks.md)   | Biome, TypeScript 6, Vitest and gitleaks         | Accepted |
 | [0005](0005-local-stack.md)   | Local stack: PostgreSQL 18, Traefik and RabbitMQ | Accepted |
+| [0006](0006-events.md)        | Reliable events with an outbox                   | Accepted |

@@ -29,6 +29,28 @@ code=$(curl -s -o /dev/null -w '%{http_code}' -u "$RABBITMQ_USER:$RABBITMQ_PASSW
 [ "$code" = 200 ] || fail "RabbitMQ console: $code"
 echo "ok: the RabbitMQ console answers"
 
-code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${GATEWAY_PORT:-8080}/")
-[ "$code" = 404 ] || fail "gateway: $code instead of 404"
-echo "ok: the gateway answers and exposes no route"
+gateway="http://127.0.0.1:${GATEWAY_PORT:-8080}"
+status() { curl -s -o /dev/null -w '%{http_code}' "$gateway$1"; }
+for service in identity catalog; do
+  for route in health ready; do
+    code=$(status "/api/$service/$route")
+    [ "$code" = 200 ] || fail "$service/$route through the gateway: $code"
+  done
+done
+echo "ok: both services answer through the gateway"
+
+for path in / /health /api/unknown/health; do
+  code=$(status "$path")
+  [ "$code" = 404 ] || fail "$path: $code instead of 404"
+done
+echo "ok: the gateway exposes nothing else"
+
+event=$(docker compose exec -T catalog node dist/ping.js)
+tries=0
+until [ "$(db identity "$IDENTITY_DB_PASSWORD" identity \
+  "select count(*) from processed_events where event_id = '$event'")" = 1 ]; do
+  tries=$((tries + 1))
+  [ "$tries" -lt 15 ] || fail "event $event never reached identity"
+  sleep 1
+done
+echo "ok: an event went from catalog to identity"
