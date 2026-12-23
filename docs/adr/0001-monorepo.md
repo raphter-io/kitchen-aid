@@ -1,21 +1,21 @@
-# 0001 — Un seul repo pour tous les services
+# 0001: One repo for all services
 
-**Statut** : acceptée · 2026-12-23
+**Status**: accepted, 2026-12-23
 
-## Contexte
+## Context
 
-L'appli compte deux services, un site et des contrats qu'ils partagent. Un changement de contrat touche souvent plusieurs d'entre eux à la fois.
+The app has two services, a site and the contracts they share. A contract change often touches several of them at once.
 
-## Décision
+## Decision
 
-Tout vit dans un seul repo. Chaque service garde son propre dossier, ses dépendances et son image Docker. L'infrastructure de production reste dans un repo privé séparé.
+Everything lives in one repo. Each service keeps its own folder, dependencies and Docker image. Production infrastructure stays in a separate private repo.
 
-## Conséquences
+## Consequences
 
-- Un contrat et ses utilisateurs changent dans la même PR, testés ensemble.
-- Une seule CI et un seul jeu de conventions.
-- Rien n'empêche techniquement un service d'importer le code d'un autre : c'est interdit, et la relecture doit y veiller tant qu'aucun contrôle automatique ne le fait.
+- A contract and its users change in the same PR and are tested together.
+- One CI and one set of conventions.
+- Nothing technically stops a service from importing another's code. It is forbidden, and review has to catch it until an automatic check does.
 
-## Écarté
+## Ruled out
 
-Un repo par service : chaque changement de contrat demanderait plusieurs PR à synchroniser, trop lourd pour une petite équipe.
+One repo per service: every contract change would need several PRs kept in sync, too heavy for a small team.

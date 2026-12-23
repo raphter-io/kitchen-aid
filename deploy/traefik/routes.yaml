@@ -1,3 +1,3 @@
-# Aucune route pour l'instant : la passerelle répond 404 à tout.
-# Les services s'ajoutent ici à partir de la PR-04.
+# No routes yet: the gateway answers 404 to everything.
+# Services are added here starting with PR-04.
 http: {}

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Une base et un compte par service. Ne s'exécute qu'à la création du volume.
+# One database and one account per service. Only runs when the volume is created.
 set -eu
 
 create_service_database() {

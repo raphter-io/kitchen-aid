@@ -1,19 +1,19 @@
-## Pourquoi
+## Why
 
-<!-- Le besoin ou le problème, en une ou deux phrases. -->
+<!-- The need or the problem, in one or two sentences. -->
 
-## Ce qui change
+## What changes
 
-## Choix d'architecture
+## Architecture choices
 
-<!-- Ce qui a été choisi, ce qui a été écarté et pourquoi. « Aucun » si rien de notable. -->
+<!-- What was chosen, what was ruled out and why. "None" if nothing notable. -->
 
-## Vérifications
+## Checks
 
-<!-- Ce qui a été testé et comment. Dire aussi ce qui ne l'a pas été. -->
+<!-- What was tested and how. Also say what was not. -->
 
-## Points d'attention
+## Checklist
 
-- [ ] Aucun secret ni donnée réelle
-- [ ] Contrat d'API ou d'événement inchangé, ou rupture signalée
-- [ ] Documentation à jour
+- [ ] No secret or real data
+- [ ] API or event contract unchanged, or breaking change flagged
+- [ ] Documentation up to date

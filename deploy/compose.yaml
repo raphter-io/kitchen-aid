@@ -1,4 +1,4 @@
-name: appli-cuisine
+name: kitchen-app
 
 services:
   gateway:
@@ -37,9 +37,9 @@ services:
   postgres:
     image: postgres:18.7-alpine
     environment:
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copie .env.example vers .env}
-      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?copie .env.example vers .env}
-      CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD:?copie .env.example vers .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?copy .env.example to .env}
+      CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD:?copy .env.example to .env}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -47,7 +47,7 @@ services:
       - postgres-data:/var/lib/postgresql
     networks: [data]
     healthcheck:
-      # Par TCP : pendant l'initialisation, PostgreSQL n'écoute que sur son socket.
+      # Over TCP: during initialization, PostgreSQL only listens on its socket.
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
       interval: 5s
       timeout: 3s
@@ -55,10 +55,10 @@ services:
 
   rabbitmq:
     image: rabbitmq:4.4.2-management-alpine
-    hostname: rabbitmq # le nom de la machine fait partie du chemin des données
+    hostname: rabbitmq # the host name is part of the data path
     environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?copie .env.example vers .env}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?copie .env.example vers .env}
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?copy .env.example to .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?copy .env.example to .env}
     ports:
       - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
       - "127.0.0.1:${RABBITMQ_CONSOLE_PORT:-15672}:15672"

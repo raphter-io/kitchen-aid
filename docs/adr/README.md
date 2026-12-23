@@ -1,11 +1,11 @@
-# Décisions d'architecture (ADR)
+# Architecture decision records (ADR)
 
-Une fiche par choix coûteux à défaire : le contexte, la décision et ses conséquences. Une fiche acceptée ne se réécrit pas ; une nouvelle fiche la remplace.
+One record per choice that is costly to undo: the context, the decision and its consequences. An accepted record is not rewritten; a new one replaces it.
 
-| N°                                 | Décision                                         | Statut   |
-| ---------------------------------- | ------------------------------------------------ | -------- |
-| [0001](0001-monorepo.md)           | Un seul repo pour tous les services              | Acceptée |
-| [0002](0002-microservices.md)      | Deux services, chacun avec sa base               | Acceptée |
-| [0003](0003-node-et-pnpm.md)       | Node.js 26 et pnpm                               | Acceptée |
-| [0004](0004-outils-de-controle.md) | Biome, TypeScript 6, Vitest et gitleaks          | Acceptée |
-| [0005](0005-pile-locale.md)        | Pile locale : PostgreSQL 18, Traefik et RabbitMQ | Acceptée |
+| No.                           | Decision                                         | Status   |
+| ----------------------------- | ------------------------------------------------ | -------- |
+| [0001](0001-monorepo.md)      | One repo for all services                        | Accepted |
+| [0002](0002-microservices.md) | Two services, each with its own database         | Accepted |
+| [0003](0003-node-and-pnpm.md) | Node.js 26 and pnpm                              | Accepted |
+| [0004](0004-code-checks.md)   | Biome, TypeScript 6, Vitest and gitleaks         | Accepted |
+| [0005](0005-local-stack.md)   | Local stack: PostgreSQL 18, Traefik and RabbitMQ | Accepted |

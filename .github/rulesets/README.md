@@ -1,10 +1,10 @@
-# Protection des branches
+# Branch protection
 
-Règles à importer dans **Settings → Rules → Rulesets → New ruleset → Import a ruleset**. GitHub ne lit pas ces fichiers tout seul : après une modification ici, un administrateur doit les réimporter.
+Rules to import under **Settings → Rules → Rulesets → New ruleset → Import a ruleset**. GitHub does not read these files on its own: after a change here, an administrator has to import them again.
 
-| Branche | PR obligatoire | CI verte | Approbation                                 |
-| ------- | -------------- | -------- | ------------------------------------------- |
-| `dev`   | Oui            | Oui      | Non                                         |
-| `main`  | Oui            | Oui      | Une, renouvelée après chaque nouveau commit |
+| Branch | PR required | Green CI | Approval                           |
+| ------ | ----------- | -------- | ---------------------------------- |
+| `dev`  | Yes         | Yes      | No                                 |
+| `main` | Yes         | Yes      | One, renewed after each new commit |
 
-Sur les deux branches, ni suppression ni réécriture de l'historique.
+Neither branch can be deleted or have its history rewritten.

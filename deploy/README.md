@@ -1,26 +1,26 @@
-# Déploiement
+# Deployment
 
-Pile locale : Traefik, PostgreSQL et RabbitMQ.
+Local stack: Traefik, PostgreSQL and RabbitMQ.
 
 ```sh
 cp deploy/.env.example deploy/.env
 docker compose -f deploy/compose.yaml up --wait
-deploy/verifier.sh
+deploy/verify.sh
 ```
 
-| Pièce            | Adresse                | Rôle                                              |
-| ---------------- | ---------------------- | ------------------------------------------------- |
-| Traefik          | http://localhost:8080  | Seule porte d'entrée de l'appli                   |
-| PostgreSQL       | `localhost:5432`       | Bases `identity` et `catalog`, un compte par base |
-| RabbitMQ         | `localhost:5672`       | Événements entre services                         |
-| Console RabbitMQ | http://localhost:15672 | Voir passer les événements                        |
+| Part             | Address                | Purpose                                              |
+| ---------------- | ---------------------- | ---------------------------------------------------- |
+| Traefik          | http://localhost:8080  | The only way into the app                            |
+| PostgreSQL       | `localhost:5432`       | `identity` and `catalog` databases, one account each |
+| RabbitMQ         | `localhost:5672`       | Events between services                              |
+| RabbitMQ console | http://localhost:15672 | Watch events go through                              |
 
-Les ports ne sont ouverts que sur ta machine. S'ils sont déjà pris, change-les dans `deploy/.env`.
+Ports are only open on your machine. If one is already taken, change it in `deploy/.env`.
 
-Les bases ne sont créées qu'au premier démarrage. Pour repartir de zéro, **en effaçant les données locales** :
+Databases are only created on first start. To start over, **deleting local data**:
 
 ```sh
 docker compose -f deploy/compose.yaml down --volumes
 ```
 
-L'infrastructure de production vit dans un repo privé.
+Production infrastructure lives in a private repo.

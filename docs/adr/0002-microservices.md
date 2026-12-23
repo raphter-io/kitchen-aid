@@ -1,25 +1,25 @@
-# 0002 — Deux services, chacun avec sa base
+# 0002: Two services, each with its own database
 
-**Statut** : acceptée · 2026-12-23
+**Status**: accepted, 2026-12-23
 
-## Contexte
+## Context
 
-L'appli est publique : les comptes et les droits demandent une protection plus stricte que le catalogue. Elle doit aussi pouvoir tourner dans un cluster Kubernetes.
+The app is public: accounts and permissions need stricter protection than the catalog. It must also be able to run in a Kubernetes cluster.
 
-## Décision
+## Decision
 
-- `identity` gère les comptes, les droits et signe les jetons.
-- `catalog` gère les articles, les zones et le stock.
-- Chaque service a sa propre base PostgreSQL. Ils échangent des événements par RabbitMQ.
-- Traefik est la seule porte d'entrée.
+- `identity` manages accounts and permissions, and signs tokens.
+- `catalog` manages items, zones and stock.
+- Each service has its own PostgreSQL database. They exchange events through RabbitMQ.
+- Traefik is the only way in.
 
-## Conséquences
+## Consequences
 
-- Une faille du catalogue ne donne pas accès aux mots de passe.
-- Le catalogue vérifie seul les jetons et continue si l'identité est arrêtée.
-- Les données copiées d'un service à l'autre arrivent avec un léger retard.
-- Il y a plus de pièces à faire tourner et à tester qu'avec une appli unique.
+- A flaw in the catalog does not give access to passwords.
+- The catalog verifies tokens on its own and keeps working if identity is down.
+- Data copied from one service to the other arrives with a slight delay.
+- There are more parts to run and test than with a single app.
 
-## Écarté
+## Ruled out
 
-Une appli unique avec une seule base : plus simple au départ, mais sans cette séparation entre les comptes et le reste.
+A single app with one database: simpler at first, but without this separation between accounts and the rest.
