@@ -4,6 +4,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import pg from "pg";
 import { z } from "zod";
 import { type Creation, create } from "../writes.ts";
+import { actorOf, type pageQuery, readCursor, toPage } from "./history.ts";
 import {
   type ConvertedQuantity,
   convert,
@@ -17,18 +18,12 @@ export const newStockCount = z.strictObject({
   countedAt: moment.optional(),
   lines: z.array(spokenQuantity).min(1).max(500),
 });
-export const stockCountQuery = z.strictObject({
-  cursor: z.string().max(200).optional(),
-  limit: z.coerce.number().int().min(1).max(200).default(50),
-});
 
 type NewStockCount = z.infer<typeof newStockCount>;
 
 const SUMMARY = `
   c.id, c.zone_id AS "zoneId", c.counted_at AS "countedAt", c.recorded_at AS "recordedAt",
-  c.service_date::text AS "serviceDate",
-  json_build_object('type', c.actor_type, 'id', c.actor_id, 'name',
-    (SELECT u.display_name FROM user_replicas u WHERE u.user_id = c.actor_id)) AS actor`;
+  c.service_date::text AS "serviceDate", ${actorOf("c")}`;
 
 /** How long after a loss a similar gain is taken for the same goods, found elsewhere. */
 const MISPLACED_WITHIN = "2 days";
@@ -70,8 +65,7 @@ export class StockCountsService {
   }
 
   /** The most recent first. */
-  async list(access: AccessTokenClaims, { cursor, limit }: z.infer<typeof stockCountQuery>) {
-    const [beforeTime, beforeId] = cursor ? readCursor(cursor) : [null, null];
+  async list(access: AccessTokenClaims, { cursor, limit }: z.infer<typeof pageQuery>) {
     const { rows } = await withScope(this.#pool, { establishmentId: access.establishment }, (db) =>
       db.query<{ id: string; countedAt: Date }>(
         `SELECT ${SUMMARY}, (SELECT count(DISTINCT l.item_id)::int FROM stock_count_lines l
@@ -79,24 +73,12 @@ export class StockCountsService {
          FROM stock_counts c
          WHERE $1::timestamptz IS NULL OR (c.counted_at, c.id) < ($1, $2::uuid)
          ORDER BY c.counted_at DESC, c.id DESC LIMIT $3`,
-        [beforeTime, beforeId, limit + 1], // one more tells whether there is a next page
+        [...readCursor(cursor), limit + 1],
       ),
     );
-    const counts = rows.slice(0, limit);
-    const last = counts.at(-1);
-    const nextCursor =
-      rows.length > limit && last
-        ? Buffer.from(`${last.countedAt.toISOString()} ${last.id}`).toString("base64url")
-        : null;
-    return { counts, nextCursor };
+    const page = toPage(rows, limit, (row) => row.countedAt);
+    return { counts: page.rows, nextCursor: page.nextCursor };
   }
-}
-
-function readCursor(cursor: string): [string, string] {
-  const parts = Buffer.from(cursor, "base64url").toString().split(" ");
-  const result = z.tuple([z.iso.datetime(), z.uuid()]).safeParse(parts);
-  if (!result.success) throw new ApiError(400, "invalid_request", "Unknown cursor");
-  return result.data;
 }
 
 async function coveredZones(db: pg.PoolClient, zoneId: string): Promise<string[]> {
