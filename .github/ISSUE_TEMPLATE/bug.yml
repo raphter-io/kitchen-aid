@@ -1,23 +1,23 @@
 name: Bug
-description: Quelque chose ne marche pas comme prévu
+description: Something does not work as expected
 labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: Ce repo est public. Ne mets ni mot de passe, ni jeton, ni donnée réelle.
+      value: This repo is public. Do not include passwords, tokens or real data.
   - type: textarea
-    id: constat
+    id: actual
     attributes:
-      label: Ce qui se passe
+      label: What happens
     validations:
       required: true
   - type: textarea
-    id: attendu
+    id: expected
     attributes:
-      label: Ce qui était attendu
+      label: What was expected
     validations:
       required: true
   - type: textarea
-    id: etapes
+    id: steps
     attributes:
-      label: Comment le reproduire
+      label: How to reproduce it

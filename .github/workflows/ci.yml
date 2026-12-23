@@ -14,15 +14,15 @@ concurrency:
 
 jobs:
   secrets:
-    name: Scan de secrets
+    name: Secret scan
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # un secret effacé ensuite reste lisible dans l'historique
+          fetch-depth: 0 # a secret removed later can still be read in the history
           persist-credentials: false
-      - name: Installer gitleaks
+      - name: Install gitleaks
         env:
           VERSION: 8.30.1
           SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
@@ -31,11 +31,11 @@ jobs:
             "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
           echo "${SHA256}  /tmp/gitleaks.tar.gz" | sha256sum --check
           tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
-      - name: Chercher des secrets dans tout l'historique
+      - name: Scan the whole history for secrets
         run: /tmp/gitleaks git --redact --no-banner .
 
   code:
-    name: Lint, types et tests
+    name: Lint, types and tests
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -48,7 +48,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Lint et format
+      - name: Lint and format
         run: pnpm lint
       - name: Types
         if: ${{ !cancelled() }}
@@ -57,16 +57,33 @@ jobs:
         if: ${{ !cancelled() }}
         run: pnpm test
 
-  # Seul contrôle exigé par la protection des branches : ajouter un job ici
-  # suffit pour le rendre obligatoire, sans toucher aux réglages du repo.
+  stack:
+    name: Local stack
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cp deploy/.env.example deploy/.env
+      - name: Start the stack
+        run: docker compose -f deploy/compose.yaml up --wait --wait-timeout 180
+      - name: Check database isolation and the gateway
+        run: deploy/verify.sh
+      - name: Logs on failure
+        if: ${{ failure() }}
+        run: docker compose -f deploy/compose.yaml logs --no-color --tail 200
+
+  # The only check required by branch protection: adding a job to `needs` is
+  # enough to make it mandatory, without touching the repo settings.
   ci:
     name: CI
-    needs: [secrets, code]
+    needs: [secrets, code, stack]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
-      - name: Vérifier que tous les contrôles ont réussi
+      - name: Check that every job succeeded
         env:
           OK: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}
         run: test "$OK" = true

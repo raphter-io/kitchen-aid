@@ -1,5 +1,5 @@
 {
-  "name": "Protection de dev",
+  "name": "Protect dev",
   "target": "branch",
   "enforcement": "active",
   "conditions": {

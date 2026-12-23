@@ -1,5 +1,5 @@
-# Service identité
+# Identity service
 
-Comptes, connexion, double authentification, rôles, droits, invitations et jetons. Il signe les jetons que les autres services vérifient.
+Accounts, sign-in, two-factor authentication, roles, permissions, invitations and tokens. It signs the tokens that the other services verify.
 
-Sa base PostgreSQL n'est lue par aucun autre service. Le code arrive avec la PR-04.
+No other service reads its PostgreSQL database. The code arrives with PR-04.

@@ -1,36 +1,38 @@
-# Appli cuisine
+# Kitchen app
 
-Appli de gestion de cuisine pensée pour le chef, qui la garde d'un restaurant à l'autre : articles, zones de stockage, stock et inventaires. Les écrans et les agents IA passent par la même API, avec les mêmes contrôles de droits.
+A kitchen management app built for the chef, who keeps it from one restaurant to the next: items, storage zones, stock and stock counts. Screens and AI agents use the same API, with the same permission checks.
 
-> **État** : le repo contient sa structure et ses conventions. Aucun service ne tourne encore.
+> **Status**: the repo holds its structure, its checks and the local stack. No service runs yet.
 
-## Organisation
+## Layout
 
-| Dossier                                    | Contenu                                                                  |
+| Folder                                     | Contents                                                                 |
 | ------------------------------------------ | ------------------------------------------------------------------------ |
-| [`services/identity`](services/identity)   | Comptes, connexion, double authentification, rôles, droits, jetons       |
-| [`services/catalog`](services/catalog)     | Articles, zones de stockage, conditionnements, puis stock et inventaires |
-| [`apps/web`](apps/web)                     | Site Next.js, pensé d'abord pour le téléphone                            |
-| [`packages/contracts`](packages/contracts) | Contrats partagés : API (OpenAPI) et événements                          |
-| [`packages/shared`](packages/shared)       | Petits outils techniques communs, sans règle métier                      |
-| [`deploy`](deploy)                         | Pile locale Docker Compose                                               |
-| [`docs/adr`](docs/adr)                     | Décisions d'architecture et leurs raisons                                |
-| [`docs/suivi`](docs/suivi)                 | Avancement des sprints                                                   |
+| [`services/identity`](services/identity)   | Accounts, sign-in, two-factor authentication, roles, permissions, tokens |
+| [`services/catalog`](services/catalog)     | Items, storage zones, packagings, then stock and stock counts            |
+| [`apps/web`](apps/web)                     | Next.js site, designed for phones first                                  |
+| [`packages/contracts`](packages/contracts) | Shared contracts: API (OpenAPI) and events                               |
+| [`packages/shared`](packages/shared)       | Small technical helpers, no business rules                               |
+| [`deploy`](deploy)                         | Local Docker Compose stack                                               |
+| [`docs/adr`](docs/adr)                     | Architecture decisions and their reasons                                 |
+| [`docs/progress`](docs/progress)           | Sprint progress                                                          |
 
-## Démarrer
+## Getting started
 
-Il faut Node.js (version dans [`.nvmrc`](.nvmrc)) et pnpm (version dans [`package.json`](package.json)).
+You need Node.js (version in [`.nvmrc`](.nvmrc)) and pnpm (version in [`package.json`](package.json)).
 
 ```sh
 pnpm install
-pnpm check   # lint, types et tests, comme en CI
-pnpm format  # corrige le format
+pnpm check   # lint, types and tests, same as CI
+pnpm format  # fix formatting
 ```
 
-## Contribuer
+To run the local stack (Traefik, PostgreSQL, RabbitMQ), see [`deploy`](deploy).
 
-Les règles de branches, de commits et de PR sont dans [CONTRIBUTING.md](CONTRIBUTING.md). Les agents lisent aussi [CLAUDE.md](CLAUDE.md).
+## Contributing
 
-## Droits
+Branch, commit and PR rules are in [CONTRIBUTING.md](CONTRIBUTING.md). Agents also read [CLAUDE.md](CLAUDE.md).
 
-Le code est public mais n'est pas sous licence libre : tous droits réservés.
+## Rights
+
+The code is public but not open source: all rights reserved.

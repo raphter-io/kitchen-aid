@@ -1,47 +1,48 @@
-# Contribuer
+# Contributing
 
 ## Branches
 
-| Branche            | Rôle                            | Qui y fusionne                       |
-| ------------------ | ------------------------------- | ------------------------------------ |
-| `main`             | Production                      | Le propriétaire du repo, et lui seul |
-| `dev`              | Intégration                     | Par PR, quand la CI est verte        |
-| `type/sujet-court` | Travail en cours, part de `dev` | Fusionnée dans `dev` par PR          |
+| Branch             | Purpose                             | Who merges                      |
+| ------------------ | ----------------------------------- | ------------------------------- |
+| `main`             | Production                          | The repo owner, and nobody else |
+| `dev`              | Integration                         | By PR, once CI is green         |
+| `type/short-topic` | Work in progress, starts from `dev` | Merged into `dev` by PR         |
 
-On ne pousse jamais directement sur `dev` ni sur `main`, et on n'y réécrit jamais l'historique.
+Never push directly to `dev` or `main`, and never rewrite their history.
 
-Exemples : `feat/connexion`, `fix/conversion-cl`, `chore/ci`.
+Examples: `feat/sign-in`, `fix/cl-conversion`, `chore/ci`.
 
 ## Commits
 
-Format [Conventional Commits](https://www.conventionalcommits.org/fr/), description en français, au présent :
+[Conventional Commits](https://www.conventionalcommits.org/) format, in the imperative:
 
 ```
-type(portée): description courte
+type(scope): short description
 ```
 
-- **Types** : `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`.
-- **Portées** : `identity`, `catalog`, `web`, `contracts`, `shared`, `deploy`. Sans portée si le changement est général.
-- Une rupture de contrat (API ou événement) se signale par `!` et un pied `BREAKING CHANGE:`.
+- **Types**: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`.
+- **Scopes**: `identity`, `catalog`, `web`, `contracts`, `shared`, `deploy`. No scope for a repo-wide change.
+- Mark a breaking contract change (API or event) with `!` and a `BREAKING CHANGE:` footer.
 
-Exemple : `feat(catalog): archive un article`
+Example: `feat(catalog): archive an item`
 
 ## Pull requests
 
-- Une PR traite un seul sujet et peut être fusionnée seule.
-- Le titre suit le format des commits.
-- Une fonctionnalité arrive avec ses tests ; une correction arrive avec le test qui échouait avant.
-- On ne désactive pas un test pour faire passer la CI.
+- A PR covers one topic and can be merged on its own.
+- Its title follows the commit format.
+- A feature comes with its tests; a fix comes with the test that failed before it.
+- Never disable a test to get CI to pass.
 
-## Langue et nommage
+## Language and naming
 
-- Interface et documentation : français.
-- Code, tables, colonnes et codes : anglais. Tables et colonnes en `snake_case`.
+- Everything in the repo is in English: code, comments, documentation, commits, branches, issues and PRs.
+- The one exception is text shown to the app's users, which is in French.
+- Tables and columns use `snake_case`.
 
 ## Secrets
 
-Le repo est public. Aucun mot de passe, jeton, clé, adresse de serveur ni donnée réelle n'y entre. Les secrets passent par des variables d'environnement, et seuls des fichiers `.env.example` sans valeur réelle sont versionnés.
+The repo is public. No password, token, key, server address or real data goes in it. Secrets are passed as environment variables, and only `.env.example` files without real values are committed.
 
-## Décisions d'architecture
+## Architecture decisions
 
-Un choix coûteux à défaire donne lieu à une fiche dans [`docs/adr`](docs/adr), dans la même PR que le changement.
+A choice that is costly to undo gets a record in [`docs/adr`](docs/adr), in the same PR as the change.

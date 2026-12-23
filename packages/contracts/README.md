@@ -1,6 +1,6 @@
-# Contrats
+# Contracts
 
-Ce que les services promettent au reste du monde. Un contrat change avant le code qui l'utilise.
+What the services promise to everyone else. A contract changes before the code that uses it.
 
-- `openapi/` : un fichier OpenAPI par service.
-- `events/` : un schéma par événement échangé sur RabbitMQ.
+- `openapi/`: one OpenAPI file per service.
+- `events/`: one schema per event exchanged over RabbitMQ.

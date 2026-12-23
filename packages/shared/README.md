@@ -1,3 +1,3 @@
-# Outils partagés
+# Shared helpers
 
-Petits outils techniques communs aux services (journaux, configuration, erreurs). Aucune règle métier : elle appartient à un service.
+Small technical helpers used by the services (logs, configuration, errors). No business rules: those belong to a service.

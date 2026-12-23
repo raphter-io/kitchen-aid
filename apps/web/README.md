@@ -1,5 +1,5 @@
-# Site web
+# Web site
 
-Site Next.js, en français, pensé d'abord pour le téléphone. Il appelle l'API à travers la passerelle et ne contient aucune règle métier.
+Next.js site, in French, designed for phones first. It calls the API through the gateway and holds no business rules.
 
-Le code arrive avec la PR-10.
+The code arrives with PR-10.

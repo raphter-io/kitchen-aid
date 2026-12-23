@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 import { requireEnv } from "./env.ts";
 
-test("renvoie les variables demandées, et seulement elles", () => {
-  const env = { DATABASE_URL: "postgres://localhost/test", PORT: "3000", AUTRE: "x" };
+test("returns the requested variables and nothing else", () => {
+  const env = { DATABASE_URL: "postgres://localhost/test", PORT: "3000", OTHER: "x" };
 
   expect(requireEnv(["DATABASE_URL", "PORT"], env)).toEqual({
     DATABASE_URL: "postgres://localhost/test",
@@ -10,16 +10,16 @@ test("renvoie les variables demandées, et seulement elles", () => {
   });
 });
 
-test("nomme toutes les variables absentes ou vides en une seule erreur", () => {
+test("names every missing or blank variable in a single error", () => {
   const env = { DATABASE_URL: " ", PORT: "3000" };
 
   expect(() => requireEnv(["DATABASE_URL", "PORT", "RABBITMQ_URL"], env)).toThrow(
-    "Variables d'environnement manquantes : DATABASE_URL, RABBITMQ_URL",
+    "Missing environment variables: DATABASE_URL, RABBITMQ_URL",
   );
 });
 
-test("n'affiche pas la valeur des variables présentes", () => {
-  const env = { TOKEN: "valeur-privee" };
+test("does not print the value of variables that are set", () => {
+  const env = { TOKEN: "private-value" };
 
-  expect(() => requireEnv(["TOKEN", "PORT"], env)).toThrow(/^(?!.*valeur-privee).*$/);
+  expect(() => requireEnv(["TOKEN", "PORT"], env)).toThrow(/^(?!.*private-value).*$/);
 });

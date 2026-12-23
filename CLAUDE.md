@@ -1,22 +1,23 @@
-# Consignes pour les agents
+# Instructions for agents
 
-Lis [README.md](README.md) pour l'organisation et suis [CONTRIBUTING.md](CONTRIBUTING.md). Ce fichier n'ajoute que ce qu'un agent risque de manquer.
+Read [README.md](README.md) for the layout and follow [CONTRIBUTING.md](CONTRIBUTING.md). This file only adds what an agent might miss.
 
-## Limites
+## Limits
 
-- Ne fusionne jamais dans `main` : seul le propriétaire du repo le fait.
-- Travaille sous le compte GitHub de l'agent, jamais sous celui d'une personne. Vérifie avec `gh api user` avant le premier commit.
-- Le repo est public : n'écris ni secret, ni nom de serveur, ni information personnelle, y compris dans les PR et les commits.
+- Never merge into `main`: only the repo owner does.
+- Write everything in English, even when the conversation is in another language. Only text shown to the app's users is in French.
+- Work under the agent's own GitHub account, never a person's. Check with `gh api user` before the first commit.
+- The repo is public: never write a secret, a server name or personal information, including in PRs and commits.
 
-## Règles métier à respecter partout
+## Business rules that apply everywhere
 
-- Le stock ne s'écrit jamais : il se calcule (dernier comptage + mouvements depuis).
-- Un article absent d'un comptage n'est pas modifié. Pour dire qu'il n'y en a plus, on le compte à zéro.
-- Les droits se vérifient côté serveur à chaque action. Masquer un bouton ne suffit pas.
-- Un service ne lit jamais la base d'un autre : il passe par l'API ou par un événement.
+- Stock is never written: it is computed (last count + movements since).
+- An item missing from a count is left unchanged. To say there is none left, count it as zero.
+- Permissions are checked on the server for every action. Hiding a button is not enough.
+- A service never reads another service's database: it goes through the API or an event.
 
-## Méthode
+## Method
 
-- Le contrat (`packages/contracts`) change avant le code qui l'utilise.
-- Lance les tests concernés avant d'ouvrir une PR, et dis dans la PR ce qui a été vérifié et ce qui ne l'a pas été.
-- Explique les choix d'architecture dans la PR, et dans une fiche ADR s'ils sont coûteux à défaire.
+- The contract (`packages/contracts`) changes before the code that uses it.
+- Run the relevant tests before opening a PR, and state in the PR what was checked and what was not.
+- Explain architecture choices in the PR, and in an ADR when they are costly to undo.

@@ -1,5 +1,5 @@
-# Service catalogue
+# Catalog service
 
-Articles, conditionnements et zones de stockage, puis stock et inventaires. Il vérifie les jetons seul, sans appeler le service identité.
+Items, packagings and storage zones, then stock and stock counts. It verifies tokens on its own, without calling the identity service.
 
-Sa base PostgreSQL n'est lue par aucun autre service. Le code arrive avec la PR-04.
+No other service reads its PostgreSQL database. The code arrives with PR-04.

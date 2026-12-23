@@ -1,0 +1,3 @@
+# No routes yet: the gateway answers 404 to everything.
+# Services are added here starting with PR-04.
+http: {}
