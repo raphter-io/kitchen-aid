@@ -126,7 +126,7 @@ test("every table with an establishment is covered by the test above", async () 
   expect(rows.map((row) => row.table_name).sort()).toEqual([...TENANT_TABLES].sort());
 });
 
-test.each([...TENANT_TABLES, "users", "establishments", "sessions"])(
+test.each([...TENANT_TABLES, "users", "establishments", "sessions", "recovery_codes"])(
   "%s: nothing is visible without a scope",
   async (table) => {
     expect((await app.query(`SELECT * FROM ${table}`)).rowCount).toBe(0);

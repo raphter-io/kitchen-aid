@@ -1,16 +1,17 @@
-import { createHash } from "node:crypto";
+import { ApiError, IS_PUBLIC } from "@app/shared";
 import {
   type CanActivate,
   createParamDecorator,
   type ExecutionContext,
   Inject,
   Injectable,
-  SetMetadata,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import type { FastifyRequest } from "fastify";
+import type { FastifyReply, FastifyRequest } from "fastify";
 import pg from "pg";
-import { ApiError } from "../http.ts";
+import { hashToken } from "../secrets.ts";
+import type { Origin } from "../security-log.ts";
+import { SESSION_DAYS } from "./auth.service.ts";
 
 /** `__Host-` makes browsers refuse the cookie from another domain or without HTTPS. */
 export const SESSION_COOKIE = "__Host-session";
@@ -22,19 +23,24 @@ export interface Session {
 
 type SignedRequest = FastifyRequest & { session?: Session };
 
-const IS_PUBLIC = "isPublic";
-
-/** Every route needs a session unless it carries this. */
-export const Public = () => SetMetadata(IS_PUBLIC, true);
-
 export const CurrentSession = createParamDecorator((_: unknown, context: ExecutionContext) => {
   const { session } = context.switchToHttp().getRequest<SignedRequest>();
   if (!session) throw new Error("CurrentSession used on a public route");
   return session;
 });
 
-/** Only this hash is stored: reading the database does not give usable sessions. */
-export const hashToken = (token: string) => createHash("sha256").update(token).digest();
+export const RequestOrigin = createParamDecorator((_: unknown, context: ExecutionContext) => {
+  const request = context.switchToHttp().getRequest<FastifyRequest>();
+  return { ip: request.ip, device: request.headers["user-agent"] } satisfies Origin;
+});
+
+const COOKIE = { path: "/", httpOnly: true, secure: true, sameSite: "strict" } as const;
+
+export const setSessionCookie = (reply: FastifyReply, token: string) =>
+  reply.setCookie(SESSION_COOKIE, token, { ...COOKIE, maxAge: SESSION_DAYS * 24 * 60 * 60 });
+
+export const clearSessionCookie = (reply: FastifyReply) =>
+  reply.clearCookie(SESSION_COOKIE, COOKIE);
 
 @Injectable()
 export class SessionGuard implements CanActivate {

@@ -1,0 +1,48 @@
+openapi: 3.1.0
+info:
+  title: Catalog API
+  version: 1.0.0
+  description: Served under /api/catalog by the gateway.
+servers:
+  - url: /api/catalog
+security:
+  - accessToken: []
+paths:
+  /v1/access:
+    get:
+      summary: What the access token allows
+      responses:
+        "200":
+          description: Who is asking, for which establishment, with which permissions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Access" }
+        "401":
+          description: The access token is missing, invalid or expired
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+components:
+  securitySchemes:
+    accessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Issued by the identity service, valid for 5 minutes.
+  schemas:
+    Access:
+      type: object
+      additionalProperties: false
+      required: [actor, actorId, establishmentId, permissions]
+      properties:
+        actor: { type: string, enum: [user, agent] }
+        actorId: { type: string, format: uuid }
+        establishmentId: { type: string, format: uuid }
+        permissions: { type: array, items: { type: string } }
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code: { type: string, description: Stable, meant for programs }
+        message: { type: string, description: Meant for developers, not for display }

@@ -1,70 +1,23 @@
 import "reflect-metadata";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { runMigrations } from "@app/shared";
-import type { NestFastifyApplication } from "@nestjs/platform-fastify";
-import { Test } from "@nestjs/testing";
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
-import { Ajv2020 } from "ajv/dist/2020.js";
-import addFormats from "ajv-formats";
 import pg from "pg";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
-import { parse } from "yaml";
-import { DatabaseModule } from "../database.module.ts";
-import { configureApp, createAdapter } from "../http.ts";
 import { createOwner } from "../owner.ts";
-import { AuthModule } from "./auth.module.ts";
-
-const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
-const contract = parse(
-  readFileSync(path("../../../../packages/contracts/openapi/identity.yaml"), "utf8"),
-);
-const ajv = new Ajv2020({ strict: false });
-addFormats.default(ajv);
-ajv.addSchema(contract, "contract");
+import { PASSWORD, startIdentity } from "../testing.ts";
 
 const EMAIL = "chef@example.com";
-const PASSWORD = "correct horse battery";
 
-let container: StartedPostgreSqlContainer;
+let identity: Awaited<ReturnType<typeof startIdentity>>;
 let owner: pg.Pool;
-let app: NestFastifyApplication;
-const routes: string[] = [];
+let app: (typeof identity)["app"];
+let call: (typeof identity)["call"];
 
 beforeAll(async () => {
-  container = await new PostgreSqlContainer("postgres:18.7-alpine").start();
-  owner = new pg.Pool({ connectionString: container.getConnectionUri() });
-  await owner.query("CREATE ROLE identity_app LOGIN PASSWORD 'test'");
-  await runMigrations(container.getConnectionUri(), path("../../migrations"));
-
-  const url = new URL(container.getConnectionUri());
-  url.username = "identity_app";
-  url.password = "test";
-  process.env.DATABASE_URL = url.href;
-
-  const module = await Test.createTestingModule({
-    imports: [DatabaseModule, AuthModule],
-  }).compile();
-  const adapter = createAdapter();
-  adapter.getInstance().addHook("onRoute", ({ method, url }) => {
-    for (const verb of [method].flat()) if (verb !== "HEAD") routes.push(`${verb} ${url}`);
-  });
-  app = module.createNestApplication<NestFastifyApplication>(adapter);
-  await configureApp(app);
-  await app.init();
-  await createOwner(app.get(pg.Pool), {
-    email: EMAIL,
-    displayName: "Chef",
-    establishment: "Camping",
-    password: PASSWORD,
-  });
+  identity = await startIdentity();
+  ({ owner, app, call } = identity);
+  await identity.newOwner("chef");
 });
 
-afterAll(async () => {
-  await app?.close();
-  await owner?.end();
-  await container?.stop();
-});
+afterAll(() => identity?.stop());
 
 beforeEach(async () => {
   await owner.query(
@@ -73,53 +26,23 @@ beforeEach(async () => {
   await owner.query("TRUNCATE security_events");
 });
 
-type Method = "GET" | "POST" | "DELETE";
-
-/** Calls the API and checks the answer against the contract. */
-async function call(method: Method, url: string, options: { body?: unknown; token?: string } = {}) {
-  const response = await app.inject({
-    method,
-    url,
-    ...(options.body === undefined ? {} : { payload: options.body as object }),
-    ...(options.token ? { cookies: { "__Host-session": options.token } } : {}),
-  });
-  const pointer = `/paths/${url.replaceAll("/", "~1")}/${method.toLowerCase()}/responses/${response.statusCode}`;
-  const documented = contract.paths[url][method.toLowerCase()].responses[response.statusCode];
-  expect(
-    documented,
-    `${method} ${url} answered an undocumented ${response.statusCode}`,
-  ).toBeDefined();
-  const location = documented.$ref ?? `#${pointer}`;
-  if (documented.content || documented.$ref) {
-    const schema = encodeURI(`contract${location}/content/application~1json/schema`);
-    expect(ajv.validate({ $ref: schema }, response.json()), ajv.errorsText()).toBe(true);
-  }
-  return response;
-}
-
-const signIn = (password = PASSWORD, email = EMAIL) =>
-  call("POST", "/v1/sessions", { body: { email, password } });
-
-async function signedIn(): Promise<string> {
-  const token = (await signIn()).cookies[0]?.value;
-  if (!token) throw new Error("No session cookie");
-  return token;
-}
+const signIn = (password = PASSWORD, email = EMAIL) => identity.signIn(email, password);
+const signedIn = () => identity.signedIn(EMAIL);
 
 const events = async () =>
   (await owner.query("SELECT event_type, details FROM security_events ORDER BY id")).rows;
 
 test("the API has exactly the routes of the contract", () => {
-  const documented = Object.entries<object>(contract.paths).flatMap(([url, methods]) =>
-    Object.keys(methods).map((method) => `${method.toUpperCase()} ${url}`),
-  );
-  expect(routes.sort()).toEqual(documented.sort());
+  expect(identity.routes.sort()).toEqual(identity.contract.routes.sort());
 });
 
 test("signs in, tells who is there, then signs out", async () => {
   const response = await signIn();
   expect(response.statusCode).toBe(201);
-  expect(response.json()).toMatchObject({ email: EMAIL, establishments: [{ name: "Camping" }] });
+  expect(response.json()).toMatchObject({
+    email: EMAIL,
+    establishments: [{ name: "chef's place" }],
+  });
   expect(response.cookies[0]).toMatchObject({
     name: "__Host-session",
     httpOnly: true,

@@ -75,9 +75,42 @@ cookie=$(printf '%s' "$answer" | grep -io '__Host-session=[^;]*') ||
   fail "sign-in (wait a minute if you just ran this script): $(printf '%s' "$answer" | head -1)"
 me() { curl -s -o /dev/null -w '%{http_code}' -H "cookie: $cookie" "$gateway/api/identity/v1/me"; }
 [ "$(me)" = 200 ] || fail "the session does not work"
+echo "ok: signing in works"
+
+# post <path under /api/identity> [body]: sends a request with the session, prints the answer
+post() {
+  curl -s -X POST -H "cookie: $cookie" -H 'content-type: application/json' \
+    -d "${2:-{\}}" "$gateway/api/identity$1"
+}
+field() { sed -n "s/.*\"$1\":\"\([^\"]*\)\".*/\1/p"; } # field <name>: reads it from JSON
+# The establishment is the first of the list in the answer to the sign-in.
+establishment=/v1/establishments/$(printf '%s' "$answer" | sed -n 's/.*"establishments":\[{"id":"\([^"]*\)".*/\1/p')
+
+post "$establishment/access-tokens" | grep -q two_factor_setup_required ||
+  fail "a chef can work without two-factor authentication"
+secret=$(post /v1/me/two-factor "{\"password\":\"$password\"}" | field secret)
+code=$(docker compose exec -T identity node --input-type=module -e '
+  import { authenticatorCode } from "/app/dist/auth/totp.js";
+  console.log(authenticatorCode(process.argv[1]));' "$secret")
+post /v1/me/two-factor/confirmation "{\"code\":\"$code\"}" | grep -q recoveryCodes ||
+  fail "two-factor authentication cannot be turned on"
+echo "ok: a chef has to turn two-factor authentication on"
+
+agent=$(post "$establishment/agent-tokens" '{"agentName":"Verify","permissions":["stock.view"]}' | field token)
+access=$(curl -s -X POST -H "authorization: Bearer $agent" \
+  "$gateway/api/identity/v1/agent/access-tokens" | field accessToken)
+catalog() { curl -s -H "authorization: Bearer $1" "$gateway/api/catalog/v1/access"; }
+catalog "$access" | grep -q '"permissions":\["stock.view"\]' || fail "the catalog refuses an agent"
+catalog "$agent" | grep -q invalid_access_token || fail "the catalog accepts anything as a token"
+docker compose pause identity 2>/dev/null
+alone=$(catalog "$access")
+docker compose unpause identity 2>/dev/null
+case $alone in *'"actor":"agent"'*) ;; *) fail "the catalog needs identity to check a token" ;; esac
+echo "ok: the catalog checks tokens on its own"
+
 curl -s -X DELETE -H "cookie: $cookie" "$gateway/api/identity/v1/sessions/current"
 [ "$(me)" = 401 ] || fail "the session still works after signing out"
-echo "ok: signing in and out works"
+echo "ok: signing out works"
 
 tries=0
 until sign_in "wrong" | head -1 | grep -q 429; do

@@ -11,9 +11,14 @@
   },
   "dependencies": {
     "@app/contracts": "workspace:*",
+    "@nestjs/common": "^12.7.4",
+    "@nestjs/platform-fastify": "^12.7.4",
+    "fastify": "^5.12.10",
+    "jose": "^6.3.1",
     "node-pg-migrate": "^9.0.1",
     "pg": "^8.23.1",
-    "rabbitmq-client": "^5.2.0"
+    "rabbitmq-client": "^5.2.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@testcontainers/postgresql": "^12.2.3",
