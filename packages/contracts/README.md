@@ -6,6 +6,10 @@ What the services promise to everyone else. A contract changes before the code t
 - `src/events.ts`: one schema per event exchanged over RabbitMQ. An event is named `<service>.<event>.v<version>`; a breaking change creates a new version.
 - `postman/`: a collection to try the API by hand. A test checks that its requests exist in the contracts.
 
+## Agents
+
+An agent reads [its guide](../../apps/web/public/agent-guide.md), which the site serves at `/agent-guide.md`. A test checks that its requests exist in the contracts. Update it when a rule changes.
+
 ## Trying the API with Postman
 
 1. Start the [local stack](../../deploy) and create a restaurant and its chef, as explained there.

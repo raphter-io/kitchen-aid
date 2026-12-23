@@ -1,3 +1,5 @@
+import type { Actor } from "./api.ts";
+
 const number = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 });
 
 const LARGER: Readonly<Record<string, string>> = { g: "kg", ml: "L" };
@@ -32,3 +34,6 @@ export function formatMoment(iso: string): string {
   const date = new Date(iso);
   return `${day.format(date)} à ${hour.format(date)}`;
 }
+
+export const nameOfActor = ({ type, name }: Actor) =>
+  name ?? (type === "agent" ? "un agent" : "quelqu’un");

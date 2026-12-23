@@ -1,5 +1,5 @@
 import type { StockCount, StorageZone } from "../lib/api.ts";
-import { formatMoment, formatQuantity } from "../lib/quantities.ts";
+import { formatMoment, formatQuantity, nameOfActor } from "../lib/quantities.ts";
 
 /** What was counted, and what the app expected if the person may know. */
 export function CountResult({ count, zones }: { count: StockCount; zones: StorageZone[] }) {
@@ -7,7 +7,7 @@ export function CountResult({ count, zones }: { count: StockCount; zones: Storag
     <>
       <p>
         Compté {formatMoment(count.countedAt)}
-        {count.actor.name && ` par ${count.actor.name}`}.
+        {` par ${nameOfActor(count.actor)}`}.
       </p>
       <ul className="lines">
         {count.items.map((item) => {

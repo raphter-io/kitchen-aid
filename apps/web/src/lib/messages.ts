@@ -13,6 +13,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
     "Quelqu’un a modifié cette fiche entre-temps. Recharge la page pour voir sa version.",
   archived: "Cette fiche est archivée. Restaure-la avant de la modifier.",
   in_use: "Il reste des articles ou des sous-zones ici. Déplace-les d’abord.",
+  permission_not_grantable: "Tu ne peux donner que des droits que tu as toi-même.",
   not_found: "Cette fiche n’existe pas ou plus.",
   invalid_parent_zone: "Une sous-zone se range dans une zone principale.",
   unknown_category: "Cette catégorie a été archivée. Choisis-en une autre.",

@@ -3,11 +3,14 @@ import type { paths as CatalogPaths, components as catalog } from "./generated/c
 import type { paths as IdentityPaths, components as identity } from "./generated/identity.ts";
 
 export type Me = identity["schemas"]["Me"];
+export type AgentToken = identity["schemas"]["AgentToken"];
+export type NewAgentToken = identity["schemas"]["NewAgentToken"];
 export type Item = catalog["schemas"]["Item"];
 export type ChangeItem = catalog["schemas"]["ChangeItem"];
 export type StorageZone = catalog["schemas"]["StorageZone"];
 export type ZoneType = StorageZone["zoneType"];
 export type SpokenQuantity = catalog["schemas"]["SpokenQuantity"];
+export type Actor = catalog["schemas"]["Actor"];
 export type StockCount = catalog["schemas"]["StockCount"];
 export type MovementType = catalog["schemas"]["NewStockMovements"]["type"];
 export type Category = catalog["schemas"]["Category"];
