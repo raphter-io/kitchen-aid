@@ -15,3 +15,30 @@ export const catalogPing = eventEnvelope.extend({
   type: z.literal("catalog.ping.v1"),
   data: z.object({}),
 });
+
+// Events can arrive out of order: `version` only grows, and a receiver ignores what is
+// older than what it already has.
+
+/** An establishment was created or changed. */
+export const establishmentSaved = eventEnvelope.extend({
+  type: z.literal("identity.establishment.saved.v1"),
+  data: z.object({
+    establishmentId: z.uuid(),
+    name: z.string(),
+    timezone: z.string(),
+    /** Local time, such as `04:00:00`. Work done before it belongs to the previous day. */
+    serviceDayCutoff: z.iso.time(),
+    version: z.int(),
+  }),
+});
+
+/** Someone joined an establishment, or changed their name. */
+export const memberSaved = eventEnvelope.extend({
+  type: z.literal("identity.member.saved.v1"),
+  data: z.object({
+    establishmentId: z.uuid(),
+    userId: z.uuid(),
+    displayName: z.string(),
+    version: z.int(),
+  }),
+});

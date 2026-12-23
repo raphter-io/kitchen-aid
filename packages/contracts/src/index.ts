@@ -1,4 +1,10 @@
-export { catalogPing, type EventEnvelope, eventEnvelope } from "./events.ts";
+export {
+  catalogPing,
+  type EventEnvelope,
+  establishmentSaved,
+  eventEnvelope,
+  memberSaved,
+} from "./events.ts";
 export {
   type AccessTokenClaims,
   accessTokenClaims,

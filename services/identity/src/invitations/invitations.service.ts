@@ -3,6 +3,7 @@ import { ApiError, withScope } from "@app/shared";
 import { Inject, Injectable } from "@nestjs/common";
 import pg from "pg";
 import { AccessService } from "../access/access.service.ts";
+import { announceMember } from "../announcements.ts";
 import { hashPassword } from "../auth/passwords.ts";
 import { hashToken, newToken } from "../secrets.ts";
 import { logSecurityEvent, type Origin } from "../security-log.ts";
@@ -198,6 +199,7 @@ export class InvitationsService {
          SELECT id, $2, $3, (now() AT TIME ZONE timezone)::date FROM establishments WHERE id = $1`,
         [establishmentId, userId, roleId],
       );
+      await announceMember(db, establishmentId, userId);
       await logSecurityEvent(db, {
         type: "invitation.accepted",
         origin,

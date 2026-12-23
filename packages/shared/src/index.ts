@@ -13,5 +13,5 @@ export { type EventHandler, startEventConsumer } from "./inbox.ts";
 export { runMigrations } from "./migrations.ts";
 export { appendEvent, OutboxRelay } from "./outbox.ts";
 export { createReadinessCheck } from "./readiness.ts";
-export { type Scope, withScope } from "./scope.ts";
+export { type Scope, setScope, withScope } from "./scope.ts";
 export { createTokenVerifier, type TokenVerifier } from "./tokens.ts";
