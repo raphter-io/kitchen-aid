@@ -458,6 +458,90 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+  /v1/items/{itemId}/stock:
+    get:
+      summary: How much of an item is left
+      description: |
+        Needs `stock.view`. Computed: last count of each place, plus movements since.
+        A quantity can be negative, when something was used before its receipt was recorded.
+      parameters:
+        - $ref: "#/components/parameters/itemId"
+      responses:
+        "200":
+          description: The stock of the item
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ItemStock" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/stock-counts:
+    get:
+      summary: Past counts, the most recent first
+      description: |
+        Needs `stock.view`. Follow `nextCursor` to read the rest.
+      parameters:
+        - $ref: "#/components/parameters/cursor"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: One page of counts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StockCountPage" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Submit a count
+      description: |
+        Needs `stock_count.submit`. One call holds the whole count.
+
+        Only the items it names are affected: one that is left out keeps its stock. To say
+        there is none left, count it as 0. Several lines for the same item add up.
+
+        With a zone, the count also settles its sub-zones. Without one, it settles the whole
+        kitchen. A mistake is fixed by counting again.
+
+        Answers 400 with `unknown_zone`, `unknown_item`, `unknown_packaging`,
+        `unknown_unit`, `unit_not_convertible` (for example a volume for an item kept in
+        grams without a density), `quantity_too_large` or `in_the_future`. Nothing is
+        recorded then.
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewStockCount" }
+      responses:
+        "201":
+          description: Recorded, and compared with the stock computed just before
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StockCount" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/stock-counts/{countId}:
+    get:
+      summary: One count
+      description: |
+        Needs `stock.view`.
+      parameters:
+        - $ref: "#/components/parameters/countId"
+      responses:
+        "200":
+          description: The count
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StockCount" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     accessToken:
@@ -471,6 +555,7 @@ components:
       { name: packagingId, in: path, required: true, schema: { type: string, format: uuid } }
     categoryId:
       { name: categoryId, in: path, required: true, schema: { type: string, format: uuid } }
+    countId: { name: countId, in: path, required: true, schema: { type: string, format: uuid } }
     zoneId: { name: zoneId, in: path, required: true, schema: { type: string, format: uuid } }
     idempotencyKey:
       name: Idempotency-Key
@@ -738,6 +823,125 @@ components:
       properties:
         items: { type: array, items: { $ref: "#/components/schemas/Item" } }
         nextCursor: { type: [string, "null"] }
+    SpokenQuantity:
+      type: object
+      additionalProperties: false
+      required: [itemId, quantity]
+      description: |
+        The way it was said, in a packaging of the item or in a unit. Without either, the
+        quantity is in the base unit of the item.
+      properties:
+        itemId: { type: string, format: uuid }
+        quantity: { type: number, minimum: 0 }
+        packagingId: { type: string, format: uuid }
+        unit: { type: string, description: Code of a unit }
+    NewStockCount:
+      type: object
+      additionalProperties: false
+      required: [lines]
+      properties:
+        zoneId: { type: [string, "null"], format: uuid }
+        countedAt: { type: string, format: date-time, description: Now unless told otherwise }
+        lines:
+          {
+            type: array,
+            minItems: 1,
+            maxItems: 500,
+            items: { $ref: "#/components/schemas/SpokenQuantity" },
+          }
+    Actor:
+      type: object
+      additionalProperties: false
+      required: [type, id, name]
+      properties:
+        type: { type: string, enum: [user, agent] }
+        id: { type: string, format: uuid }
+        name: { type: [string, "null"], description: Not known for agents }
+    StockCount:
+      type: object
+      additionalProperties: false
+      required: [id, zoneId, countedAt, recordedAt, serviceDate, actor, items]
+      properties:
+        id: { type: string, format: uuid }
+        zoneId: { type: [string, "null"], format: uuid, description: Empty for the whole kitchen }
+        countedAt: { type: string, format: date-time }
+        recordedAt: { type: string, format: date-time }
+        serviceDate: { type: string, format: date, description: "1 a.m. belongs to the day before" }
+        actor: { $ref: "#/components/schemas/Actor" }
+        items: { type: array, items: { $ref: "#/components/schemas/CountedItem" } }
+    CountedItem:
+      type: object
+      additionalProperties: false
+      required: [itemId, name, baseUnit, counted, expected, misplaced, otherZoneIds, lines]
+      properties:
+        itemId: { type: string, format: uuid }
+        name: { type: string }
+        baseUnit: { type: string }
+        counted: { type: number, minimum: 0, description: In the base unit }
+        expected:
+          type: [number, "null"]
+          description: |
+            The stock computed just before, where it was counted. Empty when nothing was known,
+            or when the caller does not have `stock.view`.
+        misplaced:
+          type: boolean
+          description: Probably found again after a similar loss, in the last two days
+        otherZoneIds:
+          type: array
+          items: { type: string, format: uuid }
+          description: Where the item is also kept, and was not counted
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [quantity, packagingId, unit]
+            properties:
+              quantity: { type: number, minimum: 0 }
+              packagingId: { type: [string, "null"], format: uuid }
+              unit: { type: [string, "null"] }
+    StockCountPage:
+      type: object
+      additionalProperties: false
+      required: [counts, nextCursor]
+      properties:
+        counts:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, zoneId, countedAt, recordedAt, serviceDate, actor, itemCount]
+            properties:
+              id: { type: string, format: uuid }
+              zoneId:
+                { type: [string, "null"], format: uuid, description: Empty for the whole kitchen }
+              countedAt: { type: string, format: date-time }
+              recordedAt: { type: string, format: date-time }
+              serviceDate:
+                { type: string, format: date, description: "1 a.m. belongs to the day before" }
+              actor: { $ref: "#/components/schemas/Actor" }
+              itemCount: { type: integer, minimum: 1 }
+        nextCursor: { type: [string, "null"] }
+    ItemStock:
+      type: object
+      additionalProperties: false
+      required: [itemId, baseUnit, quantity, lastCountedAt, places]
+      properties:
+        itemId: { type: string, format: uuid }
+        baseUnit: { type: string }
+        quantity: { type: number, description: "Everywhere, in the base unit" }
+        lastCountedAt: { type: [string, "null"], format: date-time }
+        places:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [zoneId, quantity, countedAt]
+            properties:
+              zoneId:
+                { type: [string, "null"], format: uuid, description: Empty when nobody said where }
+              quantity: { type: number }
+              countedAt: { type: [string, "null"], format: date-time }
     Error:
       type: object
       additionalProperties: false

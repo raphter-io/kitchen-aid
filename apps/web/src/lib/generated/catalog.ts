@@ -967,6 +967,188 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/items/{itemId}/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How much of an item is left
+         * @description Needs `stock.view`. Computed: last count of each place, plus movements since.
+         *     A quantity can be negative, when something was used before its receipt was recorded.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    itemId: components["parameters"]["itemId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The stock of the item */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ItemStock"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stock-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Past counts, the most recent first
+         * @description Needs `stock.view`. Follow `nextCursor` to read the rest.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description `nextCursor` of the previous page */
+                    cursor?: components["parameters"]["cursor"];
+                    limit?: components["parameters"]["limit"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One page of counts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockCountPage"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /**
+         * Submit a count
+         * @description Needs `stock_count.submit`. One call holds the whole count.
+         *
+         *     Only the items it names are affected: one that is left out keeps its stock. To say
+         *     there is none left, count it as 0. Several lines for the same item add up.
+         *
+         *     With a zone, the count also settles its sub-zones. Without one, it settles the whole
+         *     kitchen. A mistake is fixed by counting again.
+         *
+         *     Answers 400 with `unknown_zone`, `unknown_item`, `unknown_packaging`,
+         *     `unknown_unit`, `unit_not_convertible` (for example a volume for an item kept in
+         *     grams without a density), `quantity_too_large` or `in_the_future`. Nothing is
+         *     recorded then.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Unique for each thing to add, such as a UUID */
+                    "Idempotency-Key": components["parameters"]["idempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewStockCount"];
+                };
+            };
+            responses: {
+                /** @description Recorded, and compared with the stock computed just before */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockCount"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stock-counts/{countId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One count
+         * @description Needs `stock.view`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    countId: components["parameters"]["countId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The count */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockCount"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1152,6 +1334,122 @@ export interface components {
             items: components["schemas"]["Item"][];
             nextCursor: string | null;
         };
+        /**
+         * @description The way it was said, in a packaging of the item or in a unit. Without either, the
+         *     quantity is in the base unit of the item.
+         */
+        SpokenQuantity: {
+            /** Format: uuid */
+            itemId: string;
+            quantity: number;
+            /** Format: uuid */
+            packagingId?: string;
+            /** @description Code of a unit */
+            unit?: string;
+        };
+        NewStockCount: {
+            /** Format: uuid */
+            zoneId?: string | null;
+            /**
+             * Format: date-time
+             * @description Now unless told otherwise
+             */
+            countedAt?: string;
+            lines: components["schemas"]["SpokenQuantity"][];
+        };
+        Actor: {
+            /** @enum {string} */
+            type: "user" | "agent";
+            /** Format: uuid */
+            id: string;
+            /** @description Not known for agents */
+            name: string | null;
+        };
+        StockCount: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Empty for the whole kitchen
+             */
+            zoneId: string | null;
+            /** Format: date-time */
+            countedAt: string;
+            /** Format: date-time */
+            recordedAt: string;
+            /**
+             * Format: date
+             * @description 1 a.m. belongs to the day before
+             */
+            serviceDate: string;
+            actor: components["schemas"]["Actor"];
+            items: components["schemas"]["CountedItem"][];
+        };
+        CountedItem: {
+            /** Format: uuid */
+            itemId: string;
+            name: string;
+            baseUnit: string;
+            /** @description In the base unit */
+            counted: number;
+            /**
+             * @description The stock computed just before, where it was counted. Empty when nothing was known,
+             *     or when the caller does not have `stock.view`.
+             */
+            expected: number | null;
+            /** @description Probably found again after a similar loss, in the last two days */
+            misplaced: boolean;
+            /** @description Where the item is also kept, and was not counted */
+            otherZoneIds: string[];
+            lines: {
+                quantity: number;
+                /** Format: uuid */
+                packagingId: string | null;
+                unit: string | null;
+            }[];
+        };
+        StockCountPage: {
+            counts: {
+                /** Format: uuid */
+                id: string;
+                /**
+                 * Format: uuid
+                 * @description Empty for the whole kitchen
+                 */
+                zoneId: string | null;
+                /** Format: date-time */
+                countedAt: string;
+                /** Format: date-time */
+                recordedAt: string;
+                /**
+                 * Format: date
+                 * @description 1 a.m. belongs to the day before
+                 */
+                serviceDate: string;
+                actor: components["schemas"]["Actor"];
+                itemCount: number;
+            }[];
+            nextCursor: string | null;
+        };
+        ItemStock: {
+            /** Format: uuid */
+            itemId: string;
+            baseUnit: string;
+            /** @description Everywhere, in the base unit */
+            quantity: number;
+            /** Format: date-time */
+            lastCountedAt: string | null;
+            places: {
+                /**
+                 * Format: uuid
+                 * @description Empty when nobody said where
+                 */
+                zoneId: string | null;
+                quantity: number;
+                /** Format: date-time */
+                countedAt: string | null;
+            }[];
+        };
         Error: {
             /** @description Stable */
             code: string;
@@ -1174,6 +1472,7 @@ export interface components {
         itemId: string;
         packagingId: string;
         categoryId: string;
+        countId: string;
         zoneId: string;
         /** @description Unique for each thing to add, such as a UUID */
         idempotencyKey: string;

@@ -4,6 +4,8 @@ import { ItemsService } from "./items/items.service.ts";
 import { CategoriesController } from "./organization/categories.controller.ts";
 import { ReferenceDataController } from "./organization/reference-data.controller.ts";
 import { StorageZonesController } from "./organization/storage-zones.controller.ts";
+import { StockController } from "./stock/stock.controller.ts";
+import { StockCountsService } from "./stock/stock-counts.service.ts";
 
 @Module({
   controllers: [
@@ -11,7 +13,8 @@ import { StorageZonesController } from "./organization/storage-zones.controller.
     CategoriesController,
     StorageZonesController,
     ReferenceDataController,
+    StockController,
   ],
-  providers: [ItemsService],
+  providers: [ItemsService, StockCountsService],
 })
 export class CatalogModule {}
