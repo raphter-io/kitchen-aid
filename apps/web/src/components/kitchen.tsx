@@ -144,7 +144,8 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
       <main className="page" key={establishmentId}>
         {children}
       </main>
-      <Navigation canRead={canRead} />
+      {/* Until the account is secured, every other place leads back here. */}
+      {!mustSecure && <Navigation canRead={canRead} />}
     </Context>
   );
 }

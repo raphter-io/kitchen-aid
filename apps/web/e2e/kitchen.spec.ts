@@ -28,7 +28,9 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
   const secret = await test.step("two-factor authentication comes first", async () => {
     await signIn(page, owner);
     await expect(heading(page, "Protège ton compte")).toBeVisible();
-    await navigation.getByRole("link", { name: "Cuisine" }).click();
+    await expect(navigation).toHaveCount(0);
+    await page.goto("/articles");
+    await expect(page).toHaveURL(/compte$/);
     await expect(heading(page, "Protège ton compte")).toBeVisible();
 
     await page.getByLabel("Confirme ton mot de passe").fill(owner.password);
