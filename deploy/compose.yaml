@@ -52,6 +52,8 @@ services:
     image: kitchen-app/identity
     environment:
       DATABASE_URL: postgres://identity_app:${IDENTITY_APP_DB_PASSWORD}@postgres:5432/identity
+      TOKEN_SIGNING_SECRET: ${TOKEN_SIGNING_SECRET}
+      TWO_FACTOR_SECRET: ${TWO_FACTOR_SECRET}
       RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
     networks: [edge, data]
     <<: &service
@@ -85,6 +87,7 @@ services:
     image: kitchen-app/catalog
     environment:
       DATABASE_URL: postgres://catalog_app:${CATALOG_APP_DB_PASSWORD}@postgres:5432/catalog
+      IDENTITY_KEYS_URL: http://identity:3000/.well-known/jwks.json
       RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
     networks: [edge, data]
     <<: *service

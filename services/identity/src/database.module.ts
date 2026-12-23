@@ -11,7 +11,8 @@ import pg from "pg";
         const { DATABASE_URL } = requireEnv(["DATABASE_URL"]);
         const pool = new pg.Pool({ connectionString: DATABASE_URL });
         const logger = new Logger("Database");
-        pool.on("error", (error) => logger.error(error));
+        // Not the error itself: pg attaches the whole connection to it.
+        pool.on("error", (error) => logger.error(error.message, error.stack));
         return pool;
       },
     },

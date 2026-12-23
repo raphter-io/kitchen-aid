@@ -14,6 +14,8 @@ paths:
       description: |
         The answer is the same for an unknown address, a wrong password and a
         blocked account, so that it never reveals which accounts exist.
+        When the password is right but two-factor authentication is on, the answer
+        is 401 `two_factor_required`: send the same request again with `code`.
         The gateway limits how often a client can call this route (429).
       security: []
       requestBody:
@@ -47,9 +49,269 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Me" }
         "401": { $ref: "#/components/responses/Error" }
+  /v1/me/two-factor:
+    post:
+      summary: Start setting up two-factor authentication
+      description: |
+        Changes nothing until confirmed. Also moves it to a new phone, which takes
+        a code from the previous one or a recovery code.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TwoFactorRequest" }
+      responses:
+        "201":
+          description: What to enter in the authenticator app
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TwoFactorSetup" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+  /v1/me/two-factor/confirmation:
+    post:
+      summary: Turn two-factor authentication on
+      description: Signs out every other device and cancels earlier recovery codes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CodeRequest" }
+      responses:
+        "200":
+          description: Turned on. The recovery codes are never shown again.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecoveryCodes" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/me/memberships:
+    post:
+      summary: Accept an invitation with the signed-in account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvitationToken" }
+      responses:
+        "201":
+          description: The person, with their new establishment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/invitations/preview:
+    post:
+      summary: What an invitation link is for
+      description: The token travels in the body, to stay out of logs.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvitationToken" }
+      responses:
+        "200":
+          description: A valid invitation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InvitationPreview" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/invitations/acceptance:
+    post:
+      summary: Accept an invitation by creating an account
+      description: |
+        Signs the new person in. Answers 409 `account_exists` when the address already
+        has an account: sign in, then use `/v1/me/memberships`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AcceptInvitation" }
+      responses:
+        "201":
+          description: Account created. The session is in the `__Host-session` cookie.
+          headers:
+            Set-Cookie: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/establishments/{establishmentId}/roles:
+    get:
+      summary: Roles that can be given
+      description: Needs `member.manage`.
+      parameters:
+        - $ref: "#/components/parameters/establishmentId"
+      responses:
+        "200":
+          description: The roles
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Role" } }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /v1/establishments/{establishmentId}/invitations:
+    get:
+      summary: Invitations waiting for an answer
+      description: Needs `member.manage`.
+      parameters:
+        - $ref: "#/components/parameters/establishmentId"
+      responses:
+        "200":
+          description: The invitations
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Invitation" } }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Invite someone
+      description: |
+        Needs `member.manage`. Replaces an earlier invitation to the same address. The
+        role cannot hold a permission that the person inviting does not have.
+      parameters:
+        - $ref: "#/components/parameters/establishmentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InviteRequest" }
+      responses:
+        "201":
+          description: The token to put in the link. It works once and is never shown again.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NewInvitation" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /v1/establishments/{establishmentId}/invitations/{invitationId}:
+    delete:
+      summary: Cancel an invitation
+      description: Needs `member.manage`.
+      parameters:
+        - $ref: "#/components/parameters/establishmentId"
+        - $ref: "#/components/parameters/invitationId"
+      responses:
+        "204": { description: The link no longer works. }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/establishments/{establishmentId}/agent-tokens:
+    get:
+      summary: Agents that have access
+      description: Needs `member.manage`.
+      parameters:
+        - $ref: "#/components/parameters/establishmentId"
+      responses:
+        "200":
+          description: The agent tokens, without their secret
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/AgentToken" } }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Give an agent access
+      description: |
+        Needs `member.manage`. An agent never gets more than the person creating its
+        token, nor the right to manage accounts and roles.
+      parameters:
+        - $ref: "#/components/parameters/establishmentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgentTokenRequest" }
+      responses:
+        "201":
+          description: The token, never shown again
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NewAgentToken" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /v1/establishments/{establishmentId}/agent-tokens/{agentTokenId}:
+    delete:
+      summary: Remove an agent's access
+      description: Needs `member.manage`. Access tokens already issued last at most 5 minutes.
+      parameters:
+        - $ref: "#/components/parameters/establishmentId"
+        - $ref: "#/components/parameters/agentTokenId"
+      responses:
+        "204": { description: The agent can no longer get an access token. }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/establishments/{establishmentId}/access-tokens:
+    post:
+      summary: Get an access token for the other services
+      description: |
+        Answers 403 `two_factor_setup_required` when the person can manage accounts or
+        roles and has not turned two-factor authentication on.
+      parameters:
+        - $ref: "#/components/parameters/establishmentId"
+      responses:
+        "201":
+          description: The access token
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccessToken" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /v1/agent/access-tokens:
+    post:
+      summary: Exchange an agent token for an access token
+      security:
+        - agentToken: []
+      responses:
+        "201":
+          description: The access token
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccessToken" }
+        "401": { $ref: "#/components/responses/Error" }
+  /.well-known/jwks.json:
+    get:
+      summary: Public keys that check access tokens
+      security: []
+      responses:
+        "200":
+          description: A JSON Web Key Set
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [keys]
+                properties:
+                  keys: { type: array, items: { type: object } }
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: __Host-session }
+    agentToken: { type: http, scheme: bearer }
+  parameters:
+    establishmentId:
+      { name: establishmentId, in: path, required: true, schema: { type: string, format: uuid } }
+    invitationId:
+      { name: invitationId, in: path, required: true, schema: { type: string, format: uuid } }
+    agentTokenId:
+      { name: agentTokenId, in: path, required: true, schema: { type: string, format: uuid } }
   responses:
     Error:
       description: The request was refused
@@ -64,14 +326,16 @@ components:
       properties:
         email: { type: string, format: email, maxLength: 254 }
         password: { type: string, minLength: 1, maxLength: 128 }
+        code: { $ref: "#/components/schemas/Code" }
     Me:
       type: object
       additionalProperties: false
-      required: [id, email, displayName, establishments]
+      required: [id, email, displayName, twoFactorEnabled, establishments]
       properties:
         id: { type: string, format: uuid }
         email: { type: string }
         displayName: { type: string }
+        twoFactorEnabled: { type: boolean }
         establishments:
           description: Where the person works today
           type: array
@@ -89,3 +353,125 @@ components:
       properties:
         code: { type: string, description: Stable, meant for programs }
         message: { type: string, description: Meant for developers, not for display }
+    Code:
+      type: string
+      description: 6 digits from the authenticator app, or a recovery code
+      minLength: 6
+      maxLength: 30
+    TwoFactorRequest:
+      type: object
+      additionalProperties: false
+      required: [password]
+      properties:
+        password: { type: string, minLength: 1, maxLength: 128 }
+        code: { $ref: "#/components/schemas/Code" }
+    CodeRequest:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: { $ref: "#/components/schemas/Code" }
+    TwoFactorSetup:
+      type: object
+      additionalProperties: false
+      required: [secret, uri]
+      properties:
+        secret: { type: string, description: To type by hand }
+        uri: { type: string, description: To show as a QR code }
+    RecoveryCodes:
+      type: object
+      additionalProperties: false
+      required: [recoveryCodes]
+      properties:
+        recoveryCodes: { type: array, items: { type: string }, description: Each works once }
+    InvitationToken:
+      type: object
+      additionalProperties: false
+      required: [token]
+      properties:
+        token: { type: string, minLength: 1, maxLength: 100 }
+    InvitationPreview:
+      type: object
+      additionalProperties: false
+      required: [establishmentName, email, accountExists]
+      properties:
+        establishmentName: { type: string }
+        email: { type: string }
+        accountExists: { type: boolean }
+    AcceptInvitation:
+      type: object
+      additionalProperties: false
+      required: [token, displayName, password]
+      properties:
+        token: { type: string, minLength: 1, maxLength: 100 }
+        displayName: { type: string, minLength: 1, maxLength: 100 }
+        password: { type: string, minLength: 12, maxLength: 128 }
+    Role:
+      type: object
+      additionalProperties: false
+      required: [id, name, permissions]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        permissions: { type: array, items: { type: string } }
+    InviteRequest:
+      type: object
+      additionalProperties: false
+      required: [email, roleId]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        roleId: { type: string, format: uuid }
+    Invitation:
+      type: object
+      additionalProperties: false
+      required: [id, email, roleId, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        roleId: { type: string, format: uuid }
+        expiresAt: { type: string, format: date-time }
+    NewInvitation:
+      type: object
+      additionalProperties: false
+      required: [id, email, roleId, expiresAt, token]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        roleId: { type: string, format: uuid }
+        expiresAt: { type: string, format: date-time }
+        token: { type: string }
+    AgentTokenRequest:
+      type: object
+      additionalProperties: false
+      required: [agentName, permissions]
+      properties:
+        agentName: { type: string, minLength: 1, maxLength: 100 }
+        permissions: { type: array, items: { type: string }, minItems: 1, maxItems: 100 }
+    AgentToken:
+      type: object
+      additionalProperties: false
+      required: [id, agentName, permissions, createdAt, lastUsedAt]
+      properties:
+        id: { type: string, format: uuid }
+        agentName: { type: string }
+        permissions: { type: array, items: { type: string } }
+        createdAt: { type: string, format: date-time }
+        lastUsedAt: { type: [string, "null"], format: date-time }
+    NewAgentToken:
+      type: object
+      additionalProperties: false
+      required: [id, agentName, permissions, createdAt, lastUsedAt, token]
+      properties:
+        id: { type: string, format: uuid }
+        agentName: { type: string }
+        permissions: { type: array, items: { type: string } }
+        createdAt: { type: string, format: date-time }
+        lastUsedAt: { type: [string, "null"], format: date-time }
+        token: { type: string }
+    AccessToken:
+      type: object
+      additionalProperties: false
+      required: [accessToken, expiresIn]
+      properties:
+        accessToken: { type: string, description: "To send as `Authorization: Bearer`" }
+        expiresIn: { type: integer, description: In seconds }

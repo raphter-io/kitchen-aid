@@ -1,44 +1,50 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Post, Req, Res } from "@nestjs/common";
-import type { FastifyReply, FastifyRequest } from "fastify";
+import { Public, parseBody } from "@app/shared";
+import { Body, Controller, Delete, Get, HttpCode, Inject, Post, Res } from "@nestjs/common";
+import type { FastifyReply } from "fastify";
 import { z } from "zod";
-import { ApiError } from "../http.ts";
-import { AuthService, type Origin, SESSION_DAYS } from "./auth.service.ts";
-import { CurrentSession, Public, SESSION_COOKIE, type Session } from "./session.guard.ts";
+import type { Origin } from "../security-log.ts";
+import { AuthService } from "./auth.service.ts";
+import {
+  CurrentSession,
+  clearSessionCookie,
+  RequestOrigin,
+  type Session,
+  setSessionCookie,
+} from "./session.guard.ts";
+import { TwoFactorService } from "./two-factor.service.ts";
 
+const password = z.string().min(1).max(128);
+const code = z.string().min(6).max(30);
 const signInRequest = z.strictObject({
   email: z.email().max(254),
-  password: z.string().min(1).max(128),
+  password,
+  code: code.optional(),
 });
-
-const COOKIE = { path: "/", httpOnly: true, secure: true, sameSite: "strict" } as const;
-
-const originOf = (request: FastifyRequest): Origin => ({
-  ip: request.ip,
-  device: request.headers["user-agent"],
-});
+const twoFactorRequest = z.strictObject({ password, code: code.optional() });
+const codeRequest = z.strictObject({ code });
 
 @Controller("v1")
 export class AuthController {
   readonly #auth: AuthService;
+  readonly #twoFactor: TwoFactorService;
 
-  constructor(@Inject(AuthService) auth: AuthService) {
+  constructor(
+    @Inject(AuthService) auth: AuthService,
+    @Inject(TwoFactorService) twoFactor: TwoFactorService,
+  ) {
     this.#auth = auth;
+    this.#twoFactor = twoFactor;
   }
 
   @Public()
   @Post("sessions")
   async signIn(
     @Body() body: unknown,
-    @Req() request: FastifyRequest,
+    @RequestOrigin() origin: Origin,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
-    const parsed = signInRequest.safeParse(body);
-    if (!parsed.success) {
-      throw new ApiError(400, "invalid_request", "An email address and a password are required");
-    }
-    const { email, password } = parsed.data;
-    const { token, me } = await this.#auth.signIn(email, password, originOf(request));
-    reply.setCookie(SESSION_COOKIE, token, { ...COOKIE, maxAge: SESSION_DAYS * 24 * 60 * 60 });
+    const { token, me } = await this.#auth.signIn(parseBody(signInRequest, body), origin);
+    setSessionCookie(reply, token);
     return me;
   }
 
@@ -46,15 +52,35 @@ export class AuthController {
   @HttpCode(204)
   async signOut(
     @CurrentSession() session: Session,
-    @Req() request: FastifyRequest,
+    @RequestOrigin() origin: Origin,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
-    await this.#auth.signOut(session, originOf(request));
-    reply.clearCookie(SESSION_COOKIE, COOKIE);
+    await this.#auth.signOut(session, origin);
+    clearSessionCookie(reply);
   }
 
   @Get("me")
   me(@CurrentSession() session: Session) {
     return this.#auth.me(session.userId);
+  }
+
+  @Post("me/two-factor")
+  startTwoFactor(
+    @CurrentSession() session: Session,
+    @Body() body: unknown,
+    @RequestOrigin() origin: Origin,
+  ) {
+    return this.#twoFactor.start(session, parseBody(twoFactorRequest, body), origin);
+  }
+
+  @Post("me/two-factor/confirmation")
+  @HttpCode(200)
+  async confirmTwoFactor(
+    @CurrentSession() session: Session,
+    @Body() body: unknown,
+    @RequestOrigin() origin: Origin,
+  ) {
+    const { code } = parseBody(codeRequest, body);
+    return { recoveryCodes: await this.#twoFactor.confirm(session, code, origin) };
   }
 }

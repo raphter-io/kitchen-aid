@@ -1,5 +1,6 @@
 import { argon2, randomBytes, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
+import { z } from "zod";
 
 const derive = promisify(argon2);
 
@@ -8,7 +9,7 @@ const MEMORY = 19_456;
 const PASSES = 2;
 const LANES = 1;
 
-export const MIN_PASSWORD_LENGTH = 12;
+export const newPassword = z.string().min(12).max(128);
 
 const base64 = (bytes: Buffer) => bytes.toString("base64").replace(/=+$/, "");
 

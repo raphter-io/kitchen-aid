@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { withScope } from "@app/shared";
 import type { Pool } from "pg";
-import { hashPassword, MIN_PASSWORD_LENGTH } from "./auth/passwords.ts";
+import { hashPassword, newPassword } from "./auth/passwords.ts";
 
 export interface NewOwner {
   email: string;
@@ -12,8 +12,8 @@ export interface NewOwner {
 
 /** Creates an account with its first establishment, where it holds every permission. */
 export async function createOwner(pool: Pool, owner: NewOwner): Promise<string> {
-  if (owner.password.length < MIN_PASSWORD_LENGTH || owner.password.length > 128) {
-    throw new Error(`The password must have between ${MIN_PASSWORD_LENGTH} and 128 characters`);
+  if (!newPassword.safeParse(owner.password).success) {
+    throw new Error("The password must have between 12 and 128 characters");
   }
   const passwordHash = await hashPassword(owner.password);
   const userId = randomUUID();

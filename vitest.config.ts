@@ -1,12 +1,17 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
-const source = (name: string) =>
-  fileURLToPath(new URL(`./packages/${name}/src/index.ts`, import.meta.url));
+const source = (path: string) => fileURLToPath(new URL(`./packages/${path}.ts`, import.meta.url));
 
 export default defineConfig({
   // Tests read the packages' source, so they never run against a stale build.
-  resolve: { alias: { "@app/contracts": source("contracts"), "@app/shared": source("shared") } },
+  resolve: {
+    alias: {
+      "@app/contracts/testing": source("contracts/src/testing"),
+      "@app/contracts": source("contracts/src/index"),
+      "@app/shared": source("shared/src/index"),
+    },
+  },
   test: {
     projects: [
       {

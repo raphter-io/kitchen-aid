@@ -9,7 +9,7 @@ No other service reads its PostgreSQL database.
 | `GET /health` | 200 while the process runs, whatever the state of its dependencies |
 | `GET /ready`  | 200 when PostgreSQL and RabbitMQ answer, 503 otherwise             |
 
-Settings: `DATABASE_URL`, `RABBITMQ_URL` and `PORT` (3000 by default). `node dist/migrate.js` applies the migrations in `migrations/`; the service never does it on its own.
+Settings: `DATABASE_URL`, `RABBITMQ_URL`, `TOKEN_SIGNING_SECRET` and `TWO_FACTOR_SECRET` (32 characters or more each), and `PORT` (3000 by default). `node dist/migrate.js` applies the migrations in `migrations/`; the service never does it on its own.
 
 ## Reading and writing data
 
@@ -25,3 +25,14 @@ docker compose -f deploy/compose.yaml exec identity \
 ```
 
 The API is described in [`identity.yaml`](../../packages/contracts/openapi/identity.yaml). Every route needs a session unless it is marked `@Public()`.
+
+## Calling another service
+
+People and agents exchange what they have for an access token, then send it as `Authorization: Bearer`. It lasts 5 minutes and names one establishment.
+
+| Who    | Exchanges     | At                                           |
+| ------ | ------------- | -------------------------------------------- |
+| Person | Their session | `POST /v1/establishments/{id}/access-tokens` |
+| Agent  | Its own token | `POST /v1/agent/access-tokens`               |
+
+See [ADR 0009](../../docs/adr/0009-two-factor-and-tokens.md).

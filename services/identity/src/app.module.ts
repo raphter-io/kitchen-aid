@@ -3,15 +3,17 @@ import { connectBroker, createReadinessCheck, requireEnv, startEventConsumer } f
 import { Inject, Logger, Module, type OnApplicationShutdown } from "@nestjs/common";
 import pg from "pg";
 import type { Connection, Consumer } from "rabbitmq-client";
+import { AccessModule } from "./access/access.module.ts";
 import { AuthModule } from "./auth/auth.module.ts";
 import { DatabaseModule } from "./database.module.ts";
 import { HealthController, IS_READY } from "./health.controller.ts";
+import { InvitationsModule } from "./invitations/invitations.module.ts";
 
 const logger = new Logger("Infrastructure");
 const logError = (error: unknown) => logger.error(error);
 
 @Module({
-  imports: [DatabaseModule, AuthModule],
+  imports: [DatabaseModule, AuthModule, AccessModule, InvitationsModule],
   controllers: [HealthController],
   providers: [
     {

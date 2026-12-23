@@ -2,6 +2,7 @@ import { connectBroker, createReadinessCheck, OutboxRelay, requireEnv } from "@a
 import { Inject, Logger, Module, type OnApplicationShutdown } from "@nestjs/common";
 import pg from "pg";
 import type { Connection } from "rabbitmq-client";
+import { AccessModule } from "./access/access.module.ts";
 import { HealthController, IS_READY } from "./health.controller.ts";
 
 const env = requireEnv(["DATABASE_URL", "RABBITMQ_URL"]);
@@ -9,13 +10,15 @@ const logger = new Logger("Infrastructure");
 const logError = (error: unknown) => logger.error(error);
 
 @Module({
+  imports: [AccessModule],
   controllers: [HealthController],
   providers: [
     {
       provide: pg.Pool,
       useFactory: () => {
         const pool = new pg.Pool({ connectionString: env.DATABASE_URL });
-        pool.on("error", logError);
+        // Not the error itself: pg attaches the whole connection to it.
+        pool.on("error", (error) => logger.error(error.message, error.stack));
         return pool;
       },
     },
