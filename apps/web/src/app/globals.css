@@ -369,9 +369,18 @@ select {
   line-height: 1.2;
 }
 
-.shelf a > :last-child {
+.shelf .tape + span {
   padding-left: 1.25rem;
   color: var(--ink-soft);
+}
+
+.shelf .inner {
+  padding-left: 1.5rem;
+}
+
+.shelf .inner .tape {
+  padding-block: 0.4rem;
+  font-size: 1.25rem;
 }
 
 /* Lists */
@@ -471,6 +480,67 @@ summary {
   min-height: 2.75rem;
   font-weight: 600;
   cursor: pointer;
+}
+
+/* Count: down the shelf, one hand on the phone */
+
+.lines .count {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem 1rem;
+  border-left: 6px solid transparent;
+}
+
+.lines .count[data-counted="true"] {
+  border-left-color: var(--apron);
+}
+
+.count > strong {
+  font-size: 1.25rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.count .total {
+  font-weight: 700;
+}
+
+.measure {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  gap: 0.5rem;
+}
+
+.measure input {
+  /* Out from under the two bars when « Suivant » jumps to it. */
+  scroll-margin-block: 7rem 11rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.measure input[aria-invalid="true"] {
+  border-color: var(--alert);
+}
+
+.add {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.resumed {
+  padding: 0.5rem 1rem;
+  background: var(--paper);
+}
+
+/* Stays above the tabs, within reach of the thumb. */
+.footer {
+  position: sticky;
+  bottom: calc(3.75rem + env(safe-area-inset-bottom));
+  display: grid;
+  margin: 0 -1.25rem;
+  padding: 0.75rem 1.25rem;
+  background: var(--steel);
 }
 
 /* Two-factor authentication */

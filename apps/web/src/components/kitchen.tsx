@@ -145,17 +145,18 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
         {children}
       </main>
       {/* Until the account is secured, every other place leads back here. */}
-      {!mustSecure && <Navigation canRead={canRead} />}
+      {!mustSecure && <Navigation canRead={canRead} canCount={can("stock_count.submit")} />}
     </Context>
   );
 }
 
-function Navigation({ canRead }: { canRead: boolean }) {
+function Navigation({ canRead, canCount }: { canRead: boolean; canCount: boolean }) {
   const pathname = usePathname();
   const places = canRead
     ? [
         { href: "/", label: "Cuisine" },
         { href: "/articles", label: "Articles" },
+        ...(canCount ? [{ href: "/inventaires", label: "Inventaire" }] : []),
         { href: "/zones", label: "Zones" },
         { href: "/compte", label: "Compte" },
       ]

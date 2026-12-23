@@ -18,6 +18,11 @@ const MESSAGES: Readonly<Record<string, string>> = {
   unknown_category: "Cette catégorie a été archivée. Choisis-en une autre.",
   unknown_zone: "Une des zones a été archivée. Recharge la page.",
   idempotency_key_reused: "Cet ajout est déjà enregistré. Recharge la page pour le voir.",
+  unknown_item: "Un des articles a été archivé. Recharge la page : ta saisie est gardée.",
+  unknown_packaging:
+    "Un des conditionnements a été archivé. Recharge la page : ta saisie est gardée.",
+  quantity_too_large: "Une des quantités est beaucoup trop grande. Vérifie-la.",
+  in_the_future: "L’heure du téléphone est en avance. Règle-la, puis réessaie.",
   invalid_request: "Une valeur n’est pas acceptée. Vérifie les champs.",
 };
 
