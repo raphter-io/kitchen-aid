@@ -1,0 +1,145 @@
+import { expect, type Page, test } from "@playwright/test";
+import { createOwner, type Owner, phoneCode } from "./stack.ts";
+
+async function signIn(page: Page, { email, password }: Owner) {
+  await page.goto("/");
+  await expect(page).toHaveURL(/connexion$/);
+  await page.getByLabel("Adresse e-mail").fill(email);
+  await page.getByLabel("Mot de passe").fill(password);
+  await page.getByRole("button", { name: "Se connecter" }).click();
+}
+
+const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
+
+test("a chef secures the account, sets the kitchen up and finds an item", async ({ page }) => {
+  const problems: string[] = [];
+  page.on("pageerror", (error) => problems.push(error.message));
+  page.on("console", (message) => {
+    if (/content security policy|hydrat/i.test(message.text())) problems.push(message.text());
+  });
+  const owner = createOwner("Le Bistrot");
+  const navigation = page.getByRole("navigation");
+
+  await test.step("a wrong password is refused", async () => {
+    await signIn(page, { ...owner, password: "not this one" });
+    await expect(page.getByText("Adresse ou mot de passe incorrect")).toBeVisible();
+  });
+
+  const secret = await test.step("two-factor authentication comes first", async () => {
+    await signIn(page, owner);
+    await expect(heading(page, "Protège ton compte")).toBeVisible();
+    await navigation.getByRole("link", { name: "Cuisine" }).click();
+    await expect(heading(page, "Protège ton compte")).toBeVisible();
+
+    await page.getByLabel("Confirme ton mot de passe").fill(owner.password);
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await expect(page.getByRole("img", { name: "QR code à scanner" })).toBeVisible();
+    const key = (await page.locator("code").innerText()).replaceAll(" ", "");
+    await page.getByLabel("Code à 6 chiffres affiché").fill(phoneCode(key));
+    await page.getByRole("button", { name: "Activer" }).click();
+    await expect(page.getByText("Note ces codes de secours maintenant.")).toBeVisible();
+    await page.getByRole("button", { name: "J’ai noté mes codes" }).click();
+    await expect(page.getByText("Activée.")).toBeVisible();
+    return key;
+  });
+
+  await test.step("zones", async () => {
+    await navigation.getByRole("link", { name: "Zones" }).click();
+    for (const [name, type, parent] of [
+      ["Chambre froide", "Froid positif"],
+      ["Étagère du haut", "Froid positif", "Chambre froide"],
+      ["Réserve", "Sec"],
+    ] as const) {
+      await page.getByRole("button", { name: "Ajouter une zone" }).click();
+      await page.getByLabel("Nom de la zone").fill(name);
+      await page.getByLabel("Température").selectOption(type);
+      if (parent) await page.getByLabel("À l’intérieur de").selectOption(parent);
+      await page.getByRole("button", { name: "Ajouter la zone" }).click();
+      await expect(page.getByRole("button", { name: `Renommer ${name}` })).toBeVisible();
+    }
+    await page.getByRole("button", { name: "Archiver Chambre froide" }).click();
+    await expect(page.getByText("Il reste des articles ou des sous-zones ici")).toBeVisible();
+  });
+
+  await test.step("an item", async () => {
+    await navigation.getByRole("link", { name: "Cuisine" }).click();
+    await page.getByRole("link", { name: "Ajouter un article" }).click();
+    await page.getByLabel("Nom", { exact: true }).fill("Beurre doux");
+    await page.getByLabel("Autres noms").fill("motte, beurre de cuisine");
+    await page.getByLabel("Étagère du haut").check();
+    await page.getByLabel("Alerte sous (g)").fill("beaucoup");
+    await page.getByRole("button", { name: "Ajouter l’article" }).click();
+    await expect(page.getByText("Une quantité n’est pas lisible")).toBeVisible();
+    await page.getByLabel("Alerte sous (g)").fill("2 500");
+    await page.getByRole("button", { name: "Ajouter l’article" }).click();
+    await expect(heading(page, "Beurre doux")).toBeVisible();
+    await expect(page.getByText("2,5 kg")).toBeVisible();
+
+    await page.getByRole("button", { name: "Ajouter un conditionnement" }).click();
+    await page.getByLabel("Conditionnement", { exact: true }).fill("Plaquette");
+    await page.getByLabel("Contient (g)").fill("250");
+    await page.getByRole("button", { name: "Ajouter", exact: true }).click();
+    await expect(page.getByText("Proposé à l’inventaire")).toBeVisible();
+
+    await page.getByRole("button", { name: "Modifier" }).click();
+    await page.getByLabel("Stock visé (g)").fill("5000");
+    await page.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(page.getByText("5 kg", { exact: true })).toBeVisible();
+  });
+
+  await test.step("finding it, by another name or by zone", async () => {
+    await navigation.getByRole("link", { name: "Cuisine" }).click();
+    await page.getByRole("searchbox").fill("MOTTE");
+    await page.getByRole("button", { name: "Chercher" }).click();
+    await expect(page.getByRole("link", { name: /Beurre doux/ })).toBeVisible();
+    await page.getByRole("searchbox").fill("homard");
+    await expect(page.getByText("Aucun article ne correspond")).toBeVisible();
+    await navigation.getByRole("link", { name: "Cuisine" }).click();
+    await page.getByRole("link", { name: /Chambre froide/ }).click();
+    await expect(page.getByRole("link", { name: /Beurre doux/ })).toBeVisible();
+  });
+
+  await test.step("archiving and restoring", async () => {
+    await page.getByRole("link", { name: /Beurre doux/ }).click();
+    await page.getByRole("button", { name: "Archiver", exact: true }).click();
+    await expect(page.getByText("Archivé :")).toBeVisible();
+    await page.getByRole("button", { name: "Restaurer" }).click();
+    await expect(page.getByRole("button", { name: "Modifier" })).toBeVisible();
+  });
+
+  await test.step("signing in again takes the phone", async () => {
+    await navigation.getByRole("link", { name: "Compte" }).click();
+    await page.getByRole("button", { name: "Se déconnecter" }).click();
+    await expect(page).toHaveURL(/connexion$/);
+    await signIn(page, owner);
+    await page.getByLabel("Code à 6 chiffres").fill(phoneCode(secret, 1));
+    await page.getByRole("button", { name: "Se connecter" }).click();
+    await expect(heading(page, "Cuisine")).toBeVisible();
+  });
+
+  await test.step("a session that ended leads back to the sign-in", async () => {
+    const cookies = await page.context().cookies();
+    await page.context().clearCookies();
+    await page.goto("/articles");
+    await expect(page).toHaveURL(/connexion$/);
+    await page.context().addCookies(cookies);
+  });
+
+  await test.step("without the rights, the actions are not shown", async () => {
+    // The server's own refusals are covered by the catalog's tests.
+    await page.route("**/api/catalog/v1/access", async (route) => {
+      const response = await route.fetch();
+      const access = await response.json();
+      await route.fulfill({ response, json: { ...access, permissions: ["stock.view"] } });
+    });
+    await page.goto("/articles");
+    await page.getByRole("link", { name: /Beurre doux/ }).click();
+    await expect(heading(page, "Beurre doux")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Modifier|Archiver|Ajouter/ })).toHaveCount(0);
+    await navigation.getByRole("link", { name: "Zones" }).click();
+    await expect(page.getByText("Réserve")).toBeVisible();
+    await expect(page.getByRole("button")).toHaveCount(0);
+  });
+
+  expect(problems).toEqual([]);
+});

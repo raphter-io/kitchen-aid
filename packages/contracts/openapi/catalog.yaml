@@ -486,7 +486,13 @@ components:
         description: "Part of a name or alias, whatever the case and accents",
       }
     filterCategory: { name: categoryId, in: query, schema: { type: string, format: uuid } }
-    filterZone: { name: zoneId, in: query, schema: { type: string, format: uuid } }
+    filterZone:
+      {
+        name: zoneId,
+        in: query,
+        schema: { type: string, format: uuid },
+        description: "Items kept in this zone or in one of its sub-zones",
+      }
     archived: { name: archived, in: query, schema: { type: boolean, default: false } }
     cursor:
       {

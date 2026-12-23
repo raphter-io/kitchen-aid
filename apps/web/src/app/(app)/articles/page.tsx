@@ -1,0 +1,170 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { useKitchen } from "../../../components/kitchen.tsx";
+import { Notice, Select, Tape } from "../../../components/ui.tsx";
+import { read } from "../../../lib/api.ts";
+import { useAction, useLoad } from "../../../lib/hooks.ts";
+import { formatUnit } from "../../../lib/quantities.ts";
+
+const TYPING_PAUSE_MS = 250;
+
+export default function ItemsPage() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const { catalog, can } = useKitchen();
+  // The address holds the filters: going back from an item finds the same list.
+  const search = params.get("recherche") ?? "";
+  const zoneId = params.get("zone") ?? "";
+  const categoryId = params.get("categorie") ?? "";
+  const archived = params.get("archives") === "1";
+  const [typed, setTyped] = useState(search);
+  const more = useAction();
+
+  const filter = useCallback(
+    (name: string, value: string) => {
+      const next = new URLSearchParams(params);
+      if (value) next.set(name, value);
+      else next.delete(name);
+      router.replace(`/articles?${next}`, { scroll: false });
+    },
+    [params, router],
+  );
+
+  useEffect(() => {
+    if (typed.trim() === search) return;
+    const timer = setTimeout(() => filter("recherche", typed.trim()), TYPING_PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [typed, search, filter]);
+
+  const { data: lists } = useLoad(
+    useCallback(async () => {
+      const [zones, categories] = await Promise.all([
+        read(catalog.GET("/v1/storage-zones")),
+        read(catalog.GET("/v1/categories")),
+      ]);
+      return { zones, categories };
+    }, [catalog]),
+  );
+
+  const load = useCallback(
+    (cursor?: string) =>
+      read(
+        catalog.GET("/v1/items", {
+          params: {
+            query: {
+              archived,
+              ...(search && { search }),
+              ...(zoneId && { zoneId }),
+              ...(categoryId && { categoryId }),
+              ...(cursor && { cursor }),
+            },
+          },
+        }),
+      ),
+    [catalog, archived, search, zoneId, categoryId],
+  );
+  const { data: page, error, setData } = useLoad(useCallback(() => load(), [load]));
+
+  const loadMore = (cursor: string) =>
+    more.run(async () => {
+      const next = await load(cursor);
+      setData((before) => before && { ...next, items: [...before.items, ...next.items] });
+    });
+
+  const filtered = search || zoneId || categoryId || archived;
+
+  return (
+    <>
+      <title>Articles</title>
+      <h1>{archived ? "Articles archivés" : "Articles"}</h1>
+      {can("item.create") && !archived && (
+        <Link href="/articles/nouveau" className="button">
+          Ajouter un article
+        </Link>
+      )}
+      <search className="filters">
+        <input
+          type="search"
+          aria-label="Chercher un article"
+          placeholder="Nom ou autre nom"
+          value={typed}
+          onChange={(event) => setTyped(event.target.value)}
+        />
+        <Select
+          label="Zone"
+          value={zoneId}
+          onChange={(event) => filter("zone", event.target.value)}
+        >
+          <option value="">Toutes</option>
+          {lists?.zones.map((zone) => (
+            <option key={zone.id} value={zone.id}>
+              {zone.name}
+            </option>
+          ))}
+        </Select>
+        <Select
+          label="Catégorie"
+          value={categoryId}
+          onChange={(event) => filter("categorie", event.target.value)}
+        >
+          <option value="">Toutes</option>
+          {lists?.categories.map((category) => (
+            <option key={category.id} value={category.id}>
+              {category.name}
+            </option>
+          ))}
+        </Select>
+      </search>
+
+      {error && <Notice>{error}</Notice>}
+      {!page && !error && <p role="status">Chargement…</p>}
+      {page?.items.length === 0 && (
+        <p role="status">
+          {filtered
+            ? "Aucun article ne correspond. Essaie un autre mot ou enlève un filtre."
+            : "Aucun article pour l’instant. Commence par ceux que tu utilises tous les jours."}
+        </p>
+      )}
+      <ul className="rows">
+        {page?.items.map((item) => (
+          <li key={item.id}>
+            <Link href={`/articles/${item.id}`}>
+              <strong>{item.name}</strong>
+              <span className="tapes">
+                {lists?.zones
+                  .filter((zone) => item.zoneIds.includes(zone.id))
+                  .map((zone) => (
+                    <Tape key={zone.id} type={zone.zoneType}>
+                      {zone.name}
+                    </Tape>
+                  ))}
+              </span>
+              <span className="aside">{formatUnit(item.baseUnit)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {more.error && <Notice>{more.error}</Notice>}
+      {page?.nextCursor && (
+        <button
+          type="button"
+          className="button quiet"
+          disabled={more.busy}
+          onClick={() => page.nextCursor && loadMore(page.nextCursor)}
+        >
+          Voir la suite
+        </button>
+      )}
+      <button
+        type="button"
+        className="link"
+        onClick={() => filter("archives", archived ? "" : "1")}
+      >
+        {archived ? "Revenir aux articles" : "Voir les articles archivés"}
+      </button>
+    </>
+  );
+}

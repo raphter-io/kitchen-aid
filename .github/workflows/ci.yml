@@ -53,6 +53,9 @@ jobs:
       - name: Types
         if: ${{ !cancelled() }}
         run: pnpm typecheck
+      - name: API types of the site match the contracts
+        if: ${{ !cancelled() }}
+        run: pnpm --filter @app/web api-types && git diff --exit-code apps/web/src/lib/generated
       - name: Unit tests
         if: ${{ !cancelled() }}
         run: pnpm test
@@ -82,12 +85,23 @@ jobs:
           tar -xzf /tmp/trivy.tar.gz -C /tmp trivy
       - name: Scan the images for known flaws
         run: |
-          for service in identity catalog; do
+          for service in identity catalog web; do
             /tmp/trivy image --quiet --scanners vuln --severity HIGH,CRITICAL \
               --ignore-unfixed --exit-code 1 "kitchen-app/$service"
           done
       - name: Start the stack
         run: docker compose -f deploy/compose.yaml up --wait --wait-timeout 180
+      # Before the next step, which uses up the sign-in attempts allowed per minute.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install the browser
+        run: pnpm --filter @app/web exec playwright install --with-deps --only-shell chromium
+      - name: Go through the site in a browser
+        run: pnpm --filter @app/web test:e2e
       - name: Check isolation, routes and the end-to-end event
         run: deploy/verify.sh
       - name: Logs on failure

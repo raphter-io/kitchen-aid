@@ -272,8 +272,11 @@ test("items are read page by page, in French order, none twice and none missed",
 
 test("items are found by zone, and a search takes special characters literally", async () => {
   const zone = await newZone("Réserve", { zoneType: "dry" });
+  const shelf = await newZone("Étagère à épices", { zoneType: "dry", parentZoneId: zone.id });
   await added("Riz 100%", { zoneIds: [zone.id] });
-  expect(await names(`zoneId=${zone.id}`)).toEqual(["Riz 100%"]);
+  await added("Safran", { zoneIds: [shelf.id] });
+  expect(await names(`zoneId=${zone.id}`)).toEqual(["Riz 100%", "Safran"]);
+  expect(await names(`zoneId=${shelf.id}`)).toEqual(["Safran"]);
   expect(await names("search=100%25")).toEqual(["Riz 100%"]);
   expect(await names("search=_")).toEqual([]);
 });

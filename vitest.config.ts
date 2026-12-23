@@ -18,7 +18,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "unit",
-          include: ["{packages,services}/*/src/**/*.test.ts"],
+          include: ["{apps,packages,services}/*/src/**/*.test.ts"],
           exclude: ["**/*.integration.test.ts"],
         },
       },

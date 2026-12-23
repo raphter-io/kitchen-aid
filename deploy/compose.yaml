@@ -95,6 +95,19 @@ services:
       catalog-migrate: { condition: service_completed_successfully }
       rabbitmq: { condition: service_healthy }
 
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+    image: kitchen-app/web
+    networks: [edge]
+    <<: *service
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/connexion"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
   postgres:
     image: postgres:18.7-alpine
     environment:

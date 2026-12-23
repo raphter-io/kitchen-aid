@@ -1,6 +1,6 @@
 # Deployment
 
-Local stack: Traefik, PostgreSQL, RabbitMQ and both services.
+Local stack: Traefik, PostgreSQL, RabbitMQ, both services and the site.
 
 ```sh
 cp deploy/.env.example deploy/.env
@@ -8,9 +8,16 @@ docker compose -f deploy/compose.yaml up --build --wait
 deploy/verify.sh
 ```
 
+To open the site, create a restaurant and its chef. The password is read from the keyboard, then Ctrl+D:
+
+```sh
+docker compose -f deploy/compose.yaml exec -T identity \
+  node dist/create-owner.js chef@example.com "Camille" "Le Bistrot"
+```
+
 | Part             | Address                | Purpose                                                                      |
 | ---------------- | ---------------------- | ---------------------------------------------------------------------------- |
-| Traefik          | http://localhost:8080  | The only way into the app                                                    |
+| Traefik          | http://localhost:8080  | The site, and the only way into the app                                      |
 | PostgreSQL       | `localhost:5432`       | `identity` and `catalog` databases, with an owner and a service account each |
 | RabbitMQ         | `localhost:5672`       | Events between services                                                      |
 | RabbitMQ console | http://localhost:15672 | Watch events go through                                                      |

@@ -46,7 +46,11 @@ for service in identity catalog; do
 done
 echo "ok: both services answer through the gateway"
 
-for path in / /health /api/unknown/health; do
+curl -si "$gateway/connexion" | grep -qi "^content-security-policy: .*'nonce-" ||
+  fail "the site does not answer, or without its security headers"
+echo "ok: the site answers with its security headers"
+
+for path in /health /api /api/unknown/health; do
   code=$(status "$path")
   [ "$code" = 404 ] || fail "$path: $code instead of 404"
 done
