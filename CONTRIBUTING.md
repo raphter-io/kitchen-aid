@@ -2,11 +2,11 @@
 
 ## Branches
 
-| Branche | Rôle | Qui y fusionne |
-| --- | --- | --- |
-| `main` | Production | Le propriétaire du repo, et lui seul |
-| `dev` | Intégration | Par PR, quand la CI est verte |
-| `type/sujet-court` | Travail en cours, part de `dev` | Fusionnée dans `dev` par PR |
+| Branche            | Rôle                            | Qui y fusionne                       |
+| ------------------ | ------------------------------- | ------------------------------------ |
+| `main`             | Production                      | Le propriétaire du repo, et lui seul |
+| `dev`              | Intégration                     | Par PR, quand la CI est verte        |
+| `type/sujet-court` | Travail en cours, part de `dev` | Fusionnée dans `dev` par PR          |
 
 On ne pousse jamais directement sur `dev` ni sur `main`, et on n'y réécrit jamais l'historique.
 
