@@ -3,8 +3,8 @@
 | PR    | Contenu                                                                  | État      |
 | ----- | ------------------------------------------------------------------------ | --------- |
 | PR-01 | Repo et conventions                                                      | Fusionnée |
-| PR-02 | CI et protection des branches                                            | En cours  |
-| PR-03 | Pile locale Docker Compose                                               | À faire   |
+| PR-02 | CI et protection des branches                                            | Fusionnée |
+| PR-03 | Pile locale Docker Compose                                               | En cours  |
 | PR-04 | Squelette : deux services derrière Traefik, un événement de bout en bout | À faire   |
 | PR-05 | Identité : schéma                                                        | À faire   |
 | PR-06 | Identité : connexion                                                     | À faire   |

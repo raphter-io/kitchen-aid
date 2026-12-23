@@ -57,11 +57,28 @@ jobs:
         if: ${{ !cancelled() }}
         run: pnpm test
 
+  pile:
+    name: Pile locale
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cp deploy/.env.example deploy/.env
+      - name: Démarrer la pile
+        run: docker compose -f deploy/compose.yaml up --wait --wait-timeout 180
+      - name: Vérifier l'isolation des bases et la passerelle
+        run: deploy/verifier.sh
+      - name: Journaux en cas d'échec
+        if: ${{ failure() }}
+        run: docker compose -f deploy/compose.yaml logs --no-color --tail 200
+
   # Seul contrôle exigé par la protection des branches : ajouter un job ici
   # suffit pour le rendre obligatoire, sans toucher aux réglages du repo.
   ci:
     name: CI
-    needs: [secrets, code]
+    needs: [secrets, code, pile]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2

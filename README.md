@@ -27,6 +27,8 @@ pnpm check   # lint, types et tests, comme en CI
 pnpm format  # corrige le format
 ```
 
+Pour lancer la pile locale (Traefik, PostgreSQL, RabbitMQ), voir [`deploy`](deploy).
+
 ## Contribuer
 
 Les règles de branches, de commits et de PR sont dans [CONTRIBUTING.md](CONTRIBUTING.md). Les agents lisent aussi [CLAUDE.md](CLAUDE.md).
