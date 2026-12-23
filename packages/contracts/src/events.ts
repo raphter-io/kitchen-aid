@@ -42,3 +42,32 @@ export const memberSaved = eventEnvelope.extend({
     version: z.int(),
   }),
 });
+
+const actor = z.object({ type: z.enum(["user", "agent"]), id: z.uuid() });
+
+/** An item was added, changed, archived or restored, by `actor`. */
+export const itemSaved = eventEnvelope.extend({
+  type: z.literal("catalog.item.saved.v1"),
+  data: z.object({
+    establishmentId: z.uuid(),
+    itemId: z.uuid(),
+    name: z.string(),
+    kind: z.enum(["purchased", "produced"]),
+    archived: z.boolean(),
+    version: z.int(),
+    actor,
+  }),
+});
+
+/** A storage zone was added, changed, archived or restored, by `actor`. */
+export const storageZoneSaved = eventEnvelope.extend({
+  type: z.literal("catalog.storage_zone.saved.v1"),
+  data: z.object({
+    establishmentId: z.uuid(),
+    zoneId: z.uuid(),
+    name: z.string(),
+    archived: z.boolean(),
+    version: z.int(),
+    actor,
+  }),
+});

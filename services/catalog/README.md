@@ -13,4 +13,14 @@ Settings: `DATABASE_URL`, `RABBITMQ_URL`, `IDENTITY_KEYS_URL` (public keys of th
 
 `node dist/ping.js` records a test event, which must reach the identity service.
 
-The API is described in [`catalog.yaml`](../../packages/contracts/openapi/catalog.yaml). Every route needs an access token unless it is marked `@Public()`.
+The API is described in [`catalog.yaml`](../../packages/contracts/openapi/catalog.yaml). Every route needs an access token unless it is marked `@Public()`, and names the permission it needs with `@RequireOneOf()`: without it, the route always fails.
+
+## Writing data
+
+Use the functions of `src/writes.ts` rather than writing directly:
+
+- `create` answers a repeated request with the first answer, thanks to its `Idempotency-Key`.
+- `change` runs one change at a time in an establishment, and turns broken database rules into clear refusals.
+- `checkVersion` refuses a change made from an outdated reading.
+
+See [ADR 0011](../../docs/adr/0011-writing-through-the-api.md).
