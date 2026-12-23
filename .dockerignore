@@ -4,8 +4,11 @@
 !pnpm-workspace.yaml
 !tsconfig*.json
 !packages
+!apps
 !services
 **/node_modules
 **/dist
+**/.next
+**/e2e
 **/*.test.ts
 **/.env

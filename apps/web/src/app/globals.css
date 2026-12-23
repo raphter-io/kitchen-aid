@@ -1,0 +1,500 @@
+/* Read at arm's length, under neon light, with wet hands: large type, large targets,
+   strong contrast. The one flourish is the kitchen tape that names each zone. */
+:root {
+  --steel: #e6ebec; /* worktop */
+  --steel-dark: #b9c5c7;
+  --paper: #ffffff;
+  --ink: #17302b;
+  --ink-soft: #4a605b;
+  --apron: #0f4a3c;
+  --alert: #a32014;
+  --chilled: #8fc7e8;
+  --frozen: #c4b5ec;
+  --dry: #f0c957;
+
+  --target: 3.25rem;
+  --gap: 1rem;
+  --bar: 3.25rem;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--steel);
+  color: var(--ink);
+  font:
+    1.125rem / 1.5 "Sofia Sans Variable",
+    system-ui,
+    sans-serif;
+}
+
+h1,
+h2,
+.bar,
+.tape,
+.tabs,
+.button {
+  font-family: "Sofia Sans Semi Condensed Variable", system-ui, sans-serif;
+}
+
+h1 {
+  margin: 0;
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  margin: 1rem 0 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+p,
+ul,
+dl {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+a {
+  color: inherit;
+}
+
+small {
+  color: var(--ink-soft);
+  font-size: 1rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--apron);
+  outline-offset: 2px;
+}
+
+/* Frame */
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  min-height: var(--bar);
+  padding: 0.5rem 1.25rem;
+  background: var(--apron);
+  color: var(--paper);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.page,
+.door {
+  display: grid;
+  gap: var(--gap);
+  align-content: start;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem calc(var(--target) + 3rem + env(safe-area-inset-bottom));
+}
+
+.door {
+  min-height: 100dvh;
+  align-content: center;
+  max-width: 26rem;
+  padding-bottom: 20vh;
+}
+
+section,
+form {
+  display: grid;
+  gap: var(--gap);
+}
+
+.tabs {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--paper);
+  border-top: 1px solid var(--steel-dark);
+}
+
+.tabs a {
+  flex: 1;
+  max-width: 10rem;
+  display: grid;
+  place-items: center;
+  min-height: 3.75rem;
+  color: var(--ink-soft);
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tabs a[aria-current] {
+  color: var(--apron);
+  font-weight: 800;
+  box-shadow: inset 0 4px 0 var(--apron);
+}
+
+/* Actions */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target);
+  padding: 0.5rem 1.25rem;
+  border: 2px solid var(--apron);
+  border-radius: 0.5rem;
+  background: var(--apron);
+  color: var(--paper);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button.quiet {
+  background: transparent;
+  color: var(--apron);
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.link {
+  justify-self: start;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--apron);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0.75rem;
+}
+
+.notice {
+  padding: 0.75rem 1rem;
+  border-left: 6px solid var(--alert);
+  background: var(--paper);
+  color: var(--alert);
+  font-weight: 600;
+}
+
+/* Forms */
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+  align-content: end;
+  min-width: 0;
+}
+
+.field label,
+legend {
+  font-weight: 700;
+}
+
+.field p,
+.hint {
+  color: var(--ink-soft);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.field + .hint {
+  margin-top: -0.75rem;
+}
+
+input:not([type="checkbox"], [type="radio"]),
+select {
+  width: 100%;
+  min-height: var(--target);
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--ink-soft);
+  border-radius: 0.375rem;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  padding: 0 0 0.25rem;
+}
+
+.choices label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: var(--target);
+  padding: 0 1rem;
+  border: 2px solid var(--steel-dark);
+  border-radius: 0.375rem;
+  background: var(--paper);
+  cursor: pointer;
+}
+
+.choices label:has(:checked) {
+  border-color: var(--apron);
+  font-weight: 700;
+}
+
+.choices input {
+  width: 1.4rem;
+  height: 1.4rem;
+  margin: 0;
+  accent-color: var(--apron);
+}
+
+.find {
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.filters > input {
+  grid-column: 1 / -1;
+}
+
+/* Tape: torn at both ends */
+
+.tape {
+  --torn: polygon(
+    0 0,
+    100% 0,
+    calc(100% - 4px) 17%,
+    100% 33%,
+    calc(100% - 5px) 50%,
+    100% 67%,
+    calc(100% - 4px) 83%,
+    100% 100%,
+    0 100%,
+    4px 83%,
+    0 67%,
+    5px 50%,
+    0 33%,
+    4px 17%
+  );
+  display: inline-block;
+  padding: 0.05rem 0.8rem;
+  clip-path: var(--torn);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.tape-chilled {
+  background: var(--chilled);
+}
+
+.tape-frozen {
+  background: var(--frozen);
+}
+
+.tape-dry {
+  background: var(--dry);
+}
+
+.tapes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.tapes:empty {
+  display: none;
+}
+
+/* Dashboard: zones as large strips of tape */
+
+.shelf {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.shelf a {
+  display: grid;
+  gap: 0.15rem;
+  text-decoration: none;
+}
+
+.shelf .tape {
+  padding: 0.7rem 1.25rem;
+  font-size: 1.625rem;
+  line-height: 1.2;
+}
+
+.shelf a > :last-child {
+  padding-left: 1.25rem;
+  color: var(--ink-soft);
+}
+
+/* Lists */
+
+.rows,
+.lines {
+  margin: 0 -1.25rem;
+  background: var(--paper);
+}
+
+.rows:empty,
+.lines:empty {
+  display: none;
+}
+
+.rows a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  min-height: 4rem;
+  padding: 0.75rem 1.25rem;
+  text-decoration: none;
+}
+
+.rows strong {
+  font-size: 1.25rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.rows .tapes {
+  grid-row: 2;
+}
+
+.rows .aside {
+  color: var(--ink-soft);
+}
+
+.lines li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.75rem 1.25rem;
+}
+
+.rows li + li,
+.lines li + li {
+  border-top: 1px solid var(--steel-dark);
+}
+
+.lines li > form {
+  flex: 1;
+}
+
+.lines small {
+  display: block;
+}
+
+.lines .inner {
+  padding-left: 2.75rem;
+}
+
+.line-actions {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.facts {
+  display: grid;
+}
+
+.facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0;
+}
+
+.facts div + div {
+  border-top: 1px solid var(--steel-dark);
+}
+
+.facts dt {
+  color: var(--ink-soft);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+summary {
+  min-height: 2.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Two-factor authentication */
+
+code {
+  font:
+    600 1.125rem / 1.6 ui-monospace,
+    monospace;
+  overflow-wrap: anywhere;
+}
+
+.qr {
+  width: min(100%, 15rem);
+  background: var(--paper);
+}
+
+.qr path {
+  fill: #000;
+}
+
+.codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0 1.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--paper);
+}

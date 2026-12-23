@@ -10,6 +10,6 @@
 | PR-06 | Identity: sign-in                                                   | Merged      |
 | PR-07 | Identity: two-factor authentication and tokens                      | Merged      |
 | PR-08 | Catalog: schema                                                     | Merged      |
-| PR-09 | Catalog: items and zones API                                        | In progress |
-| PR-10 | Site: foundations                                                   | To do       |
+| PR-09 | Catalog: items and zones API                                        | Merged      |
+| PR-10 | Site: foundations                                                   | In progress |
 | PR-11 | Demo and progress report                                            | To do       |

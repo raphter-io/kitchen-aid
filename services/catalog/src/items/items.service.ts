@@ -69,7 +69,8 @@ export class ItemsService {
              WHERE (i.archived_at IS NOT NULL) = $1
                AND ($2::uuid IS NULL OR i.category_id = $2)
                AND ($3::uuid IS NULL OR EXISTS (
-                 SELECT FROM item_storage_zones z WHERE z.item_id = i.id AND z.zone_id = $3))
+                 SELECT FROM item_storage_zones z JOIN storage_zones s ON s.id = z.zone_id
+                 WHERE z.item_id = i.id AND $3 IN (s.id, s.parent_zone_id)))
                AND ($4::text IS NULL OR position(name_key($4) IN name_key(i.name)) > 0 OR EXISTS (
                  SELECT FROM item_aliases a
                  WHERE a.item_id = i.id AND position(name_key($4) IN name_key(a.alias)) > 0))

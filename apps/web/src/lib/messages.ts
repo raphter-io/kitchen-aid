@@ -1,0 +1,31 @@
+import { ApiFailure } from "./api.ts";
+
+const MESSAGES: Readonly<Record<string, string>> = {
+  network: "Pas de réseau. Vérifie la connexion, puis réessaie.",
+  unavailable: "Le service ne répond pas. Réessaie dans un instant.",
+  invalid_credentials:
+    "Adresse ou mot de passe incorrect. Après 5 erreurs, le compte se bloque quelques minutes.",
+  invalid_code: "Ce code n’est pas valable ou a déjà servi. Attends le suivant et réessaie.",
+  not_signed_in: "Ta session est terminée. Reconnecte-toi.",
+  forbidden: "Ton rôle ne permet pas cette action.",
+  name_taken: "Ce nom est déjà pris, ou sert déjà d’autre nom à un article.",
+  version_conflict:
+    "Quelqu’un a modifié cette fiche entre-temps. Recharge la page pour voir sa version.",
+  archived: "Cette fiche est archivée. Restaure-la avant de la modifier.",
+  in_use: "Il reste des articles ou des sous-zones ici. Déplace-les d’abord.",
+  not_found: "Cette fiche n’existe pas ou plus.",
+  invalid_parent_zone: "Une sous-zone se range dans une zone principale.",
+  unknown_category: "Cette catégorie a été archivée. Choisis-en une autre.",
+  unknown_zone: "Une des zones a été archivée. Recharge la page.",
+  idempotency_key_reused: "Cet ajout est déjà enregistré. Recharge la page pour le voir.",
+  invalid_request: "Une valeur n’est pas acceptée. Vérifie les champs.",
+};
+
+const TOO_MANY = "Trop d’essais d’un coup. Attends une minute.";
+
+/** What to tell the person, in French. */
+export function explain(error: unknown): string {
+  if (!(error instanceof ApiFailure)) throw error;
+  if (error.status === 429) return TOO_MANY;
+  return MESSAGES[error.code] ?? MESSAGES.unavailable ?? "";
+}

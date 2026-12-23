@@ -12,7 +12,7 @@
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "lint": "biome ci .",
     "format": "biome check --write .",
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b && pnpm --filter @app/web typecheck",
     "build": "tsc -b",
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration"

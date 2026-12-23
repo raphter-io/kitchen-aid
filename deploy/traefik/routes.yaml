@@ -17,6 +17,11 @@ http:
       rule: PathPrefix(`/api/catalog/`)
       middlewares: [strip-service]
       service: catalog
+    # Every other address belongs to the site, except under /api: what is not listed is refused.
+    web:
+      entryPoints: [web]
+      rule: PathPrefix(`/`) && !PathPrefix(`/api`)
+      service: web
 
   middlewares:
     # Per client address: 10 attempts at once, then one every 6 seconds.
@@ -33,3 +38,6 @@ http:
     catalog:
       loadBalancer:
         servers: [{ url: "http://catalog:3000" }]
+    web:
+      loadBalancer:
+        servers: [{ url: "http://web:3000" }]
