@@ -23,3 +23,12 @@ export function parseQuantity(text: string): number | null {
 
 export const editQuantity = (quantity: number | null) =>
   quantity === null ? "" : String(quantity).replace(".", ",");
+
+const day = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+const hour = new Intl.DateTimeFormat("fr-FR", { hour: "numeric", minute: "2-digit" });
+
+/** « mercredi 23 décembre à 14:05 », in the time of the phone. */
+export function formatMoment(iso: string): string {
+  const date = new Date(iso);
+  return `${day.format(date)} à ${hour.format(date)}`;
+}

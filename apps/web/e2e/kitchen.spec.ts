@@ -101,6 +101,61 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     await expect(page.getByRole("link", { name: /Beurre doux/ })).toBeVisible();
   });
 
+  await test.step("counting a zone", async () => {
+    await navigation.getByRole("link", { name: "Inventaire" }).click();
+    await page.getByRole("link", { name: "Chambre froide" }).click();
+    await expect(page.getByRole("button", { name: "Rien de compté" })).toBeDisabled();
+    const quantity = page.getByLabel("Quantité de Beurre doux", { exact: true });
+    await expect(page.getByLabel("Unité pour Beurre doux")).toContainText("Plaquette");
+    await quantity.fill("trois");
+    await page.getByRole("button", { name: "Enregistrer 1 article sur 1" }).click();
+    await expect(page.getByText("Une quantité n’est pas lisible pour : Beurre doux")).toBeVisible();
+    await quantity.fill("3");
+    await quantity.press("Enter");
+    await page.getByRole("button", { name: "Ajouter une quantité de Beurre doux" }).click();
+    await page.getByLabel("Quantité de Beurre doux (2)").fill("120");
+    await expect(page.getByText("870 g")).toBeVisible();
+
+    // The phone closes the page: nothing is lost.
+    await page.reload();
+    await expect(page.getByText("est toujours là")).toBeVisible();
+    await expect(quantity).toHaveValue("3");
+
+    // The network drops after the count was recorded, and the person tries again.
+    await page.route(
+      "**/api/catalog/v1/stock-counts",
+      async (route) => {
+        await route.fetch();
+        await route.abort();
+      },
+      { times: 1 },
+    );
+    const submit = page.getByRole("button", { name: "Enregistrer 1 article sur 1" });
+    await submit.click();
+    await expect(page.getByText("Pas de réseau")).toBeVisible();
+    await submit.click();
+    await expect(heading(page, "Inventaire enregistré")).toBeVisible();
+    await expect(page.getByText("870 g")).toBeVisible();
+
+    await page.getByRole("link", { name: "Compter une autre zone" }).click();
+    await expect(page.getByText("1 article", { exact: true })).toHaveCount(1);
+  });
+
+  await test.step("counting something found where it is not kept", async () => {
+    await page.getByRole("link", { name: "Réserve" }).click();
+    await page.getByLabel("Ajouter un article trouvé ici").fill("motte");
+    await page.getByRole("button", { name: "Ajouter Beurre doux" }).click();
+    await page.getByLabel("Quantité de Beurre doux").fill("0");
+    await page.getByRole("button", { name: "Enregistrer 1 article sur 1" }).click();
+    await expect(page.getByText("Pas compté dans : Étagère du haut")).toBeVisible();
+    await navigation.getByRole("link", { name: "Inventaire" }).click();
+    await page.getByRole("link", { name: /^Chambre froide 1 article/ }).click();
+    await expect(heading(page, "Chambre froide")).toBeVisible();
+    await expect(page.getByText("870 g")).toBeVisible();
+    await navigation.getByRole("link", { name: "Cuisine" }).click();
+    await page.getByRole("link", { name: /Chambre froide/ }).click();
+  });
+
   await test.step("archiving and restoring", async () => {
     await page.getByRole("link", { name: /Beurre doux/ }).click();
     await page.getByRole("button", { name: "Archiver", exact: true }).click();
