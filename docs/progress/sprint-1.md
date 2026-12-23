@@ -1,18 +1,18 @@
 # Sprint 1: foundations, sign-in and catalog
 
-| PR    | Contents                                                            | Status      |
-| ----- | ------------------------------------------------------------------- | ----------- |
-| PR-01 | Repo and conventions                                                | Merged      |
-| PR-02 | CI and branch protection                                            | Merged      |
-| PR-03 | Local Docker Compose stack                                          | Merged      |
-| PR-04 | Walking skeleton: two services behind Traefik, one end-to-end event | Merged      |
-| PR-05 | Identity: schema                                                    | Merged      |
-| PR-06 | Identity: sign-in                                                   | Merged      |
-| PR-07 | Identity: two-factor authentication and tokens                      | Merged      |
-| PR-08 | Catalog: schema                                                     | Merged      |
-| PR-09 | Catalog: items and zones API                                        | Merged      |
-| PR-10 | Site: foundations                                                   | Merged      |
-| PR-11 | Demo and progress report                                            | In progress |
+| PR    | Contents                                                            | Status |
+| ----- | ------------------------------------------------------------------- | ------ |
+| PR-01 | Repo and conventions                                                | Merged |
+| PR-02 | CI and branch protection                                            | Merged |
+| PR-03 | Local Docker Compose stack                                          | Merged |
+| PR-04 | Walking skeleton: two services behind Traefik, one end-to-end event | Merged |
+| PR-05 | Identity: schema                                                    | Merged |
+| PR-06 | Identity: sign-in                                                   | Merged |
+| PR-07 | Identity: two-factor authentication and tokens                      | Merged |
+| PR-08 | Catalog: schema                                                     | Merged |
+| PR-09 | Catalog: items and zones API                                        | Merged |
+| PR-10 | Site: foundations                                                   | Merged |
+| PR-11 | Demo and progress report                                            | Merged |
 
 ## What works
 
