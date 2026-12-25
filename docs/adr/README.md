@@ -19,3 +19,4 @@ One record per choice that is costly to undo: the context, the decision and its 
 | [0013](0013-stock.md)                   | How the stock is computed                        | Accepted |
 | [0014](0014-stock-counts.md)            | Submitting a count                               | Accepted |
 | [0015](0015-stock-movements.md)         | Recording and cancelling movements               | Accepted |
+| [0016](0016-online-test-environment.md) | Online test environment                          | Accepted |

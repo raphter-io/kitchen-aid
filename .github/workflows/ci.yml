@@ -72,6 +72,8 @@ jobs:
         with:
           persist-credentials: false
       - run: cp deploy/.env.example deploy/.env
+      - name: The online configuration is valid
+        run: VERSION=check docker compose -f deploy/compose.yaml -f deploy/online/compose.yaml config --quiet
       - name: Build the images
         run: docker compose -f deploy/compose.yaml build
       - name: Install Trivy
@@ -121,3 +123,37 @@ jobs:
         env:
           OK: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}
         run: test "$OK" = true
+
+  # The online test environment only ever installs what comes out of here.
+  publish:
+    name: Publish the images
+    needs: [ci]
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/dev' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: |
+          cp deploy/.env.example deploy/.env
+          docker compose -f deploy/compose.yaml build
+      - name: Push
+        env:
+          TOKEN: ${{ github.token }}
+          IMAGE: ghcr.io/${{ github.repository_owner }}/kitchen-app
+          SOURCE: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          for service in identity catalog web; do
+            # The label ties the package to this repository.
+            echo "FROM kitchen-app/$service" | docker build \
+              --label "org.opencontainers.image.source=$SOURCE" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --tag "$IMAGE:$service-$GITHUB_SHA" -
+            docker push --quiet "$IMAGE:$service-$GITHUB_SHA"
+          done

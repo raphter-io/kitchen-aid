@@ -43,12 +43,15 @@ function statusOf(error: unknown): number {
 }
 
 /**
- * Only the gateway, which connects directly, is trusted to say where a request comes
- * from. Addresses further down the header may have been made up by the client.
+ * Only our own proxies are trusted to say where a request comes from: the gateway, which
+ * connects directly, and online the tunnel in front of it. `PROXY_HOPS` counts them.
+ * Addresses further down the header may have been made up by the client.
  */
-const trustProxy = (_address: string, hop: number) => hop === 0;
-
-export const createAdapter = () => new FastifyAdapter({ trustProxy, bodyLimit: 100 * 1024 });
+export function createAdapter(hops = Number(process.env.PROXY_HOPS ?? 1)) {
+  if (!Number.isInteger(hops) || hops < 1) throw new Error("PROXY_HOPS must be 1 or more");
+  const trustProxy = (_address: string, hop: number) => hop < hops;
+  return new FastifyAdapter({ trustProxy, bodyLimit: 100 * 1024 });
+}
 
 /** Makes every refusal follow the `Error` schema of the contracts. */
 export function useApiErrors(app: NestFastifyApplication): void {

@@ -26,7 +26,14 @@ http:
   middlewares:
     # Per client address: 10 attempts at once, then one every 6 seconds.
     limit-sign-in:
-      rateLimit: { average: 10, period: 1m, burst: 10 }
+      rateLimit:
+        average: 10
+        period: 1m
+        burst: 10
+        # Online, every request comes from the tunnel, which says in a header who is behind it.
+        # {{ if env "CLIENT_ADDRESS_HEADER" }}
+        sourceCriterion: { requestHeaderName: '{{ env "CLIENT_ADDRESS_HEADER" }}' }
+        # {{ end }}
     strip-service:
       stripPrefix:
         prefixes: [/api/identity, /api/catalog]

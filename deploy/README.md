@@ -32,4 +32,19 @@ Databases and accounts are only created on first start: start over after a chang
 docker compose -f deploy/compose.yaml down --volumes
 ```
 
+## Online test environment
+
+`online/` turns the same stack into an environment that people can reach. It fits on a small server shared with other things, and follows `dev` by itself. Requirements: Docker, Git, cron, a user who can use Docker, and a tunnel or proxy that provides HTTPS.
+
+```sh
+git clone <this repo> app
+app/deploy/online/install.sh
+```
+
+The script writes random passwords to `deploy/.env`, starts the published images and adds two tasks to the user's crontab: an update every 5 minutes, and a copy of the databases every night in `~/backups`, kept for 7 days. Run it again at any time: it changes nothing that is already there.
+
+Then point the tunnel to `http://localhost:8080`. It has to send `Cf-Connecting-Ip`, as Cloudflare does, or set another header in `CLIENT_ADDRESS_HEADER`.
+
+`~/update.log` tells what was installed. A version that does not start is replaced by the previous one, and is not tried again.
+
 Production infrastructure lives in a private repo.
