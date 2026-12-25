@@ -14,6 +14,11 @@ const MESSAGES: Readonly<Record<string, string>> = {
   archived: "Cette fiche est archivée. Restaure-la avant de la modifier.",
   in_use: "Il reste des articles ou des sous-zones ici. Déplace-les d’abord.",
   permission_not_grantable: "Tu ne peux donner que des droits que tu as toi-même.",
+  invalid_invitation:
+    "Ce lien a déjà servi, a expiré ou a été annulé. Demande une nouvelle invitation au chef.",
+  account_exists: "Cette adresse a déjà un compte. Recharge la page pour rejoindre la cuisine.",
+  other_account: "Cette invitation est pour une autre adresse. Connecte-toi avec le bon compte.",
+  already_member: "Tu travailles déjà dans cette cuisine. Ouvre l’appli.",
   not_found: "Cette fiche n’existe pas ou plus.",
   invalid_parent_zone: "Une sous-zone se range dans une zone principale.",
   unknown_category: "Cette catégorie a été archivée. Choisis-en une autre.",

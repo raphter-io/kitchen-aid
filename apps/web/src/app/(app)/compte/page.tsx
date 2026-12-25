@@ -46,6 +46,15 @@ export default function AccountPage() {
       )}
       <TwoFactorSetup />
       {can("member.manage") && (
+        <section aria-labelledby="team">
+          <h2 id="team">Équipe</h2>
+          <p>Invite quelqu’un à utiliser l’appli avec son propre compte.</p>
+          <Link href="/equipe" className="button quiet">
+            Inviter quelqu’un
+          </Link>
+        </section>
+      )}
+      {can("member.manage") && (
         <section aria-labelledby="agents">
           <h2 id="agents">Agents</h2>
           <p>Une IA peut mettre le stock à jour à partir de ce que tu lui dis.</p>

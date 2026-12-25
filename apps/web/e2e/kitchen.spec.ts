@@ -13,6 +13,7 @@ const heading = (page: Page, name: string) => page.getByRole("heading", { level:
 
 test("a chef secures the account, sets the kitchen up and finds an item", async ({
   page,
+  browser,
   playwright,
   baseURL,
 }) => {
@@ -255,6 +256,46 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     await expect(page.getByText("Aucun agent n’a accès")).toBeVisible();
     expect((await enter()).status()).toBe(401);
     await agent.dispose();
+  });
+
+  await test.step("a manager is invited, and does not administer the app", async () => {
+    await navigation.getByRole("link", { name: "Compte", exact: true }).click();
+    await page.getByRole("link", { name: "Inviter quelqu’un" }).click();
+    await page.getByRole("button", { name: "Inviter quelqu’un" }).click();
+    const email = `manager-${crypto.randomUUID()}@example.com`;
+    await page.getByLabel("Son adresse e-mail").fill(email);
+    await expect(page.getByLabel("Son rôle")).toContainText("Chef");
+    await expect(page.getByLabel("Son rôle").locator("option:checked")).toHaveText("Responsable");
+    await page.getByRole("button", { name: "Créer l’invitation" }).click();
+    const link = await page.locator("code").innerText();
+    await page.getByRole("button", { name: "J’ai envoyé le lien" }).click();
+    await expect(page.getByText(email)).toBeVisible();
+
+    // On the manager's own phone.
+    const context = await browser.newContext({ baseURL: baseURL ?? "" });
+    const phone = await context.newPage();
+    await phone.goto(link);
+    await expect(phone.getByText("Le Bistrot t’invite")).toBeVisible();
+    await phone.getByLabel("Ton prénom").fill("Sacha");
+    await phone.getByLabel("Choisis un mot de passe").fill(`e2e ${crypto.randomUUID()}`);
+    await phone.getByRole("button", { name: "Créer mon compte" }).click();
+    await expect(heading(phone, "Cuisine")).toBeVisible();
+    await phone.goto("/articles");
+    await expect(phone.getByRole("link", { name: "Ajouter un article" })).toBeVisible();
+    await phone.goto("/compte");
+    await expect(heading(phone, "Sacha")).toBeVisible();
+    await expect(phone.getByRole("link", { name: /agents|Inviter/ })).toHaveCount(0);
+    await phone.goto("/equipe");
+    await expect(phone.getByText("Seules les personnes qui gèrent l’équipe")).toBeVisible();
+
+    // The link has served.
+    await phone.goto("about:blank");
+    await phone.goto(link);
+    await expect(phone.getByText("Ce lien a déjà servi")).toBeVisible();
+    await context.close();
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Inviter quelqu’un" })).toBeVisible();
+    await expect(page.getByText(email)).toHaveCount(0);
   });
 
   await test.step("signing in again takes the phone", async () => {

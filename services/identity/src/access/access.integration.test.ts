@@ -217,6 +217,31 @@ test("someone who already has an account joins with it, and nobody else can", as
   expect(response.json().code).toBe("already_member");
 });
 
+test("a manager runs the kitchen, but does not administer the app", async () => {
+  const roles = (await call("GET", `${chef.establishment}/roles`, { token: chef.token })).json();
+  const manager = roles.find((role: { name: string }) => role.name === "Responsable");
+  const { token: link } = (await invite("yes-chef@example.com", manager.id)).json();
+  const token = (await accept(link)).cookies[0]?.value ?? "";
+
+  // No second factor is asked for: the role opens nothing sensitive.
+  const access = await call("POST", `${chef.establishment}/access-tokens`, { token });
+  expect((await verify(access.json().accessToken))?.permissions).toEqual([
+    "item.archive",
+    "item.create",
+    "item.update",
+    "stock.view",
+    "stock_count.submit",
+    "stock_movement.create",
+    "stock_movement.view",
+    "threshold.update",
+    "zone.manage",
+  ]);
+  for (const path of ["roles", "invitations", "agent-tokens"]) {
+    const response = await call("GET", `${chef.establishment}/${path}`, { token });
+    expect(response.statusCode, path).toBe(403);
+  }
+});
+
 test("nobody can hand out more than they have", async () => {
   const chefRole = (await call("GET", `${chef.establishment}/roles`, { token: chef.token }))
     .json()

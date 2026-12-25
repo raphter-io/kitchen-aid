@@ -1,6 +1,6 @@
 # Sprint 2: stock and stock counts
 
-**Status**: PR-12 to PR-17 merged, PR-18 in progress. The order is still open to change: the owner has not approved it yet.
+**Status**: PR-12 to PR-18 merged, and the test environment is online. PR-19 is left.
 
 **Goal**: the chef counts a cold room on a phone, or an agent does it from what the chef said, and the app knows what is left.
 
@@ -15,11 +15,11 @@
 | PR-18 | Online test environment, redeployed after each merge into `dev`                                   | The owner opens the app on their own phone                      |
 | PR-19 | Demo and progress report                                                                          | The owner tries a real count                                    |
 
-PR-18 needs the server. It can move to any place in the list, the earlier the better.
+Added at the owner's request once the app was online: inviting people from the site, and the role "Responsable", which can do everything in the kitchen but not manage accounts, roles or agents.
 
 Added on the way, at the owner's request: a new look for the site, then shortcuts on the dashboard, − and + buttons when counting, a stock gauge and pictures by category.
 
-Not in this sprint: roles other than "Chef", counting offline, recurring counts and their reminders, suppliers and orders.
+Not in this sprint: a screen to change roles or to remove someone, counting offline, recurring counts and their reminders, suppliers and orders.
 
 ## Rules to keep
 
@@ -30,6 +30,5 @@ Not in this sprint: roles other than "Chef", counting offline, recurring counts 
 
 ## Questions for the owner
 
-1. Is the server ready, and can the test environment go on it?
-2. Are the units and the starting categories right?
-3. At what time does a service day end? 4 a.m. unless told otherwise.
+1. Are the units and the starting categories right?
+2. At what time does a service day end? 4 a.m. unless told otherwise.
