@@ -1,18 +1,15 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { type FormEvent, useCallback, useState } from "react";
 import { type Item, type MovementType, read, type StorageZone } from "../lib/api.ts";
 import { toLine, unitsFor, usualMeasure } from "../lib/count.ts";
+import { gaugeOf } from "../lib/gauge.ts";
 import { useAction, useIdempotencyKey, useLoad } from "../lib/hooks.ts";
+import { MOVEMENT_TYPES, MOVEMENTS, readMovementType } from "../lib/movements.ts";
 import { formatMoment, formatQuantity, formatUnit, parseQuantity } from "../lib/quantities.ts";
 import { useKitchen } from "./kitchen.tsx";
-import { Field, Notice, Select, ZoneName } from "./ui.tsx";
-
-const TYPES: Readonly<Record<MovementType, { label: string; done: string }>> = {
-  waste: { label: "Perte", done: "Perte notée" },
-  issue: { label: "Sortie", done: "Sortie notée" },
-  receipt: { label: "Livraison", done: "Livraison notée" },
-};
+import { Field, Notice, Picture, Select, ZoneName } from "./ui.tsx";
 
 /** What is left of an item and where, and what goes in and out between two counts. */
 export function ItemStock({ item, zones }: { item: Item; zones: StorageZone[] }) {
@@ -41,6 +38,7 @@ function Stock({ item, zones }: { item: Item; zones: StorageZone[] }) {
     ),
   );
   const known = stock && stock.places.length > 0;
+  const gauge = known ? gaugeOf(stock.quantity, item) : null;
   const low = known && item.minStock !== null && stock.quantity < item.minStock;
 
   return (
@@ -59,6 +57,16 @@ function Stock({ item, zones }: { item: Item; zones: StorageZone[] }) {
               </span>
             )}
           </p>
+          {gauge !== null && (
+            <svg
+              className={low ? "gauge low" : "gauge"}
+              viewBox="0 0 100 1"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <rect width={gauge * 100} height="1" />
+            </svg>
+          )}
           {stock.quantity < 0 && (
             <p>Plus de sorties que d’entrées : une livraison n’a sans doute pas été notée.</p>
           )}
@@ -103,7 +111,8 @@ function Movements({ item, zones, onChange }: MovementsProps) {
   const { catalog } = useKitchen();
   const { busy, error, setError, run } = useAction();
   const key = useIdempotencyKey();
-  const [open, setOpen] = useState(false);
+  const asked = readMovementType(useSearchParams().get("noter"));
+  const [open, setOpen] = useState(asked);
   const [last, setLast] = useState<{ id: string; type: MovementType; text: string }>();
 
   const record = (event: FormEvent<HTMLFormElement>) => {
@@ -125,7 +134,7 @@ function Movements({ item, zones, onChange }: MovementsProps) {
         }),
       );
       key.renew();
-      setOpen(false);
+      setOpen(undefined);
       const [saved] = movements;
       if (saved) {
         const text = formatQuantity(Math.abs(saved.quantity), item.baseUnit);
@@ -151,16 +160,22 @@ function Movements({ item, zones, onChange }: MovementsProps) {
       <>
         {last && (
           <p className="done" role="status">
-            {TYPES[last.type].done} : {last.text}.{" "}
+            {MOVEMENTS[last.type].done} : {last.text}.{" "}
             <button type="button" className="link" disabled={busy} onClick={() => cancel(last.id)}>
               Annuler
             </button>
           </p>
         )}
         {error && <Notice>{error}</Notice>}
-        <button type="button" className="button quiet" onClick={() => setOpen(true)}>
-          Noter une perte, une sortie ou une livraison
-        </button>
+        <h3>Noter un mouvement</h3>
+        <div className="shortcuts">
+          {MOVEMENT_TYPES.map((type) => (
+            <button key={type} type="button" onClick={() => setOpen(type)}>
+              <Picture name={type} />
+              {MOVEMENTS[type].label}
+            </button>
+          ))}
+        </div>
       </>
     );
   }
@@ -172,10 +187,10 @@ function Movements({ item, zones, onChange }: MovementsProps) {
     <form method="post" onSubmit={record} onChange={key.renew}>
       <fieldset className="choices">
         <legend>Que s’est-il passé ?</legend>
-        {Object.entries(TYPES).map(([type, { label }]) => (
+        {MOVEMENT_TYPES.map((type) => (
           <label key={type}>
-            <input type="radio" name="type" value={type} defaultChecked={type === "waste"} />
-            {label}
+            <input type="radio" name="type" value={type} defaultChecked={type === open} />
+            {MOVEMENTS[type].label}
           </label>
         ))}
       </fieldset>
@@ -214,7 +229,7 @@ function Movements({ item, zones, onChange }: MovementsProps) {
         <button type="submit" className="button" disabled={busy}>
           Noter
         </button>
-        <button type="button" className="button quiet" onClick={() => setOpen(false)}>
+        <button type="button" className="button quiet" onClick={() => setOpen(undefined)}>
           Fermer
         </button>
       </div>

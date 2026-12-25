@@ -1,5 +1,13 @@
 import { expect, test } from "vitest";
-import { changeDraft, newDraft, toLines, totalOf, unitsFor, usualMeasure } from "./count.ts";
+import {
+  changeDraft,
+  newDraft,
+  stepped,
+  toLines,
+  totalOf,
+  unitsFor,
+  usualMeasure,
+} from "./count.ts";
 
 const butter = {
   id: "butter",
@@ -58,4 +66,18 @@ test("a changed count is a new request, dated from the change", () => {
 
 test("units that are not a weight or a volume stand alone", () => {
   expect(unitsFor("portion")).toEqual([["portion", 1]]);
+});
+
+test("the buttons go one by one, or by larger steps in small units", () => {
+  expect(stepped({ text: "3", measure: "slab" }, 1)).toBe("4");
+  expect(stepped({ text: "1,5", measure: "kg" }, 1)).toBe("2,5");
+  expect(stepped({ text: "250", measure: "g" }, -1)).toBe("150");
+});
+
+test("the buttons start from nothing, stop at zero and leave nonsense alone", () => {
+  expect(stepped({ text: "", measure: "pc" }, 1)).toBe("1");
+  expect(stepped({ text: "", measure: "pc" }, -1)).toBeNull();
+  expect(stepped({ text: "0,5", measure: "kg" }, -1)).toBe("0");
+  expect(stepped({ text: "0", measure: "pc" }, -1)).toBeNull();
+  expect(stepped({ text: "douze", measure: "pc" }, 1)).toBeNull();
 });

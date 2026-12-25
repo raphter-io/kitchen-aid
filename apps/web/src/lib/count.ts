@@ -1,5 +1,5 @@
 import type { Item, SpokenQuantity } from "./api.ts";
-import { parseQuantity } from "./quantities.ts";
+import { editQuantity, parseQuantity } from "./quantities.ts";
 
 /** One field of the count screen. `measure` is the id of a packaging or the code of a unit. */
 export interface Entry {
@@ -63,6 +63,20 @@ export function totalOf(item: Countable, entries: Entry[]): number | null {
     if (quantity !== null) total = (total ?? 0) + quantity * (sizeOf(item, measure) ?? Number.NaN);
   }
   return total === null ? null : Math.round(total * 1000) / 1000;
+}
+
+/** Small units go by larger steps: nobody adds butter one gram at a time. */
+const STEPS: Readonly<Record<string, number>> = { g: 100, ml: 100, cl: 10 };
+
+/**
+ * What the − and + buttons type. `null` when they cannot: nothing can be taken from an empty
+ * field, which means « not counted » and not zero.
+ */
+export function stepped({ text, measure }: Entry, direction: 1 | -1): string | null {
+  const quantity = parseQuantity(text);
+  if (Number.isNaN(quantity) || (direction < 0 && !quantity)) return null;
+  const next = (quantity ?? 0) + direction * (STEPS[measure] ?? 1);
+  return editQuantity(Math.max(0, Math.round(next * 1000) / 1000));
 }
 
 /** A quantity in the words of the person: the API converts. */

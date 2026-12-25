@@ -202,8 +202,11 @@ test("the history is read page by page", async () => {
 });
 
 test("items under their alert level stand out, unless nothing is known about them", async () => {
+  const { id: categoryId } = (await post("/v1/categories", { name: "Farines et sucres" })).json();
   const item = async (name: string, minStock: number | null) =>
-    (await post("/v1/items", { name, kind: "purchased", baseUnit: "g", minStock })).json().id;
+    (
+      await post("/v1/items", { name, kind: "purchased", baseUnit: "g", minStock, categoryId })
+    ).json().id;
   const flour = await item("Farine", 1000);
   const sugar = await item("Sucre", 1000);
   await item("Sel", 1000); // never counted
@@ -216,6 +219,7 @@ test("items under their alert level stand out, unless nothing is known about the
     {
       itemId: flour,
       name: "Farine",
+      categoryId,
       baseUnit: "g",
       quantity: 999,
       minStock: 1000,
