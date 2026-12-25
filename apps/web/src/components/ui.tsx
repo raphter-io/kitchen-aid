@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { type ComponentProps, type ReactNode, useId } from "react";
 import type { StorageZone, ZoneType } from "../lib/api.ts";
+import type { PictureName } from "../lib/pictures.ts";
 
 /** Says what went wrong and what to do. Read aloud as soon as it appears. */
 export function Notice({ children }: { children: ReactNode }) {
@@ -50,7 +51,7 @@ export const ZONE_TYPES: Readonly<Record<ZoneType, string>> = {
 };
 
 /** Only an ornament: whatever it stands for is also written next to it. */
-export function Picture({ name }: { name: ZoneType }) {
+export function Picture({ name }: { name: PictureName }) {
   return (
     <span className="picture">
       {/* biome-ignore lint/performance/noImgElement: a few kB, already at the right size */}

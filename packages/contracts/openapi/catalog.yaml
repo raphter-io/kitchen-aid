@@ -1051,10 +1051,12 @@ components:
           items:
             type: object
             additionalProperties: false
-            required: [itemId, name, baseUnit, quantity, minStock, parLevel, lastCountedAt]
+            required:
+              [itemId, name, categoryId, baseUnit, quantity, minStock, parLevel, lastCountedAt]
             properties:
               itemId: { type: string, format: uuid }
               name: { type: string }
+              categoryId: { type: [string, "null"], format: uuid }
               baseUnit: { type: string }
               quantity:
                 type: [number, "null"]

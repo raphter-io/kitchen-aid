@@ -16,8 +16,9 @@ export default function NewCountPage() {
   const name = draftName(me.id, zoneId);
   const { data, error } = useLoad(
     useCallback(async () => {
-      const [zones, items] = await Promise.all([
+      const [zones, categories, items] = await Promise.all([
         read(catalog.GET("/v1/storage-zones")),
+        read(catalog.GET("/v1/categories")),
         itemsIn(catalog, zoneId),
       ]);
       const draft = loadDraft(name);
@@ -26,6 +27,7 @@ export default function NewCountPage() {
       const added = await Promise.all(missing.map((id) => findItem(catalog, id)));
       return {
         zones,
+        categories,
         draft,
         items: [...added.filter((item) => item !== undefined), ...items],
       };
@@ -49,6 +51,7 @@ export default function NewCountPage() {
       name={name}
       zone={zone}
       zones={data.zones}
+      categories={data.categories}
       items={data.items}
       saved={data.draft}
     />

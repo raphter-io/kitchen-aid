@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useCallback, useState } from "react";
 import { Icon } from "../../components/icon.tsx";
 import { useKitchen } from "../../components/kitchen.tsx";
-import { Notice, ZONE_TYPES, ZoneLink } from "../../components/ui.tsx";
+import { Notice, Picture, ZONE_TYPES, ZoneLink } from "../../components/ui.tsx";
 import { read } from "../../lib/api.ts";
 import { useLoad } from "../../lib/hooks.ts";
+import { MOVEMENT_TYPES, MOVEMENTS } from "../../lib/movements.ts";
+import { pictureOfItem } from "../../lib/pictures.ts";
 import { formatQuantity } from "../../lib/quantities.ts";
 
 export default function DashboardPage() {
@@ -58,11 +60,21 @@ function Dashboard() {
           </button>
         </form>
       </search>
-      {can("item.create") && (
-        <Link href="/articles/nouveau" className="button">
-          Ajouter un article
-        </Link>
-      )}
+      <nav className="shortcuts" aria-label="Raccourcis">
+        {can("stock_count.submit") && (
+          <Link href="/inventaires">
+            <Picture name="count" />
+            Compter
+          </Link>
+        )}
+        {can("stock_movement.create") &&
+          MOVEMENT_TYPES.map((type) => (
+            <Link key={type} href={`/articles?noter=${type}`}>
+              <Picture name={type} />
+              {MOVEMENTS[type].label}
+            </Link>
+          ))}
+      </nav>
       {can("stock.view") && <LowStock />}
       <h2>Par zone</h2>
       {error && <Notice>{error}</Notice>}
@@ -93,10 +105,13 @@ function Dashboard() {
 function LowStock() {
   const { catalog } = useKitchen();
   const { data, error } = useLoad(
-    useCallback(
-      () => read(catalog.GET("/v1/stock", { params: { query: { low: true } } })),
-      [catalog],
-    ),
+    useCallback(async () => {
+      const [{ items }, categories] = await Promise.all([
+        read(catalog.GET("/v1/stock", { params: { query: { low: true } } })),
+        read(catalog.GET("/v1/categories")),
+      ]);
+      return { items, categories };
+    }, [catalog]),
   );
   if (error) return <Notice>{error}</Notice>;
   if (!data?.items.length) return null;
@@ -107,6 +122,7 @@ function LowStock() {
         {data.items.map((item) => (
           <li key={item.itemId}>
             <Link href={`/articles/${item.itemId}`}>
+              <Picture name={pictureOfItem(item, data.categories)} />
               <strong>{item.name}</strong>
               <span className="low">{formatQuantity(item.quantity ?? 0, item.baseUnit)}</span>
               <small>Alerte sous {formatQuantity(item.minStock ?? 0, item.baseUnit)}</small>

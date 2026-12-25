@@ -55,6 +55,13 @@ h2 {
   line-height: 1.2;
 }
 
+h3 {
+  margin: 0.5rem 0 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
 p,
 ul,
 dl {
@@ -292,9 +299,9 @@ select {
 .choices label {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.5rem;
   min-height: var(--target);
-  padding: 0 1rem;
+  padding: 0 0.7rem;
   border: 1.5px solid var(--edge);
   border-radius: 2rem;
   background: var(--paper);
@@ -399,6 +406,37 @@ input[type="search"] {
   height: 2.25rem;
 }
 
+/* What is done all day long, one tap away */
+
+.shortcuts {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0.625rem;
+}
+
+.shortcuts:empty {
+  display: none;
+}
+
+.shortcuts > * {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.625rem 0.125rem 0.75rem;
+  border: 0;
+  border-radius: 1.125rem;
+  background: var(--soft);
+  color: inherit;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+
 /* Zones to go to */
 
 .shelf a {
@@ -430,11 +468,19 @@ input[type="search"] {
 .rows a {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 0.25rem 1rem;
+  gap: 0.25rem 0.875rem;
   align-items: center;
   min-height: 4rem;
   padding: 0.75rem 0;
   text-decoration: none;
+}
+
+.rows a:has(.picture) {
+  grid-template-columns: auto 1fr auto;
+}
+
+.rows .picture {
+  grid-area: 1 / 1 / span 2;
 }
 
 .rows strong {
@@ -445,6 +491,10 @@ input[type="search"] {
 
 .rows .places {
   grid-row: 2;
+}
+
+.rows .picture ~ .places {
+  grid-column: 2;
 }
 
 .rows .aside {
@@ -531,6 +581,18 @@ summary {
   letter-spacing: -0.04em;
 }
 
+.gauge {
+  width: 100%;
+  height: 0.625rem;
+  border-radius: 0.3125rem;
+  background: var(--soft);
+  fill: var(--green);
+}
+
+.gauge.low {
+  fill: var(--alert);
+}
+
 .low {
   color: var(--alert);
   font-weight: 700;
@@ -540,8 +602,8 @@ summary {
 
 .lines .count {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.5rem 1rem;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.5rem 0.875rem;
   padding-block: 1rem;
 }
 
@@ -549,6 +611,10 @@ summary {
   font-size: 1.25rem;
   line-height: 1.25;
   overflow-wrap: anywhere;
+}
+
+.count .link {
+  grid-column: 1 / -1;
 }
 
 .count .total {
@@ -562,15 +628,56 @@ summary {
 .measure {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 7rem 1fr;
+  grid-template-columns: 9.5rem 1fr;
   gap: 0.5rem;
+}
+
+.measure select {
+  padding-inline: 0.75rem 0.5rem;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: 2.75rem 1fr 2.75rem;
+  align-items: center;
+  padding: 0.25rem;
+  border-radius: 2rem;
+  background: var(--soft);
+}
+
+.stepper button {
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.stepper button:last-child {
+  background: var(--green);
+  color: var(--paper);
+}
+
+.stepper button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .measure input {
   /* Out from under the two bars when « Suivant » jumps to it. */
   scroll-margin-block: 7rem 11rem;
-  font-size: 1.5rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  font-size: 1.375rem;
   font-weight: 700;
+  text-align: center;
 }
 
 .measure input[aria-invalid="true"] {

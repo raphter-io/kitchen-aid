@@ -17,6 +17,8 @@
 
 PR-18 needs the server. It can move to any place in the list, the earlier the better.
 
+Added on the way, at the owner's request: a new look for the site, then shortcuts on the dashboard, − and + buttons when counting, a stock gauge and pictures by category.
+
 Not in this sprint: roles other than "Chef", counting offline, recurring counts and their reminders, suppliers and orders.
 
 ## Rules to keep
