@@ -47,7 +47,7 @@ const CHOICE = "establishment";
 
 /** Where « Retour » leads. The other places are in the navigation. */
 function parentOf(pathname: string): string | undefined {
-  if (pathname === "/agents") return "/compte";
+  if (pathname === "/agents" || pathname === "/equipe") return "/compte";
   return ["/articles", "/inventaires"].find((place) => pathname.startsWith(`${place}/`));
 }
 

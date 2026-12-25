@@ -270,6 +270,7 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     await phone.getByLabel("Choisis un mot de passe").fill(`e2e ${crypto.randomUUID()}`);
     await phone.getByRole("button", { name: "Créer mon compte" }).click();
     await expect(heading(phone, "Cuisine")).toBeVisible();
+    await phone.goto("/articles");
     await expect(phone.getByRole("link", { name: "Ajouter un article" })).toBeVisible();
     await phone.goto("/compte");
     await expect(heading(phone, "Sacha")).toBeVisible();
