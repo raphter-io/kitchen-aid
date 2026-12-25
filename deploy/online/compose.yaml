@@ -1,0 +1,64 @@
+# What changes when the stack runs online. Used on top of ../compose.yaml by update.sh.
+
+x-online: &online
+  restart: unless-stopped
+  logging: &logging
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  gateway:
+    <<: *online
+    mem_limit: 192m
+    command:
+      - --entrypoints.web.address=:80
+      # The port is only open to this machine: what comes through it comes from the tunnel.
+      - --entrypoints.web.forwardedheaders.trustedips=172.16.0.0/12,192.168.0.0/16
+      - --ping=true
+      - --ping.entrypoint=ping
+      - --entrypoints.ping.address=:8082
+      - --providers.file.directory=/etc/traefik/routes
+      - --log.format=json
+      - --accesslog=true
+      - --accesslog.format=json
+      - --global.checknewversion=false
+      - --global.sendanonymoususage=false
+    environment:
+      CLIENT_ADDRESS_HEADER: ${CLIENT_ADDRESS_HEADER:-Cf-Connecting-Ip}
+
+  identity-migrate:
+    image: ghcr.io/raphter-io/kitchen-app:identity-${VERSION:?set by update.sh}
+    logging: *logging
+
+  identity:
+    <<: *online
+    image: ghcr.io/raphter-io/kitchen-app:identity-${VERSION}
+    mem_limit: 256m
+    environment:
+      PROXY_HOPS: 2 # the tunnel, then the gateway
+
+  catalog-migrate:
+    image: ghcr.io/raphter-io/kitchen-app:catalog-${VERSION}
+    logging: *logging
+
+  catalog:
+    <<: *online
+    image: ghcr.io/raphter-io/kitchen-app:catalog-${VERSION}
+    mem_limit: 256m
+    environment:
+      PROXY_HOPS: 2
+
+  web:
+    <<: *online
+    image: ghcr.io/raphter-io/kitchen-app:web-${VERSION}
+    mem_limit: 256m
+
+  postgres:
+    <<: *online
+    ports: !reset []
+    mem_limit: 512m
+
+  rabbitmq:
+    <<: *online
+    ports: !reset []
+    mem_limit: 384m
