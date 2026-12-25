@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useKitchen } from "../../../components/kitchen.tsx";
-import { Notice, Select, Tape } from "../../../components/ui.tsx";
+import { Notice, Select, ZoneName } from "../../../components/ui.tsx";
 import { type Item, read } from "../../../lib/api.ts";
 import { useAction, useLoad } from "../../../lib/hooks.ts";
 import { formatQuantity, formatUnit } from "../../../lib/quantities.ts";
@@ -157,13 +157,13 @@ export default function ItemsPage() {
           <li key={item.id}>
             <Link href={`/articles/${item.id}`}>
               <strong>{item.name}</strong>
-              <span className="tapes">
+              <span className="places">
                 {lists?.zones
                   .filter((zone) => item.zoneIds.includes(zone.id))
                   .map((zone) => (
-                    <Tape key={zone.id} type={zone.zoneType}>
+                    <ZoneName key={zone.id} type={zone.zoneType}>
                       {zone.name}
-                    </Tape>
+                    </ZoneName>
                   ))}
               </span>
               <span className="aside">{leftOf(item)}</span>

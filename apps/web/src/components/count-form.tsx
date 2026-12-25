@@ -18,7 +18,7 @@ import { useAction, useLoad } from "../lib/hooks.ts";
 import { formatMoment, formatQuantity, formatUnit } from "../lib/quantities.ts";
 import { CountResult } from "./count-result.tsx";
 import { useKitchen } from "./kitchen.tsx";
-import { Notice, Tape } from "./ui.tsx";
+import { Notice } from "./ui.tsx";
 
 interface CountFormProps {
   /** Where the draft is kept on the phone. */
@@ -93,9 +93,7 @@ export function CountForm({ name, zone, zones, items: usual, saved }: CountFormP
   return (
     <>
       <title>{`Compter ${zone.name}`}</title>
-      <h1>
-        <Tape type={zone.zoneType}>{zone.name}</Tape>
-      </h1>
+      <h1>{zone.name}</h1>
       <p>Laisse vide ce que tu ne comptes pas. S’il n’y en a plus, écris 0.</p>
       {resumed && (
         <p className="resumed" role="status">
