@@ -11,7 +11,7 @@ A stolen chef password would open everything, including other people's rights. T
 - **A second factor is required from anyone who can manage accounts or roles.** Without it they can sign in, but get no access to the establishment. It uses the codes of any authenticator app. Ten recovery codes replace a lost phone.
 - **The other services receive a signed access token**, valid for 5 minutes, that holds the person or agent, one establishment and the permissions. They check it with identity's public keys (Ed25519), kept in memory.
 - **An agent has its own token**, stored as a hash, that it exchanges for access tokens. It never gets more than the person who created it, nor the right to manage accounts and roles.
-- **Invitations are single-use links**, valid for 7 days and tied to an email address. The same rule applies: nobody can give a role that can do more than they can.
+- **Invitations are single-use links**, valid for 7 days and tied to an email address. The same rule applies: nobody can give a role that can do more than they can. The link carries its token after the `#`, which browsers never send to a server.
 
 ## Consequences
 

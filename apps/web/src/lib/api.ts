@@ -5,6 +5,7 @@ import type { paths as IdentityPaths, components as identity } from "./generated
 export type Me = identity["schemas"]["Me"];
 export type AgentToken = identity["schemas"]["AgentToken"];
 export type NewAgentToken = identity["schemas"]["NewAgentToken"];
+export type NewInvitation = identity["schemas"]["NewInvitation"];
 export type Item = catalog["schemas"]["Item"];
 export type ChangeItem = catalog["schemas"]["ChangeItem"];
 export type StorageZone = catalog["schemas"]["StorageZone"];

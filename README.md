@@ -2,7 +2,7 @@
 
 A kitchen management app built for the chef, who keeps it from one restaurant to the next: items, storage zones, stock and stock counts. Screens and AI agents use the same API, with the same permission checks.
 
-> **Status**: both services run behind the gateway. On the site, you can sign in with two-factor authentication and manage items and storage zones. Inviting people and giving agents access only goes through the API for now.
+> **Status**: both services run behind the gateway. On the site, you can sign in with two-factor authentication and manage items and storage zones. The chef invites people and gives agents access from the account page.
 
 ## Layout
 

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { withScope } from "@app/shared";
-import type { Pool } from "pg";
+import type { Pool, PoolClient } from "pg";
+import { SENSITIVE_PERMISSIONS } from "./access/access.service.ts";
 import { announceEstablishment, announceMember } from "./announcements.ts";
 import { hashPassword, newPassword } from "./auth/passwords.ts";
 
@@ -29,20 +30,12 @@ export async function createOwner(pool: Pool, owner: NewOwner): Promise<string> 
       owner.establishment,
       userId,
     ]);
-    const role = await db.query<{ id: string }>(
-      "INSERT INTO roles (establishment_id, name) VALUES ($1, 'Chef') RETURNING id",
-      [establishmentId],
-    );
-    const roleId = role.rows[0]?.id;
-    await db.query(
-      `INSERT INTO role_permissions (establishment_id, role_id, permission_code)
-       SELECT $1, $2, code FROM permissions`,
-      [establishmentId, roleId],
-    );
+    const chefRoleId = await createRole(db, establishmentId, "Chef");
+    await createRole(db, establishmentId, "Responsable", SENSITIVE_PERMISSIONS);
     await db.query(
       `INSERT INTO memberships (establishment_id, user_id, role_id, starts_on)
        SELECT id, $2, $3, (now() AT TIME ZONE timezone)::date FROM establishments WHERE id = $1`,
-      [establishmentId, userId, roleId],
+      [establishmentId, userId, chefRoleId],
     );
     await db.query(
       `INSERT INTO security_events (establishment_id, actor_type, actor_id, event_type)
@@ -53,4 +46,25 @@ export async function createOwner(pool: Pool, owner: NewOwner): Promise<string> 
     await announceMember(db, establishmentId, userId);
   });
   return userId;
+}
+
+/** Creates a role that holds every permission, except those left out. */
+async function createRole(
+  db: PoolClient,
+  establishmentId: string,
+  name: string,
+  without: readonly string[] = [],
+): Promise<string> {
+  const id = randomUUID();
+  await db.query("INSERT INTO roles (id, establishment_id, name) VALUES ($1, $2, $3)", [
+    id,
+    establishmentId,
+    name,
+  ]);
+  await db.query(
+    `INSERT INTO role_permissions (establishment_id, role_id, permission_code)
+     SELECT $1, $2, code FROM permissions WHERE code <> ALL ($3)`,
+    [establishmentId, id, without],
+  );
+  return id;
 }
