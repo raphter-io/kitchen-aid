@@ -6,7 +6,7 @@ import { ItemForm } from "../../../../components/item-form.tsx";
 import { ItemStock } from "../../../../components/item-stock.tsx";
 import { useKitchen } from "../../../../components/kitchen.tsx";
 import { Packagings } from "../../../../components/packagings.tsx";
-import { Notice, Tape } from "../../../../components/ui.tsx";
+import { Notice, ZoneName } from "../../../../components/ui.tsx";
 import { read } from "../../../../lib/api.ts";
 import { useAction, useLoad } from "../../../../lib/hooks.ts";
 import { formatQuantity, formatUnit } from "../../../../lib/quantities.ts";
@@ -79,13 +79,13 @@ export default function ItemPage() {
       {item.archived && (
         <p role="status">Archivé : il n’apparaît plus dans les listes ni dans les recherches.</p>
       )}
-      <p className="tapes">
+      <p className="places">
         {zones
           .filter((zone) => item.zoneIds.includes(zone.id))
           .map((zone) => (
-            <Tape key={zone.id} type={zone.zoneType}>
+            <ZoneName key={zone.id} type={zone.zoneType}>
               {zone.name}
-            </Tape>
+            </ZoneName>
           ))}
       </p>
       <ItemStock item={item} zones={zones} />

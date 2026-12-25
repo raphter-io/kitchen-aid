@@ -1,5 +1,4 @@
-import "@fontsource-variable/sofia-sans";
-import "@fontsource-variable/sofia-sans-semi-condensed";
+import "@fontsource-variable/figtree";
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import { connection } from "next/server";
@@ -11,7 +10,7 @@ export const metadata: Metadata = {
   icons: { icon: "/icons/192.png", apple: "/icons/192.png" },
 };
 
-export const viewport: Viewport = { themeColor: "#0f4a3c" };
+export const viewport: Viewport = { themeColor: "#ffffff" };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   await connection(); // rendered for each request, since the nonce of its scripts changes

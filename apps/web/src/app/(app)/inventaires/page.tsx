@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback } from "react";
 import { useKitchen } from "../../../components/kitchen.tsx";
-import { Notice, Tape } from "../../../components/ui.tsx";
+import { Notice, ZoneLink } from "../../../components/ui.tsx";
 import { read } from "../../../lib/api.ts";
 import { useLoad } from "../../../lib/hooks.ts";
 import { formatMoment, nameOfActor } from "../../../lib/quantities.ts";
@@ -47,9 +47,7 @@ export default function CountsPage() {
           .flatMap((zone) => [zone, ...active.filter((it) => it.parentZoneId === zone.id)])
           .map((zone) => (
             <li key={zone.id} className={zone.parentZoneId ? "inner" : undefined}>
-              <Link href={`/inventaires/nouveau?zone=${zone.id}`}>
-                <Tape type={zone.zoneType}>{zone.name}</Tape>
-              </Link>
+              <ZoneLink zone={zone} href={`/inventaires/nouveau?zone=${zone.id}`} />
             </li>
           ))}
       </ul>

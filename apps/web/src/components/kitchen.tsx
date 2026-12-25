@@ -20,6 +20,7 @@ import {
   read,
 } from "../lib/api.ts";
 import { explain } from "../lib/messages.ts";
+import { Icon, type IconName } from "./icon.tsx";
 import { Notice } from "./ui.tsx";
 
 interface Kitchen {
@@ -43,6 +44,12 @@ export function useKitchen(): Kitchen {
 }
 
 const CHOICE = "establishment";
+
+/** Where « Retour » leads. The other places are in the navigation. */
+function parentOf(pathname: string): string | undefined {
+  if (pathname === "/agents") return "/compte";
+  return ["/articles", "/inventaires"].find((place) => pathname.startsWith(`${place}/`));
+}
 
 export function KitchenProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -122,6 +129,7 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
 
   const can = (permission: string) => permissions.includes(permission);
   const canRead = can("stock.view") || can("stock_count.submit");
+  const back = parentOf(pathname);
   const kitchen: Kitchen = {
     me,
     establishment,
@@ -139,7 +147,17 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
 
   return (
     <Context value={kitchen}>
-      <header className="bar">{establishment?.name ?? "Cuisine"}</header>
+      <header className="bar">
+        {back && (
+          <Link href={back} aria-label="Retour">
+            <Icon name="back" />
+          </Link>
+        )}
+        <span>{establishment?.name ?? "Cuisine"}</span>
+        <Link href="/compte" className="person" aria-label={me.displayName}>
+          {me.displayName.slice(0, 1).toUpperCase()}
+        </Link>
+      </header>
       {/* Another establishment starts every screen afresh. */}
       <main className="page" key={establishmentId}>
         {children}
@@ -152,24 +170,27 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
 
 function Navigation({ canRead, canCount }: { canRead: boolean; canCount: boolean }) {
   const pathname = usePathname();
-  const places = canRead
+  const places: { href: string; label: string; icon: IconName }[] = canRead
     ? [
-        { href: "/", label: "Cuisine" },
-        { href: "/articles", label: "Articles" },
-        ...(canCount ? [{ href: "/inventaires", label: "Inventaire" }] : []),
-        { href: "/zones", label: "Zones" },
-        { href: "/compte", label: "Compte" },
+        { href: "/", label: "Cuisine", icon: "kitchen" },
+        { href: "/articles", label: "Articles", icon: "items" },
+        ...(canCount
+          ? [{ href: "/inventaires", label: "Inventaire", icon: "count" } as const]
+          : []),
+        { href: "/zones", label: "Zones", icon: "zones" },
+        { href: "/compte", label: "Compte", icon: "account" },
       ]
     : [
-        { href: "/", label: "Cuisine" },
-        { href: "/compte", label: "Compte" },
+        { href: "/", label: "Cuisine", icon: "kitchen" },
+        { href: "/compte", label: "Compte", icon: "account" },
       ];
   return (
     <nav className="tabs" aria-label="Navigation principale">
-      {places.map(({ href, label }) => {
+      {places.map(({ href, label, icon }) => {
         const here = href === "/" ? pathname === "/" : pathname.startsWith(href);
         return (
           <Link key={href} href={href} aria-current={here ? "page" : undefined}>
+            <Icon name={icon} />
             {label}
           </Link>
         );

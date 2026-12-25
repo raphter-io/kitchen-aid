@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { type ComponentProps, type ReactNode, useId } from "react";
-import type { ZoneType } from "../lib/api.ts";
+import type { StorageZone, ZoneType } from "../lib/api.ts";
 
 /** Says what went wrong and what to do. Read aloud as soon as it appears. */
 export function Notice({ children }: { children: ReactNode }) {
@@ -48,7 +49,30 @@ export const ZONE_TYPES: Readonly<Record<ZoneType, string>> = {
   dry: "Sec",
 };
 
-/** A strip of kitchen tape, in the color of the zone's temperature. */
-export function Tape({ type, children }: { type: ZoneType; children: ReactNode }) {
-  return <span className={`tape tape-${type}`}>{children}</span>;
+/** Only an ornament: whatever it stands for is also written next to it. */
+export function Picture({ name }: { name: ZoneType }) {
+  return (
+    <span className="picture">
+      {/* biome-ignore lint/performance/noImgElement: a few kB, already at the right size */}
+      <img src={`/pictures/${name}.webp`} alt="" width={36} height={36} />
+    </span>
+  );
+}
+
+/** A zone among others to go to. */
+export function ZoneLink({ zone, href, hint }: { zone: StorageZone; href: string; hint?: string }) {
+  return (
+    <Link href={href}>
+      <Picture name={zone.zoneType} />
+      <span>
+        <strong>{zone.name}</strong>
+        {hint && <small>{hint}</small>}
+      </span>
+    </Link>
+  );
+}
+
+/** The name of a zone, in the color of its temperature. */
+export function ZoneName({ type, children }: { type: ZoneType; children: ReactNode }) {
+  return <span className={`zone zone-${type}`}>{children}</span>;
 }

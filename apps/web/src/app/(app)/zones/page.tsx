@@ -2,7 +2,7 @@
 
 import { type FormEvent, useCallback, useState } from "react";
 import { useKitchen } from "../../../components/kitchen.tsx";
-import { Field, Notice, Select, Tape, ZONE_TYPES } from "../../../components/ui.tsx";
+import { Field, Notice, Select, ZONE_TYPES, ZoneName } from "../../../components/ui.tsx";
 import { read, type StorageZone, type ZoneType } from "../../../lib/api.ts";
 import { useAction, useIdempotencyKey, useLoad } from "../../../lib/hooks.ts";
 
@@ -97,7 +97,7 @@ export default function ZonesPage() {
       ) : (
         <>
           <div>
-            <Tape type={zone.zoneType}>{zone.name}</Tape>
+            <ZoneName type={zone.zoneType}>{zone.name}</ZoneName>
             <small>{ZONE_TYPES[zone.zoneType]}</small>
           </div>
           {editable && (
