@@ -6,7 +6,7 @@ import { toLine, unitsFor, usualMeasure } from "../lib/count.ts";
 import { useAction, useIdempotencyKey, useLoad } from "../lib/hooks.ts";
 import { formatMoment, formatQuantity, formatUnit, parseQuantity } from "../lib/quantities.ts";
 import { useKitchen } from "./kitchen.tsx";
-import { Field, Notice, Select, Tape } from "./ui.tsx";
+import { Field, Notice, Select, ZoneName } from "./ui.tsx";
 
 const TYPES: Readonly<Record<MovementType, { label: string; done: string }>> = {
   waste: { label: "Perte", done: "Perte notée" },
@@ -75,7 +75,7 @@ function Stock({ item, zones }: { item: Item; zones: StorageZone[] }) {
                 return (
                   <li key={place.zoneId}>
                     {zone ? (
-                      <Tape type={zone.zoneType}>{zone.name}</Tape>
+                      <ZoneName type={zone.zoneType}>{zone.name}</ZoneName>
                     ) : (
                       <span>Endroit non précisé</span>
                     )}

@@ -1,20 +1,26 @@
 /* Read at arm's length, under neon light, with wet hands: large type, large targets,
-   strong contrast. The one flourish is the kitchen tape that names each zone. */
+   strong contrast. White and quiet: green is for what can be done, red for what runs low,
+   and the only other colors are those of the zones. */
 :root {
-  --steel: #e6ebec; /* worktop */
-  --steel-dark: #b9c5c7;
   --paper: #ffffff;
-  --ink: #17302b;
-  --ink-soft: #4a605b;
-  --apron: #0f4a3c;
-  --alert: #a32014;
-  --chilled: #8fc7e8;
-  --frozen: #c4b5ec;
-  --dry: #f0c957;
+  --soft: #f0f3f1;
+  --line: #dfe6e2;
+  --edge: #7d8b84; /* outline of what can be filled in: 3:1 on white */
+  --ink: #14211a;
+  --ink-soft: #55635b;
+  --green: #177a48;
+  --green-soft: #e2f7ec;
+  --alert: #b8231a;
+  --alert-soft: #fdeae7;
+  --chilled: #cfe8fb;
+  --frozen: #e0d8fa;
+  --dry: #ffe9a8;
 
   --target: 3.25rem;
   --gap: 1rem;
-  --bar: 3.25rem;
+  --bar: 3.75rem;
+  --tabs: 4.25rem;
+  --round: 1rem;
   color-scheme: light;
 }
 
@@ -24,34 +30,27 @@
 
 body {
   margin: 0;
-  background: var(--steel);
+  background: var(--paper);
   color: var(--ink);
   font:
-    1.125rem / 1.5 "Sofia Sans Variable",
+    1.125rem / 1.5 "Figtree Variable",
     system-ui,
     sans-serif;
 }
 
-h1,
-h2,
-.bar,
-.tape,
-.tabs,
-.button {
-  font-family: "Sofia Sans Semi Condensed Variable", system-ui, sans-serif;
-}
-
 h1 {
   margin: 0;
-  font-size: 2.25rem;
+  font-size: 2rem;
   font-weight: 800;
   line-height: 1.1;
+  letter-spacing: -0.025em;
   overflow-wrap: anywhere;
 }
 
 h2 {
   margin: 1rem 0 0;
-  font-size: 1.5rem;
+  font-size: 1.375rem;
+  letter-spacing: -0.01em;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -77,7 +76,7 @@ small {
 }
 
 :focus-visible {
-  outline: 3px solid var(--apron);
+  outline: 3px solid var(--green);
   outline-offset: 2px;
 }
 
@@ -89,12 +88,31 @@ small {
   z-index: 1;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  max-width: 40rem;
   min-height: var(--bar);
+  margin: 0 auto;
   padding: 0.5rem 1.25rem;
-  background: var(--apron);
-  color: var(--paper);
-  font-size: 1.25rem;
+  background: var(--paper);
   font-weight: 700;
+}
+
+.bar a {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--soft);
+  text-decoration: none;
+}
+
+.bar .person {
+  background: var(--green-soft);
+  color: var(--green);
+  font-weight: 800;
 }
 
 .page,
@@ -104,7 +122,7 @@ small {
   align-content: start;
   max-width: 40rem;
   margin: 0 auto;
-  padding: 1.5rem 1.25rem calc(var(--target) + 3rem + env(safe-area-inset-bottom));
+  padding: 0.75rem 1.25rem calc(var(--tabs) + 2.5rem + env(safe-area-inset-bottom));
 }
 
 .door {
@@ -128,25 +146,27 @@ form {
   justify-content: center;
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--paper);
-  border-top: 1px solid var(--steel-dark);
+  border-top: 1px solid var(--line);
 }
 
 .tabs a {
   flex: 1;
   max-width: 10rem;
   display: grid;
-  place-items: center;
-  min-height: 3.75rem;
+  place-content: center;
+  justify-items: center;
+  gap: 0.2rem;
+  min-height: var(--tabs);
   color: var(--ink-soft);
-  font-size: 1.125rem;
+  font-size: 0.875rem;
   font-weight: 600;
+  line-height: 1.2;
   text-decoration: none;
 }
 
 .tabs a[aria-current] {
-  color: var(--apron);
-  font-weight: 800;
-  box-shadow: inset 0 4px 0 var(--apron);
+  color: var(--green);
+  font-weight: 700;
 }
 
 /* Actions */
@@ -157,11 +177,12 @@ form {
   justify-content: center;
   min-height: var(--target);
   padding: 0.5rem 1.25rem;
-  border: 2px solid var(--apron);
-  border-radius: 0.5rem;
-  background: var(--apron);
+  border: 2px solid var(--green);
+  border-radius: 2rem;
+  background: var(--green);
   color: var(--paper);
-  font-size: 1.25rem;
+  font-family: inherit;
+  font-size: 1.125rem;
   font-weight: 700;
   text-align: center;
   text-decoration: none;
@@ -169,8 +190,9 @@ form {
 }
 
 .button.quiet {
-  background: transparent;
-  color: var(--apron);
+  border-color: var(--soft);
+  background: var(--soft);
+  color: var(--ink);
 }
 
 .button:disabled {
@@ -184,7 +206,7 @@ form {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--apron);
+  color: var(--green);
   font: inherit;
   font-weight: 600;
   text-decoration: underline;
@@ -205,8 +227,8 @@ form {
 
 .notice {
   padding: 0.75rem 1rem;
-  border-left: 6px solid var(--alert);
-  background: var(--paper);
+  border-radius: var(--round);
+  background: var(--alert-soft);
   color: var(--alert);
   font-weight: 600;
 }
@@ -240,9 +262,9 @@ input:not([type="checkbox"], [type="radio"]),
 select {
   width: 100%;
   min-height: var(--target);
-  padding: 0.5rem 0.75rem;
-  border: 2px solid var(--ink-soft);
-  border-radius: 0.375rem;
+  padding: 0.5rem 1rem;
+  border: 1.5px solid var(--edge);
+  border-radius: var(--round);
   background: var(--paper);
   color: inherit;
   font: inherit;
@@ -273,14 +295,20 @@ select {
   gap: 0.6rem;
   min-height: var(--target);
   padding: 0 1rem;
-  border: 2px solid var(--steel-dark);
-  border-radius: 0.375rem;
+  border: 1.5px solid var(--edge);
+  border-radius: 2rem;
   background: var(--paper);
   cursor: pointer;
 }
 
+input[type="search"] {
+  border-color: var(--soft);
+  background: var(--soft);
+}
+
 .choices label:has(:checked) {
-  border-color: var(--apron);
+  border-color: var(--green);
+  background: var(--green-soft);
   font-weight: 700;
 }
 
@@ -288,12 +316,28 @@ select {
   width: 1.4rem;
   height: 1.4rem;
   margin: 0;
-  accent-color: var(--apron);
+  accent-color: var(--green);
 }
 
 .find {
-  grid-template-columns: 1fr auto;
-  gap: 0.5rem;
+  position: relative;
+}
+
+.find input {
+  padding-left: 3.5rem;
+}
+
+.find button {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
 }
 
 .filters {
@@ -306,94 +350,77 @@ select {
   grid-column: 1 / -1;
 }
 
-/* Tape: torn at both ends */
+/* The name of a zone, in the color of its temperature */
 
-.tape {
-  --torn: polygon(
-    0 0,
-    100% 0,
-    calc(100% - 4px) 17%,
-    100% 33%,
-    calc(100% - 5px) 50%,
-    100% 67%,
-    calc(100% - 4px) 83%,
-    100% 100%,
-    0 100%,
-    4px 83%,
-    0 67%,
-    5px 50%,
-    0 33%,
-    4px 17%
-  );
+.zone {
   display: inline-block;
-  padding: 0.05rem 0.8rem;
-  clip-path: var(--torn);
-  color: var(--ink);
-  font-weight: 700;
+  padding: 0.1rem 0.7rem;
+  border-radius: 1rem;
+  font-size: 1rem;
+  font-weight: 600;
 }
 
-.tape-chilled {
+.zone-chilled {
   background: var(--chilled);
 }
 
-.tape-frozen {
+.zone-frozen {
   background: var(--frozen);
 }
 
-.tape-dry {
+.zone-dry {
   background: var(--dry);
 }
 
-.tapes {
+.places {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
 }
 
-.tapes:empty {
+.places:empty {
   display: none;
 }
 
-/* Dashboard: zones as large strips of tape */
+/* A picture says nothing the text next to it does not say. */
 
-.shelf {
+.picture {
+  flex: none;
   display: grid;
-  gap: 0.75rem;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 0.875rem;
+  background: var(--soft);
 }
 
+.picture img {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+/* Zones to go to */
+
 .shelf a {
-  display: grid;
-  gap: 0.15rem;
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-height: 4.5rem;
   text-decoration: none;
 }
 
-.shelf .tape {
-  padding: 0.7rem 1.25rem;
-  font-size: 1.625rem;
-  line-height: 1.2;
-}
-
-.shelf .tape + span {
-  padding-left: 1.25rem;
-  color: var(--ink-soft);
+.shelf strong {
+  display: block;
+  font-size: 1.1875rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .shelf .inner {
   padding-left: 1.5rem;
 }
 
-.shelf .inner .tape {
-  padding-block: 0.4rem;
-  font-size: 1.25rem;
-}
-
 /* Lists */
-
-.rows,
-.lines {
-  margin: 0 -1.25rem;
-  background: var(--paper);
-}
 
 .rows:empty,
 .lines:empty {
@@ -406,17 +433,17 @@ select {
   gap: 0.25rem 1rem;
   align-items: center;
   min-height: 4rem;
-  padding: 0.75rem 1.25rem;
+  padding: 0.75rem 0;
   text-decoration: none;
 }
 
 .rows strong {
-  font-size: 1.25rem;
+  font-size: 1.1875rem;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
-.rows .tapes {
+.rows .places {
   grid-row: 2;
 }
 
@@ -430,12 +457,13 @@ select {
   align-items: center;
   justify-content: space-between;
   gap: 0.25rem 1rem;
-  padding: 0.75rem 1.25rem;
+  padding: 0.75rem 0;
 }
 
+.shelf li + li,
 .rows li + li,
 .lines li + li {
-  border-top: 1px solid var(--steel-dark);
+  border-top: 1px solid var(--line);
 }
 
 .lines li > form {
@@ -447,7 +475,7 @@ select {
 }
 
 .lines .inner {
-  padding-left: 2.75rem;
+  padding-left: 1.5rem;
 }
 
 .line-actions {
@@ -467,7 +495,7 @@ select {
 }
 
 .facts div + div {
-  border-top: 1px solid var(--steel-dark);
+  border-top: 1px solid var(--line);
 }
 
 .facts dt {
@@ -497,9 +525,10 @@ summary {
 
 .left strong {
   font:
-    800 2.25rem / 1.1 "Sofia Sans Semi Condensed Variable",
+    800 3.25rem / 1.1 "Figtree Variable",
     system-ui,
     sans-serif;
+  letter-spacing: -0.04em;
 }
 
 .low {
@@ -513,11 +542,7 @@ summary {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 0.5rem 1rem;
-  border-left: 6px solid transparent;
-}
-
-.lines .count[data-counted="true"] {
-  border-left-color: var(--apron);
+  padding-block: 1rem;
 }
 
 .count > strong {
@@ -528,6 +553,10 @@ summary {
 
 .count .total {
   font-weight: 700;
+}
+
+.count[data-counted="true"] .total {
+  color: var(--green);
 }
 
 .measure {
@@ -556,22 +585,25 @@ summary {
 .resumed,
 .done {
   padding: 0.5rem 1rem;
-  background: var(--paper);
+  border-radius: var(--round);
+  background: var(--green-soft);
 }
 
 /* Stays above the tabs, within reach of the thumb. */
 .footer {
   position: sticky;
-  bottom: calc(3.75rem + env(safe-area-inset-bottom));
+  bottom: calc(var(--tabs) + env(safe-area-inset-bottom));
   display: grid;
   margin: 0 -1.25rem;
   padding: 0.75rem 1.25rem;
-  background: var(--steel);
+  border-top: 1px solid var(--line);
+  background: var(--paper);
 }
 
 .secret {
   padding: 0 1.25rem 1.25rem;
-  background: var(--paper);
+  border-radius: 1.5rem;
+  background: var(--soft);
 }
 
 /* Two-factor authentication */
@@ -597,5 +629,6 @@ code {
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
   gap: 0 1.5rem;
   padding: 0.75rem 1rem;
-  background: var(--paper);
+  border-radius: var(--round);
+  background: var(--soft);
 }

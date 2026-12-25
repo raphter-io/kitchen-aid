@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useCallback, useState } from "react";
+import { Icon } from "../../components/icon.tsx";
 import { useKitchen } from "../../components/kitchen.tsx";
-import { Notice, Tape, ZONE_TYPES } from "../../components/ui.tsx";
+import { Notice, ZONE_TYPES, ZoneLink } from "../../components/ui.tsx";
 import { read } from "../../lib/api.ts";
 import { useLoad } from "../../lib/hooks.ts";
 import { formatQuantity } from "../../lib/quantities.ts";
@@ -52,8 +53,8 @@ function Dashboard() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
-          <button type="submit" className="button">
-            Chercher
+          <button type="submit" aria-label="Chercher">
+            <Icon name="search" />
           </button>
         </form>
       </search>
@@ -76,10 +77,11 @@ function Dashboard() {
           ?.filter((zone) => !zone.parentZoneId)
           .map((zone) => (
             <li key={zone.id}>
-              <Link href={`/articles?zone=${zone.id}`}>
-                <Tape type={zone.zoneType}>{zone.name}</Tape>
-                <span>{ZONE_TYPES[zone.zoneType]}</span>
-              </Link>
+              <ZoneLink
+                zone={zone}
+                href={`/articles?zone=${zone.id}`}
+                hint={ZONE_TYPES[zone.zoneType]}
+              />
             </li>
           ))}
       </ul>
