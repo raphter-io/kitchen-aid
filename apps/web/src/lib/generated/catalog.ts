@@ -1676,6 +1676,8 @@ export interface components {
                 /** Format: uuid */
                 itemId: string;
                 name: string;
+                /** Format: uuid */
+                categoryId: string | null;
                 baseUnit: string;
                 /** @description Everywhere, in the base unit. Empty when nothing is known. */
                 quantity: number | null;

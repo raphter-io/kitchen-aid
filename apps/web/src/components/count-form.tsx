@@ -2,34 +2,37 @@
 
 import Link from "next/link";
 import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useState } from "react";
-import { type Item, read, type StockCount, type StorageZone } from "../lib/api.ts";
+import { type Category, type Item, read, type StockCount, type StorageZone } from "../lib/api.ts";
 import {
   changeDraft,
   type Draft,
   type Entry,
   newDraft,
   saveDraft,
+  stepped,
   toLines,
   totalOf,
   unitsFor,
   usualMeasure,
 } from "../lib/count.ts";
 import { useAction, useLoad } from "../lib/hooks.ts";
+import { type PictureName, pictureOfItem } from "../lib/pictures.ts";
 import { formatMoment, formatQuantity, formatUnit } from "../lib/quantities.ts";
 import { CountResult } from "./count-result.tsx";
 import { useKitchen } from "./kitchen.tsx";
-import { Notice } from "./ui.tsx";
+import { Notice, Picture } from "./ui.tsx";
 
 interface CountFormProps {
   /** Where the draft is kept on the phone. */
   name: string;
   zone: StorageZone;
   zones: StorageZone[];
+  categories: Category[];
   items: Item[];
   saved: Draft;
 }
 
-export function CountForm({ name, zone, zones, items: usual, saved }: CountFormProps) {
+export function CountForm({ name, zone, zones, categories, items: usual, saved }: CountFormProps) {
   const { catalog } = useKitchen();
   const { busy, error, setError, run } = useAction();
   const [items, setItems] = useState(usual);
@@ -117,6 +120,7 @@ export function CountForm({ name, zone, zones, items: usual, saved }: CountFormP
             <CountLine
               key={item.id}
               item={item}
+              picture={pictureOfItem(item, categories)}
               entries={draft.entries[item.id] ?? [{ text: "", measure: usualMeasure(item) }]}
               total={totals[index] ?? null}
               onChange={(entries) => change(item, entries)}
@@ -148,12 +152,13 @@ function goToNext(event: KeyboardEvent<HTMLFormElement>) {
 
 interface CountLineProps {
   item: Item;
+  picture: PictureName;
   entries: Entry[];
   total: number | null;
   onChange: (entries: Entry[]) => void;
 }
 
-function CountLine({ item, entries, total, onChange }: CountLineProps) {
+function CountLine({ item, picture, entries, total, onChange }: CountLineProps) {
   const set = (position: number, change: Partial<Entry>) =>
     onChange(entries.map((entry, index) => (index === position ? { ...entry, ...change } : entry)));
   const nth = (position: number) => (position === 0 ? "" : ` (${position + 1})`);
@@ -161,6 +166,7 @@ function CountLine({ item, entries, total, onChange }: CountLineProps) {
 
   return (
     <li className="count" data-counted={total !== null}>
+      <Picture name={picture} />
       <strong>{item.name}</strong>
       {total !== null && !plain && (
         <span className="total">
@@ -171,15 +177,29 @@ function CountLine({ item, entries, total, onChange }: CountLineProps) {
         // Quantities are only added at the end: their position identifies them.
         // biome-ignore lint/suspicious/noArrayIndexKey: see above
         <div key={position} className="measure">
-          <input
-            aria-label={`Quantité de ${item.name}${nth(position)}`}
-            aria-invalid={Number.isNaN(totalOf(item, [entry]))}
-            inputMode="decimal"
-            enterKeyHint="next"
-            autoComplete="off"
-            value={entry.text}
-            onChange={(event) => set(position, { text: event.target.value })}
-          />
+          <div className="stepper">
+            <StepButton
+              entry={entry}
+              direction={-1}
+              label={`Moins de ${item.name}${nth(position)}`}
+              onStep={(text) => set(position, { text })}
+            />
+            <input
+              aria-label={`Quantité de ${item.name}${nth(position)}`}
+              aria-invalid={Number.isNaN(totalOf(item, [entry]))}
+              inputMode="decimal"
+              enterKeyHint="next"
+              autoComplete="off"
+              value={entry.text}
+              onChange={(event) => set(position, { text: event.target.value })}
+            />
+            <StepButton
+              entry={entry}
+              direction={1}
+              label={`Plus de ${item.name}${nth(position)}`}
+              onStep={(text) => set(position, { text })}
+            />
+          </div>
           <select
             aria-label={`Unité pour ${item.name}${nth(position)}`}
             value={entry.measure}
@@ -209,6 +229,27 @@ function CountLine({ item, entries, total, onChange }: CountLineProps) {
         </button>
       )}
     </li>
+  );
+}
+
+interface StepButtonProps {
+  entry: Entry;
+  direction: 1 | -1;
+  label: string;
+  onStep: (text: string) => void;
+}
+
+function StepButton({ entry, direction, label, onStep }: StepButtonProps) {
+  const next = stepped(entry, direction);
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={next === null}
+      onClick={() => next !== null && onStep(next)}
+    >
+      {direction > 0 ? "+" : "−"}
+    </button>
   );
 }
 

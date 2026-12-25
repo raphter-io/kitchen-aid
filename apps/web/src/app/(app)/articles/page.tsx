@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useKitchen } from "../../../components/kitchen.tsx";
-import { Notice, Select, ZoneName } from "../../../components/ui.tsx";
+import { Notice, Picture, Select, ZoneName } from "../../../components/ui.tsx";
 import { type Item, read } from "../../../lib/api.ts";
 import { useAction, useLoad } from "../../../lib/hooks.ts";
+import { MOVEMENTS, readMovementType } from "../../../lib/movements.ts";
+import { pictureOfItem } from "../../../lib/pictures.ts";
 import { formatQuantity, formatUnit } from "../../../lib/quantities.ts";
 
 const TYPING_PAUSE_MS = 250;
@@ -22,6 +24,9 @@ export default function ItemsPage() {
   const zoneId = params.get("zone") ?? "";
   const categoryId = params.get("categorie") ?? "";
   const archived = params.get("archives") === "1";
+  // Coming from a shortcut: the next step is to say which item it is about.
+  const movement = readMovementType(params.get("noter"));
+  const title = movement ? MOVEMENTS[movement].question : "Articles";
   const [typed, setTyped] = useState(search);
   const more = useAction();
   const seesStock = can("stock.view");
@@ -102,9 +107,9 @@ export default function ItemsPage() {
 
   return (
     <>
-      <title>Articles</title>
-      <h1>{archived ? "Articles archivés" : "Articles"}</h1>
-      {can("item.create") && !archived && (
+      <title>{title}</title>
+      <h1>{archived ? "Articles archivés" : title}</h1>
+      {can("item.create") && !archived && !movement && (
         <Link href="/articles/nouveau" className="button">
           Ajouter un article
         </Link>
@@ -155,7 +160,8 @@ export default function ItemsPage() {
       <ul className="rows">
         {page?.items.map((item) => (
           <li key={item.id}>
-            <Link href={`/articles/${item.id}`}>
+            <Link href={`/articles/${item.id}${movement ? `?noter=${movement}` : ""}`}>
+              <Picture name={pictureOfItem(item, lists?.categories)} />
               <strong>{item.name}</strong>
               <span className="places">
                 {lists?.zones
@@ -182,13 +188,15 @@ export default function ItemsPage() {
           Voir la suite
         </button>
       )}
-      <button
-        type="button"
-        className="link"
-        onClick={() => filter("archives", archived ? "" : "1")}
-      >
-        {archived ? "Revenir aux articles" : "Voir les articles archivés"}
-      </button>
+      {!movement && (
+        <button
+          type="button"
+          className="link"
+          onClick={() => filter("archives", archived ? "" : "1")}
+        >
+          {archived ? "Revenir aux articles" : "Voir les articles archivés"}
+        </button>
+      )}
     </>
   );
 }

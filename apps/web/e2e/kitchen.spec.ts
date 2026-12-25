@@ -69,7 +69,7 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
   });
 
   await test.step("an item", async () => {
-    await navigation.getByRole("link", { name: "Cuisine" }).click();
+    await navigation.getByRole("link", { name: "Articles" }).click();
     await page.getByRole("link", { name: "Ajouter un article" }).click();
     await page.getByLabel("Nom", { exact: true }).fill("Beurre doux");
     await page.getByLabel("Autres noms").fill("motte, beurre de cuisine");
@@ -115,7 +115,13 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     await quantity.fill("trois");
     await page.getByRole("button", { name: "Enregistrer 1 article sur 1" }).click();
     await expect(page.getByText("Une quantité n’est pas lisible pour : Beurre doux")).toBeVisible();
-    await quantity.fill("3");
+    await quantity.fill("");
+    await expect(page.getByRole("button", { name: "Moins de Beurre doux" })).toBeDisabled();
+    for (let taps = 0; taps < 4; taps++) {
+      await page.getByRole("button", { name: "Plus de Beurre doux" }).click();
+    }
+    await page.getByRole("button", { name: "Moins de Beurre doux" }).click();
+    await expect(quantity).toHaveValue("3");
     await quantity.press("Enter");
     await page.getByRole("button", { name: "Ajouter une quantité de Beurre doux" }).click();
     await page.getByLabel("Quantité de Beurre doux (2)").fill("120");
@@ -169,18 +175,22 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     await alert.getByRole("link").click();
     await expect(page.getByText("Sous l’alerte de 2,5 kg")).toBeVisible();
 
-    const note = page.getByRole("button", { name: "Noter une perte, une sortie ou une livraison" });
-    await note.click();
+    const stock = page.getByRole("region", { name: "Stock" });
+    await stock.getByRole("button", { name: "Perte" }).click();
+    await expect(page.getByLabel("Perte")).toBeChecked();
     await page.getByLabel("Quantité").fill("1");
     await page.getByRole("button", { name: "Noter", exact: true }).click();
     await expect(page.getByText("Perte notée : 250 g.")).toBeVisible();
-    const stock = page.getByRole("region", { name: "Stock" });
     await expect(stock.locator(".left")).toContainText("620 g");
     await stock.getByRole("button", { name: "Annuler" }).click();
     await expect(stock.locator(".left")).toContainText("870 g");
 
-    await note.click();
-    await page.getByLabel("Livraison").check();
+    // From the dashboard: what happened first, then to which item.
+    await navigation.getByRole("link", { name: "Cuisine" }).click();
+    await page.getByRole("link", { name: "Livraison" }).click();
+    await expect(heading(page, "Qu’est-ce qui est livré ?")).toBeVisible();
+    await page.getByRole("link", { name: /Beurre doux/ }).click();
+    await expect(page.getByLabel("Livraison")).toBeChecked();
     await page.getByLabel("Quantité").fill("2");
     await page.getByLabel("Unité").selectOption("kg");
     await page.getByRole("button", { name: "Noter", exact: true }).click();

@@ -17,6 +17,8 @@
 
 Added at the owner's request once the app was online: inviting people from the site, and the role "Responsable", which can do everything in the kitchen but not manage accounts, roles or agents.
 
+Added on the way, at the owner's request: a new look for the site, then shortcuts on the dashboard, − and + buttons when counting, a stock gauge and pictures by category.
+
 Not in this sprint: a screen to change roles or to remove someone, counting offline, recurring counts and their reminders, suppliers and orders.
 
 ## Rules to keep
