@@ -245,10 +245,10 @@ test("categories can be renamed and are listed in the chosen order", async () =>
   expect(list[0].name).toBe("Primeurs");
   expect(list.at(-1).name).toBe("Traiteur");
   await person.call("POST", `/v1/categories/${first.id}/archive`, { version: 2 });
-  expect((await person.call("GET", "/v1/categories")).json()).toHaveLength(10);
-  expect((await person.call("GET", "/v1/categories?archived=true")).json()).toHaveLength(11);
-  await person.call("POST", `/v1/categories/${first.id}/restore`, { version: 3 });
   expect((await person.call("GET", "/v1/categories")).json()).toHaveLength(11);
+  expect((await person.call("GET", "/v1/categories?archived=true")).json()).toHaveLength(12);
+  await person.call("POST", `/v1/categories/${first.id}/restore`, { version: 3 });
+  expect((await person.call("GET", "/v1/categories")).json()).toHaveLength(12);
 });
 
 test("items are read page by page, in French order, none twice and none missed", async () => {

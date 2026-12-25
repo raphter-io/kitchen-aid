@@ -1,7 +1,15 @@
 import Link from "next/link";
 import { type ComponentProps, type ReactNode, useId } from "react";
 import type { StorageZone, ZoneType } from "../lib/api.ts";
-import type { PictureName } from "../lib/pictures.ts";
+import {
+  type Pictured,
+  type PictureName,
+  pictureOfItem,
+  type Storage,
+  type Surroundings,
+  storageOf,
+} from "../lib/pictures.ts";
+import { Icon } from "./icon.tsx";
 
 /** Says what went wrong and what to do. Read aloud as soon as it appears. */
 export function Notice({ children }: { children: ReactNode }) {
@@ -56,6 +64,28 @@ export function Picture({ name }: { name: PictureName }) {
     <span className="picture">
       {/* biome-ignore lint/performance/noImgElement: a few kB, already at the right size */}
       <img src={`/pictures/${name}.webp`} alt="" width={36} height={36} />
+    </span>
+  );
+}
+
+const STORAGES: Readonly<Record<Storage, string>> = {
+  frozen: "Surgelé",
+  chilled: "Frais",
+  dry: "Sec",
+  cleaning: "Entretien",
+};
+
+/** What an item is, and in the corner how it is stored. Only the corner is read aloud. */
+export function ItemPicture({ item, ...kitchen }: Surroundings & { item: Pictured }) {
+  const storage = storageOf(item, kitchen);
+  return (
+    <span className="item-picture">
+      <Picture name={pictureOfItem(item, kitchen)} />
+      {storage && (
+        <span className={`storage storage-${storage}`} role="img" aria-label={STORAGES[storage]}>
+          <Icon name={storage} />
+        </span>
+      )}
     </span>
   );
 }

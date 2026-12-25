@@ -35,7 +35,10 @@ export class StockService {
       );
       const { rows } = await db.query(
         `SELECT i.id AS "itemId", i.name, i.category_id AS "categoryId",
-           i.base_unit_code AS "baseUnit", s.quantity::float AS quantity, i.min_stock::float AS "minStock",
+           ARRAY(SELECT z.zone_id FROM item_storage_zones z WHERE z.item_id = i.id ORDER BY 1)
+             AS "zoneIds",
+           i.base_unit_code AS "baseUnit", s.quantity::float AS quantity,
+           i.min_stock::float AS "minStock",
            i.par_level::float AS "parLevel", s.counted_at AS "lastCountedAt"
          FROM items i LEFT JOIN (
            SELECT item_id, sum(quantity) AS quantity, max(counted_at) AS counted_at

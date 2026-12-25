@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useState } from "react";
+import {
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
 import { type Category, type Item, read, type StockCount, type StorageZone } from "../lib/api.ts";
 import {
   changeDraft,
@@ -16,11 +23,10 @@ import {
   usualMeasure,
 } from "../lib/count.ts";
 import { useAction, useLoad } from "../lib/hooks.ts";
-import { type PictureName, pictureOfItem } from "../lib/pictures.ts";
 import { formatMoment, formatQuantity, formatUnit } from "../lib/quantities.ts";
 import { CountResult } from "./count-result.tsx";
 import { useKitchen } from "./kitchen.tsx";
-import { Notice, Picture } from "./ui.tsx";
+import { ItemPicture, Notice } from "./ui.tsx";
 
 interface CountFormProps {
   /** Where the draft is kept on the phone. */
@@ -120,7 +126,7 @@ export function CountForm({ name, zone, zones, categories, items: usual, saved }
             <CountLine
               key={item.id}
               item={item}
-              picture={pictureOfItem(item, categories)}
+              picture={<ItemPicture item={item} zones={zones} categories={categories} />}
               entries={draft.entries[item.id] ?? [{ text: "", measure: usualMeasure(item) }]}
               total={totals[index] ?? null}
               onChange={(entries) => change(item, entries)}
@@ -152,7 +158,7 @@ function goToNext(event: KeyboardEvent<HTMLFormElement>) {
 
 interface CountLineProps {
   item: Item;
-  picture: PictureName;
+  picture: ReactNode;
   entries: Entry[];
   total: number | null;
   onChange: (entries: Entry[]) => void;
@@ -166,7 +172,7 @@ function CountLine({ item, picture, entries, total, onChange }: CountLineProps) 
 
   return (
     <li className="count" data-counted={total !== null}>
-      <Picture name={picture} />
+      {picture}
       <strong>{item.name}</strong>
       {total !== null && !plain && (
         <span className="total">
