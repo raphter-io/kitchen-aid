@@ -5,11 +5,10 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useCallback, useState } from "react";
 import { Icon } from "../../components/icon.tsx";
 import { useKitchen } from "../../components/kitchen.tsx";
-import { Notice, Picture, ZONE_TYPES, ZoneLink } from "../../components/ui.tsx";
+import { ItemPicture, Notice, Picture, ZONE_TYPES, ZoneLink } from "../../components/ui.tsx";
 import { read } from "../../lib/api.ts";
 import { useLoad } from "../../lib/hooks.ts";
 import { MOVEMENT_TYPES, MOVEMENTS } from "../../lib/movements.ts";
-import { pictureOfItem } from "../../lib/pictures.ts";
 import { formatQuantity } from "../../lib/quantities.ts";
 
 export default function DashboardPage() {
@@ -106,11 +105,12 @@ function LowStock() {
   const { catalog } = useKitchen();
   const { data, error } = useLoad(
     useCallback(async () => {
-      const [{ items }, categories] = await Promise.all([
+      const [{ items }, zones, categories] = await Promise.all([
         read(catalog.GET("/v1/stock", { params: { query: { low: true } } })),
+        read(catalog.GET("/v1/storage-zones")),
         read(catalog.GET("/v1/categories")),
       ]);
-      return { items, categories };
+      return { items, zones, categories };
     }, [catalog]),
   );
   if (error) return <Notice>{error}</Notice>;
@@ -122,7 +122,7 @@ function LowStock() {
         {data.items.map((item) => (
           <li key={item.itemId}>
             <Link href={`/articles/${item.itemId}`}>
-              <Picture name={pictureOfItem(item, data.categories)} />
+              <ItemPicture item={item} zones={data.zones} categories={data.categories} />
               <strong>{item.name}</strong>
               <span className="low">{formatQuantity(item.quantity ?? 0, item.baseUnit)}</span>
               <small>Alerte sous {formatQuantity(item.minStock ?? 0, item.baseUnit)}</small>

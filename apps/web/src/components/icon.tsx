@@ -6,6 +6,10 @@ const PATHS = {
   account: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-5 4-6 8-6s7 1 8 6",
   back: "M15 5l-7 7 7 7",
   search: "M11 18a7 7 0 100-14 7 7 0 000 14zM16 16l5 5",
+  frozen: "M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9",
+  chilled: "M10 14V5a2 2 0 014 0v9a4 4 0 11-4 0z",
+  dry: "M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8",
+  cleaning: "M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z",
 } as const;
 
 export type IconName = keyof typeof PATHS;

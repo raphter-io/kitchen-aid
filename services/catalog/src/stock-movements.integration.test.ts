@@ -205,7 +205,14 @@ test("items under their alert level stand out, unless nothing is known about the
   const { id: categoryId } = (await post("/v1/categories", { name: "Farines et sucres" })).json();
   const item = async (name: string, minStock: number | null) =>
     (
-      await post("/v1/items", { name, kind: "purchased", baseUnit: "g", minStock, categoryId })
+      await post("/v1/items", {
+        name,
+        kind: "purchased",
+        baseUnit: "g",
+        minStock,
+        categoryId,
+        zoneIds: [fridge],
+      })
     ).json().id;
   const flour = await item("Farine", 1000);
   const sugar = await item("Sucre", 1000);
@@ -220,6 +227,7 @@ test("items under their alert level stand out, unless nothing is known about the
       itemId: flour,
       name: "Farine",
       categoryId,
+      zoneIds: [fridge],
       baseUnit: "g",
       quantity: 999,
       minStock: 1000,

@@ -4,11 +4,10 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useKitchen } from "../../../components/kitchen.tsx";
-import { Notice, Picture, Select, ZoneName } from "../../../components/ui.tsx";
+import { ItemPicture, Notice, Select, ZoneName } from "../../../components/ui.tsx";
 import { type Item, read } from "../../../lib/api.ts";
 import { useAction, useLoad } from "../../../lib/hooks.ts";
 import { MOVEMENTS, readMovementType } from "../../../lib/movements.ts";
-import { pictureOfItem } from "../../../lib/pictures.ts";
 import { formatQuantity, formatUnit } from "../../../lib/quantities.ts";
 
 const TYPING_PAUSE_MS = 250;
@@ -161,7 +160,7 @@ export default function ItemsPage() {
         {page?.items.map((item) => (
           <li key={item.id}>
             <Link href={`/articles/${item.id}${movement ? `?noter=${movement}` : ""}`}>
-              <Picture name={pictureOfItem(item, lists?.categories)} />
+              <ItemPicture item={item} zones={lists?.zones} categories={lists?.categories} />
               <strong>{item.name}</strong>
               <span className="places">
                 {lists?.zones

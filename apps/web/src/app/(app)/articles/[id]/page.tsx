@@ -6,7 +6,7 @@ import { ItemForm } from "../../../../components/item-form.tsx";
 import { ItemStock } from "../../../../components/item-stock.tsx";
 import { useKitchen } from "../../../../components/kitchen.tsx";
 import { Packagings } from "../../../../components/packagings.tsx";
-import { Notice, ZoneName } from "../../../../components/ui.tsx";
+import { ItemPicture, Notice, ZoneName } from "../../../../components/ui.tsx";
 import { read } from "../../../../lib/api.ts";
 import { useAction, useLoad } from "../../../../lib/hooks.ts";
 import { formatQuantity, formatUnit } from "../../../../lib/quantities.ts";
@@ -75,7 +75,10 @@ export default function ItemPage() {
   return (
     <>
       <title>{item.name}</title>
-      <h1>{item.name}</h1>
+      <div className="headline">
+        <ItemPicture item={item} zones={zones} categories={categories} />
+        <h1>{item.name}</h1>
+      </div>
       {item.archived && (
         <p role="status">Archivé : il n’apparaît plus dans les listes ni dans les recherches.</p>
       )}

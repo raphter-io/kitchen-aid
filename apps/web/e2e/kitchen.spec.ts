@@ -172,6 +172,7 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     await navigation.getByRole("link", { name: "Cuisine" }).click();
     const alert = page.getByRole("region", { name: "Bientôt à court" });
     await expect(alert.getByRole("link", { name: /Beurre doux 870 g/ })).toBeVisible();
+    await expect(alert.getByRole("img", { name: "Frais" })).toBeVisible();
     await alert.getByRole("link").click();
     await expect(page.getByText("Sous l’alerte de 2,5 kg")).toBeVisible();
 

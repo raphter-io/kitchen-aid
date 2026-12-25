@@ -267,12 +267,12 @@ test("a new establishment starts with a list of categories, then changes it free
         "SELECT name FROM categories WHERE archived_at IS NULL ORDER BY position",
       )
     ).rows.map((row) => row.name);
-  expect(await names()).toHaveLength(10);
+  expect(await names()).toHaveLength(11);
 
   await inside(camping.id, "UPDATE categories SET archived_at = now() WHERE name = 'Boissons'");
   await saveEstablishment(camping.id, "Camping", 2);
   expect(await names()).not.toContain("Boissons");
-  expect(await names()).toHaveLength(9);
+  expect(await names()).toHaveLength(10);
 });
 
 test("an event that arrives late does not bring an old name back", async () => {

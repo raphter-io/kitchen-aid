@@ -1052,11 +1052,22 @@ components:
             type: object
             additionalProperties: false
             required:
-              [itemId, name, categoryId, baseUnit, quantity, minStock, parLevel, lastCountedAt]
+              [
+                itemId,
+                name,
+                categoryId,
+                zoneIds,
+                baseUnit,
+                quantity,
+                minStock,
+                parLevel,
+                lastCountedAt,
+              ]
             properties:
               itemId: { type: string, format: uuid }
               name: { type: string }
               categoryId: { type: [string, "null"], format: uuid }
+              zoneIds: { type: array, items: { type: string, format: uuid } }
               baseUnit: { type: string }
               quantity:
                 type: [number, "null"]
