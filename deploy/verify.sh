@@ -83,7 +83,7 @@ echo "ok: signing in works"
 
 tries=0
 until [ "$(db catalog "$CATALOG_DB_PASSWORD" catalog \
-  "select count(*) from user_replicas u join categories c using (establishment_id) where u.display_name = '$email'")" = 10 ]; do
+  "select count(*) from user_replicas u join categories c using (establishment_id) where u.display_name = '$email'")" = 11 ]; do
   tries=$((tries + 1))
   [ "$tries" -lt 30 ] || fail "the catalog did not receive the new establishment"
   sleep 1
