@@ -71,9 +71,18 @@ export class RecipesService {
              WHERE a.item_id = i.id AND position(name_key($2) IN name_key(a.alias)) > 0))
            AND ($3::uuid IS NULL OR EXISTS (
              SELECT FROM recipe_lines l WHERE l.revision_id = v.id AND l.item_id = $3))
-           AND ($4::text IS NULL OR (${NAME}, r.id) > ($4, $5::uuid))
-         ORDER BY ${NAME}, r.id LIMIT $6`,
-        [query.archived, query.search, query.ingredientId, afterName, afterId, query.limit + 1],
+           AND ($4::uuid IS NULL OR r.item_id = $4)
+           AND ($5::text IS NULL OR (${NAME}, r.id) > ($5, $6::uuid))
+         ORDER BY ${NAME}, r.id LIMIT $7`,
+        [
+          query.archived,
+          query.search,
+          query.ingredientId,
+          query.itemId,
+          afterName,
+          afterId,
+          query.limit + 1,
+        ],
       ),
     );
     const recipes = rows.slice(0, query.limit).map((row) => row.recipe);

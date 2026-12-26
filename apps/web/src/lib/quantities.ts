@@ -14,6 +14,10 @@ export function formatQuantity(quantity: number, unit: string): string {
   return `${number.format(quantity)} ${symbol}${plural}`;
 }
 
+/** For what is worked out: « 889 g » rather than « 888,889 g ». */
+export const formatAbout = (quantity: number, unit: string) =>
+  formatQuantity(Number(quantity.toPrecision(3)), unit);
+
 export const formatUnit = (unit: string) => SYMBOLS[unit] ?? unit;
 
 /** Reads what a French keyboard gives, such as « 1 250,5 ». Empty is `null`, nonsense `NaN`. */

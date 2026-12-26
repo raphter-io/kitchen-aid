@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { editQuantity, formatQuantity, parseQuantity } from "./quantities.ts";
+import { editQuantity, formatAbout, formatQuantity, parseQuantity } from "./quantities.ts";
 
 const plain = (text: string) => text.replaceAll(/\s/g, " ");
 
@@ -27,4 +27,10 @@ test.each([
 
 test("what is shown for editing can be read back", () => {
   expect(parseQuantity(editQuantity(1250.5))).toBe(1250.5);
+});
+
+test("what is worked out reads as a round figure", () => {
+  expect(formatAbout(888.889, "g")).toBe("889 g");
+  expect(formatAbout(1176.471, "g")).toBe("1,18 kg");
+  expect(formatAbout(0.015, "l")).toBe("0,015 L");
 });

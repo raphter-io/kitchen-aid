@@ -1,14 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  type FormEvent,
-  type KeyboardEvent,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useState,
-} from "react";
+import { type FormEvent, type KeyboardEvent, type ReactNode, useState } from "react";
 import { type Category, type Item, read, type StockCount, type StorageZone } from "../lib/api.ts";
 import {
   changeDraft,
@@ -16,16 +9,16 @@ import {
   type Entry,
   newDraft,
   saveDraft,
-  stepped,
   toLines,
   totalOf,
-  unitsFor,
   usualMeasure,
 } from "../lib/count.ts";
-import { useAction, useLoad } from "../lib/hooks.ts";
-import { formatMoment, formatQuantity, formatUnit } from "../lib/quantities.ts";
+import { useAction } from "../lib/hooks.ts";
+import { formatMoment, formatQuantity } from "../lib/quantities.ts";
 import { CountResult } from "./count-result.tsx";
+import { FindItem } from "./find-item.tsx";
 import { useKitchen } from "./kitchen.tsx";
+import { Measure } from "./measure.tsx";
 import { ItemPicture, Notice } from "./ui.tsx";
 
 interface CountFormProps {
@@ -112,8 +105,10 @@ export function CountForm({ name, zone, zones, categories, items: usual, saved }
           </button>
         </p>
       )}
-      <AddItem
-        listed={items}
+      <FindItem
+        label="Ajouter un article trouvé ici"
+        placeholder="Un article en plus ?"
+        listed={items.map(({ id }) => id)}
         onAdd={(item) => {
           setItems([item, ...items]);
           change(item, [{ text: "", measure: usualMeasure(item) }]);
@@ -180,49 +175,15 @@ function CountLine({ item, picture, entries, total, onChange }: CountLineProps) 
         </span>
       )}
       {entries.map((entry, position) => (
-        // Quantities are only added at the end: their position identifies them.
-        // biome-ignore lint/suspicious/noArrayIndexKey: see above
-        <div key={position} className="measure">
-          <div className="stepper">
-            <StepButton
-              entry={entry}
-              direction={-1}
-              label={`Moins de ${item.name}${nth(position)}`}
-              onStep={(text) => set(position, { text })}
-            />
-            <input
-              aria-label={`Quantité de ${item.name}${nth(position)}`}
-              aria-invalid={Number.isNaN(totalOf(item, [entry]))}
-              inputMode="decimal"
-              enterKeyHint="next"
-              autoComplete="off"
-              value={entry.text}
-              onChange={(event) => set(position, { text: event.target.value })}
-            />
-            <StepButton
-              entry={entry}
-              direction={1}
-              label={`Plus de ${item.name}${nth(position)}`}
-              onStep={(text) => set(position, { text })}
-            />
-          </div>
-          <select
-            aria-label={`Unité pour ${item.name}${nth(position)}`}
-            value={entry.measure}
-            onChange={(event) => set(position, { measure: event.target.value })}
-          >
-            {item.packagings.map(({ id, label, baseQuantity }) => (
-              <option key={id} value={id}>
-                {label} ({formatQuantity(baseQuantity, item.baseUnit)})
-              </option>
-            ))}
-            {unitsFor(item.baseUnit).map(([code]) => (
-              <option key={code} value={code}>
-                {formatUnit(code)}
-              </option>
-            ))}
-          </select>
-        </div>
+        <Measure
+          // Quantities are only added at the end: their position identifies them.
+          // biome-ignore lint/suspicious/noArrayIndexKey: see above
+          key={position}
+          item={item}
+          entry={entry}
+          name={`${item.name}${nth(position)}`}
+          onChange={(change) => set(position, change)}
+        />
       ))}
       {entries.at(-1)?.text.trim() && (
         <button
@@ -235,90 +196,5 @@ function CountLine({ item, picture, entries, total, onChange }: CountLineProps) 
         </button>
       )}
     </li>
-  );
-}
-
-interface StepButtonProps {
-  entry: Entry;
-  direction: 1 | -1;
-  label: string;
-  onStep: (text: string) => void;
-}
-
-function StepButton({ entry, direction, label, onStep }: StepButtonProps) {
-  const next = stepped(entry, direction);
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      disabled={next === null}
-      onClick={() => next !== null && onStep(next)}
-    >
-      {direction > 0 ? "+" : "−"}
-    </button>
-  );
-}
-
-const TYPING_PAUSE_MS = 250;
-const SUGGESTIONS = 5;
-
-/** Something found here that is usually kept elsewhere. */
-function AddItem({ listed, onAdd }: { listed: Item[]; onAdd: (item: Item) => void }) {
-  const { catalog } = useKitchen();
-  const [search, setSearch] = useState("");
-  const [wanted, setWanted] = useState("");
-  useEffect(() => {
-    const timer = setTimeout(() => setWanted(search.trim()), TYPING_PAUSE_MS);
-    return () => clearTimeout(timer);
-  }, [search]);
-
-  const { data: found, error } = useLoad(
-    useCallback(async () => {
-      if (!wanted) return { items: [] };
-      const query = { search: wanted, limit: SUGGESTIONS };
-      return read(catalog.GET("/v1/items", { params: { query } }));
-    }, [catalog, wanted]),
-  );
-  const shown = search.trim() ? (found?.items ?? []) : [];
-
-  return (
-    <search className="add">
-      <input
-        type="search"
-        aria-label="Ajouter un article trouvé ici"
-        placeholder="Un article en plus ?"
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-      />
-      {error && <Notice>{error}</Notice>}
-      {wanted && wanted === search.trim() && found?.items.length === 0 && (
-        <p role="status">Aucun article ne porte ce nom.</p>
-      )}
-      <ul className="lines">
-        {shown.map((item) => {
-          const already = listed.some((it) => it.id === item.id);
-          return (
-            <li key={item.id}>
-              <strong>{item.name}</strong>
-              {already ? (
-                <small>Déjà dans la liste</small>
-              ) : (
-                <button
-                  type="button"
-                  className="link"
-                  aria-label={`Ajouter ${item.name}`}
-                  onClick={() => {
-                    onAdd(item);
-                    setSearch("");
-                  }}
-                >
-                  Ajouter
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </search>
   );
 }

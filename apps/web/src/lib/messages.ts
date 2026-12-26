@@ -40,6 +40,11 @@ const MESSAGES: Readonly<Record<string, string>> = {
   already_received: "Une partie est déjà arrivée. Note plutôt ce qui ne viendra pas.",
   line_missing: "Dis combien est arrivé de chaque produit, même zéro.",
   not_orderable: "Un des produits ne se commande plus. Enlève-le, puis réessaie.",
+  recipe_exists: "Cet article a déjà une recette. Ouvre-la pour la modifier.",
+  recipe_loop: "Cette recette finirait par s’utiliser elle-même. Enlève l’ingrédient en trop.",
+  not_produced: "Cet article est acheté. Dis d’abord qu’il est fait maison, dans sa fiche.",
+  has_recipe: "Cet article a une recette. Archive-la avant de dire qu’il est acheté.",
+  unit_not_convertible: "Une des unités ne convient pas à l’article. Choisis-en une autre.",
   invalid_request: "Une valeur n’est pas acceptée. Vérifie les champs.",
 };
 

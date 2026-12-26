@@ -1177,6 +1177,7 @@ paths:
         aliases too. Archived ones only when `archived` is true, those of archived items included.
       parameters:
         - $ref: "#/components/parameters/search"
+        - $ref: "#/components/parameters/filterMade"
         - $ref: "#/components/parameters/filterIngredient"
         - $ref: "#/components/parameters/archived"
         - $ref: "#/components/parameters/cursor"
@@ -1346,6 +1347,13 @@ components:
     productId: { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
     orderId: { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
     recipeId: { name: recipeId, in: path, required: true, schema: { type: string, format: uuid } }
+    filterMade:
+      {
+        name: itemId,
+        in: query,
+        schema: { type: string, format: uuid },
+        description: Only the recipe that makes this item,
+      }
     filterIngredient:
       {
         name: ingredientId,

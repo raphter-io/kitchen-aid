@@ -98,6 +98,11 @@ function Dashboard() {
             </li>
           ))}
       </ul>
+      {can("recipe.view") && zones && zones.length > 0 && (
+        <Link href="/zones" className="button quiet">
+          {can("zone.manage") ? "Gérer les zones" : "Voir les zones"}
+        </Link>
+      )}
     </>
   );
 }
