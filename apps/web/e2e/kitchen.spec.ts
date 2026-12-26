@@ -359,6 +359,10 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     await expect(sending).toContainText("1 × Carton de 20");
     await expect(sending.getByRole("link", { name: "Ouvrir le site" })).toBeVisible();
     await sending.getByLabel("Par téléphone").check();
+    await expect(sending.getByRole("link", { name: "Écrire un SMS à Dominique" })).toHaveAttribute(
+      "href",
+      /^sms:0123456789\?&body=Bonjour.*Beurre%20en%20motte/,
+    );
     await expect(sending.getByRole("link", { name: "Appeler Dominique" })).toHaveAttribute(
       "href",
       "tel:0123456789",

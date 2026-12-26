@@ -14,7 +14,7 @@ Steps are numbered by sprint from now on: GitHub's own numbers no longer match t
 | 3.4  | Prices on screen: who sells an item, compared in the same unit, and what went up                       | The cheapest supplier of an item shows at a glance                             |
 | 3.5  | Cost of the stock: each delivery keeps the price paid, and the stock has a value                       | Changing a price does not change the past                                      |
 | 3.6  | Orders API: a draft per supplier from what runs low, rounded to whole packagings                       | 10 L of soy sauce become 3 boxes of 6 at one supplier, 10 bottles at the other |
-| 3.7  | Order screens: adjust the draft, then copy it for the website, an e-mail or a call                     | The chef goes from "runs low" to an order that is ready to send                |
+| 3.7  | Order screens: adjust the draft, then copy it for the website, an e-mail, a text message or a call     | The chef goes from "runs low" to an order that is ready to send                |
 | 3.8  | Deliveries: check what arrived against the order, then put it in stock                                 | A missing box is noted, and only what arrived enters the stock                 |
 | 3.10 | Agent guide for suppliers and orders, demo and report                                                  | An agent prepares an order that the chef approves                              |
 
@@ -24,7 +24,7 @@ Not in this sprint: reading invoices from a photo, allergens, sending orders wit
 
 ## What works
 
-From what runs low, the app prepares an order for each supplier, in their packagings. The chef adjusts it, sends it on the website, by e-mail or by phone, then checks the delivery against it. Only what arrived enters the stock, at the price of the invoice. Every item shows who sells it cheapest, and the stock has a value.
+From what runs low, the app prepares an order for each supplier, in their packagings. The chef adjusts it, sends it on the website, by e-mail, by text message or by phone, then checks the delivery against it. Only what arrived enters the stock, at the price of the invoice. Every item shows who sells it cheapest, and the stock has a value.
 
 An agent does the same through the API when the chef allows it, except sending: the server refuses that to every agent. The guide at `/agent-guide.md` tells it how, and the browser test goes through an order prepared by an agent and sent by the chef.
 
