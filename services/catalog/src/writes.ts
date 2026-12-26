@@ -120,7 +120,8 @@ export async function updateRow(
     | "categories"
     | "storage_zones"
     | "suppliers"
-    | "supplier_products",
+    | "supplier_products"
+    | "purchase_orders",
   id: string,
   columns: Record<string, unknown>,
 ): Promise<void> {

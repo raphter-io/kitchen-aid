@@ -9,7 +9,7 @@ export const pageQuery = z.strictObject({
 });
 
 /** Who did it, as a column. `table` is the name given to the table in the query. */
-export const actorOf = (table: "c" | "m") => `
+export const actorOf = (table: "c" | "m" | "o") => `
   json_build_object('type', ${table}.actor_type, 'id', ${table}.actor_id, 'name',
     (SELECT u.display_name FROM user_replicas u WHERE u.user_id = ${table}.actor_id)) AS actor`;
 

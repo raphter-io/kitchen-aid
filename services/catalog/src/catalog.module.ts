@@ -1,6 +1,9 @@
 import { Module } from "@nestjs/common";
 import { ItemsController } from "./items/items.controller.ts";
 import { ItemsService } from "./items/items.service.ts";
+import { NeedsService } from "./orders/needs.service.ts";
+import { OrdersController } from "./orders/orders.controller.ts";
+import { OrdersService } from "./orders/orders.service.ts";
 import { CategoriesController } from "./organization/categories.controller.ts";
 import { ReferenceDataController } from "./organization/reference-data.controller.ts";
 import { StorageZonesController } from "./organization/storage-zones.controller.ts";
@@ -22,6 +25,7 @@ import { SuppliersService } from "./suppliers/suppliers.service.ts";
     StockController,
     SuppliersController,
     SupplierProductsController,
+    OrdersController,
   ],
   providers: [
     ItemsService,
@@ -30,6 +34,8 @@ import { SuppliersService } from "./suppliers/suppliers.service.ts";
     StockService,
     SuppliersService,
     SupplierProductsService,
+    NeedsService,
+    OrdersService,
   ],
 })
 export class CatalogModule {}

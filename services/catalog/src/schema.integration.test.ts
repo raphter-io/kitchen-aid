@@ -143,6 +143,18 @@ async function createRestaurant(name: string): Promise<Restaurant> {
        VALUES ($1, $2, 40, 5000, '2026-01-01', 'entered', $1, 'user')`,
       box,
     );
+    const order = await insert(
+      `INSERT INTO purchase_orders (establishment_id, supplier_id, actor_id, actor_type)
+       VALUES ($1, $2, $1, 'user')`,
+      supplier,
+    );
+    await insert(
+      `INSERT INTO purchase_order_lines
+         (establishment_id, order_id, packaging_id, position, quantity)
+       VALUES ($1, $2, $3, 1, 2)`,
+      order,
+      box,
+    );
     return { id, butter, fridge };
   });
 }
@@ -164,6 +176,8 @@ const TENANT_TABLES = [
   "supplier_products",
   "supplier_product_packagings",
   "supplier_prices",
+  "purchase_orders",
+  "purchase_order_lines",
 ];
 
 test.each(TENANT_TABLES)("%s: an establishment only sees its own rows", async (table) => {
