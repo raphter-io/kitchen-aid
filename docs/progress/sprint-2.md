@@ -1,6 +1,6 @@
 # Sprint 2: stock and stock counts
 
-**Status**: PR-12 to PR-18 merged, and the test environment is online. PR-19 is left.
+**Status**: finished on 2026-12-26. The first real count, by the owner, is still to come.
 
 **Goal**: the chef counts a cold room on a phone, or an agent does it from what the chef said, and the app knows what is left.
 
@@ -15,11 +15,22 @@
 | PR-18 | Online test environment, redeployed after each merge into `dev`                                   | The owner opens the app on their own phone                      |
 | PR-19 | Demo and progress report                                                                          | The owner tries a real count                                    |
 
-Added at the owner's request once the app was online: inviting people from the site, and the role "Responsable", which can do everything in the kitchen but not manage accounts, roles or agents.
+Added at the owner's request once the app was online: inviting people from the site, the role "Responsable", a new look, shortcuts on the dashboard, − and + buttons when counting, a stock gauge, pictures by category and a badge that says how each item is stored.
 
-Added on the way, at the owner's request: a new look for the site, then shortcuts on the dashboard, − and + buttons when counting, a stock gauge and pictures by category.
+## What works
 
-Not in this sprint: a screen to change roles or to remove someone, counting offline, recurring counts and their reminders, suppliers and orders.
+The app is online. The chef or a manager counts a zone on a phone, records deliveries, uses, losses and transfers, and sees what is left and what runs low. An agent does the same through the API, with its own access that the chef gives and withdraws. Each merge into `dev` reaches the site on its own.
+
+The CI goes through all of it on the real stack: unit tests, integration tests, one browser test and the checks in `deploy/verify.sh`.
+
+## What is missing
+
+- **Never tried in a real kitchen**: the owner has not counted a zone yet. Safari and screen readers were not tried either.
+- **No screen** to change someone's role, remove them, or manage categories.
+- **No counting offline**, and no recurring counts with reminders.
+- **Backups stay on the server** they protect, and restoring one was never rehearsed.
+- **Used idempotency keys and sent events** still pile up.
+- **An agent's movements** do not say which agent made them.
 
 ## Rules to keep
 

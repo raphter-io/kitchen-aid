@@ -1,0 +1,36 @@
+# Sprint 3: suppliers, prices and orders
+
+**Goal**: the app knows who sells what and at what price, prepares the order from what runs low, and puts the delivery in stock at the right cost.
+
+Steps are numbered by sprint from now on: GitHub's own numbers no longer match the plan.
+
+| Step | Contents                                                                                                                                     | Done when                                                                      |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| 3.1  | Suppliers API: name, website, contacts, ways to order, delivery days                                                                         | A supplier with two contacts can be added, changed, archived                   |
+| 3.2  | Supplier screens                                                                                                                             | The chef adds a supplier and calls them in one tap                             |
+| 3.3  | Supplier products and prices API: what each one sells, in which packagings, with the history of prices                                       | The soy sauce example of the data model gives the right price per liter        |
+| 3.4  | Prices on screen: who sells an item, compared in the same unit, and what went up                                                             | The cheapest supplier of an item shows at a glance                             |
+| 3.5  | Cost of the stock: each delivery keeps the price paid, and the stock has a value                                                             | Changing a price does not change the past                                      |
+| 3.6  | Orders API: a draft per supplier from what runs low, rounded to whole packagings                                                             | 10 L of soy sauce become 3 boxes of 6 at one supplier, 10 bottles at the other |
+| 3.7  | Order screens: adjust the draft, then copy it for the website, an e-mail or a call                                                           | The chef goes from "runs low" to an order that is ready to send                |
+| 3.8  | Deliveries: check what arrived against the order, then put it in stock                                                                       | A missing box is noted, and only what arrived enters the stock                 |
+| 3.9  | Supplier passwords: encrypted, never shown again, each use logged                                                                            | An agent has one used without ever seeing it                                   |
+| 3.10 | Agent guide for suppliers and orders, demo and report                                                                                        | An agent prepares an order that the chef approves                              |
+
+Not in this sprint: reading invoices from a photo, allergens, sending orders without the chef's approval.
+
+## Then, sprint 4: recipes
+
+The chef builds a recipe from the items, then says "bolognese, 20 portions". The ingredients leave the stock on their own, with a warning if some are missing, and what was made can enter the stock in turn. Costs and margins follow from the prices of this sprint.
+
+## Rules to keep
+
+- Everything converts to the item's base unit. Recipes and stock never depend on the supplier.
+- A price belongs to a supplier's packaging and has a start date. It is never overwritten.
+- The app prepares an order, the chef sends it.
+
+## Questions for the owner
+
+1. Which price gives the value of the stock: the last one paid, the average, or the preferred supplier's? The last one paid until told otherwise.
+2. Are the units and the starting categories right?
+3. At what time does a service day end? 4 a.m. unless told otherwise.
