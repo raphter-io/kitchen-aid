@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import { ItemForm } from "../../../../components/item-form.tsx";
 import { ItemStock } from "../../../../components/item-stock.tsx";
 import { useKitchen } from "../../../../components/kitchen.tsx";
+import { ItemOffers } from "../../../../components/offers.tsx";
 import { Packagings } from "../../../../components/packagings.tsx";
 import { ItemPicture, Notice, ZoneName } from "../../../../components/ui.tsx";
 import { read } from "../../../../lib/api.ts";
@@ -92,6 +93,7 @@ export default function ItemPage() {
           ))}
       </p>
       <ItemStock item={item} zones={zones} />
+      {can("supplier.view") && item.kind === "purchased" && <ItemOffers item={item} />}
       <h2>Fiche</h2>
       <dl className="facts">
         {item.aliases.length > 0 && (

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback } from "react";
 import { Icon } from "../../../components/icon.tsx";
 import { useKitchen } from "../../../components/kitchen.tsx";
+import { RecentRises } from "../../../components/offers.tsx";
 import { Notice } from "../../../components/ui.tsx";
 import { read, type Supplier } from "../../../lib/api.ts";
 import { useLoad } from "../../../lib/hooks.ts";
@@ -39,6 +40,7 @@ export default function SuppliersPage() {
           <Line key={supplier.id} supplier={supplier} />
         ))}
       </ul>
+      <RecentRises />
       {archived.length > 0 && (
         <details>
           <summary>Fournisseurs archivés</summary>

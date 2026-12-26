@@ -48,6 +48,7 @@ const CHOICE = "establishment";
 /** Where « Retour » leads. The other places are in the navigation. */
 function parentOf(pathname: string): string | undefined {
   if (pathname === "/agents" || pathname === "/equipe") return "/compte";
+  if (pathname.startsWith("/produits/")) return "/fournisseurs";
   return ["/articles", "/inventaires", "/fournisseurs"].find((place) =>
     pathname.startsWith(`${place}/`),
   );
@@ -192,7 +193,11 @@ function Navigation({ canRead, can }: Pick<Kitchen, "canRead" | "can">) {
   return (
     <nav className="tabs" aria-label="Navigation principale">
       {places.map(({ href, label, icon }) => {
-        const here = href === "/" ? pathname === "/" : pathname.startsWith(href);
+        const here =
+          href === "/"
+            ? pathname === "/"
+            : pathname.startsWith(href) ||
+              (href === "/fournisseurs" && pathname.startsWith("/produits"));
         return (
           <Link key={href} href={href} aria-current={here ? "page" : undefined}>
             <Icon name={icon} />

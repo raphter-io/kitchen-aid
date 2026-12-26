@@ -16,6 +16,8 @@ export type StockCount = catalog["schemas"]["StockCount"];
 export type MovementType = catalog["schemas"]["NewStockMovements"]["type"];
 export type Supplier = catalog["schemas"]["Supplier"];
 export type ChangeSupplier = catalog["schemas"]["ChangeSupplier"];
+export type SupplierProduct = catalog["schemas"]["SupplierProduct"];
+export type ChangeSupplierProduct = catalog["schemas"]["ChangeSupplierProduct"];
 export type Category = catalog["schemas"]["Category"];
 export type ReferenceData = catalog["schemas"]["ReferenceData"];
 

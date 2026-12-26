@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { Icon } from "../../../../components/icon.tsx";
 import { useKitchen } from "../../../../components/kitchen.tsx";
+import { SupplierProducts } from "../../../../components/offers.tsx";
 import { SupplierForm } from "../../../../components/supplier-form.tsx";
 import { Notice } from "../../../../components/ui.tsx";
 import { read, type Supplier } from "../../../../lib/api.ts";
@@ -88,6 +89,7 @@ export default function SupplierPage() {
       {supplier.contacts.map((contact) => (
         <ContactCard key={contact.id} contact={contact} />
       ))}
+      <SupplierProducts supplierId={supplier.id} open={!supplier.archived} />
       {actionError && <Notice>{actionError}</Notice>}
       {can("supplier.manage") && (
         <div className="actions">
