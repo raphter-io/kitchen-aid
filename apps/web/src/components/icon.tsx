@@ -3,6 +3,10 @@ const PATHS = {
   items: "M5 6h14M5 12h14M5 18h9",
   count: "M6 4h12v17H6zM9 12l2 2 4-4",
   zones: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  purchases:
+    "M3 6h11v10H3zM14 10h4l3 3v3h-7M7 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z",
+  phone: "M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a1 1 0 01-1 1A15 15 0 014 5a1 1 0 011-1z",
+  mail: "M4 6h16v12H4zM4 7l8 6 8-6",
   account: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-5 4-6 8-6s7 1 8 6",
   back: "M15 5l-7 7 7 7",
   search: "M11 18a7 7 0 100-14 7 7 0 000 14zM16 16l5 5",

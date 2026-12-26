@@ -556,7 +556,69 @@ input[type="search"] {
   padding: 0.75rem 0;
 }
 
+/* Suppliers: the sheet on the left, the call under the thumb */
+
+.reach:empty {
+  display: none;
+}
+
+.reach li {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.reach li > a:first-child {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  min-height: 4.5rem;
+  padding: 0.75rem 0;
+  text-decoration: none;
+}
+
+.reach strong {
+  font-size: 1.1875rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.call {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--paper);
+}
+
+.card {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+}
+
+.card h3 {
+  margin: 0;
+}
+
+.card .button {
+  gap: 0.625rem;
+}
+
+.card .button span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .shelf li + li,
+.reach li + li,
 .rows li + li,
 .lines li + li {
   border-top: 1px solid var(--line);
@@ -577,6 +639,15 @@ input[type="search"] {
 .line-actions {
   display: flex;
   gap: 1.25rem;
+}
+
+/* Said aloud, not shown. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .facts {

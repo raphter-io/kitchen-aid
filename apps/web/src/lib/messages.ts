@@ -31,6 +31,8 @@ const MESSAGES: Readonly<Record<string, string>> = {
   already_cancelled: "C’est déjà annulé. Recharge la page.",
   quantity_too_large: "Une des quantités est beaucoup trop grande. Vérifie-la.",
   in_the_future: "L’heure du téléphone est en avance. Règle-la, puis réessaie.",
+  website_required: "Pour commander sur le site, écris son adresse.",
+  unknown_contact: "Un des contacts a été retiré entre-temps. Recharge la page.",
   invalid_request: "Une valeur n’est pas acceptée. Vérifie les champs.",
 };
 

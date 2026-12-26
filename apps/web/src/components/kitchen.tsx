@@ -48,7 +48,9 @@ const CHOICE = "establishment";
 /** Where « Retour » leads. The other places are in the navigation. */
 function parentOf(pathname: string): string | undefined {
   if (pathname === "/agents" || pathname === "/equipe") return "/compte";
-  return ["/articles", "/inventaires"].find((place) => pathname.startsWith(`${place}/`));
+  return ["/articles", "/inventaires", "/fournisseurs"].find((place) =>
+    pathname.startsWith(`${place}/`),
+  );
 }
 
 export function KitchenProvider({ children }: { children: ReactNode }) {
@@ -154,7 +156,7 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
           </Link>
         )}
         <span>{establishment?.name ?? "Cuisine"}</span>
-        <Link href="/compte" className="person" aria-label={me.displayName}>
+        <Link href="/compte" className="person" aria-label={`Compte de ${me.displayName}`}>
           {me.displayName.slice(0, 1).toUpperCase()}
         </Link>
       </header>
@@ -163,22 +165,25 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
         {children}
       </main>
       {/* Until the account is secured, every other place leads back here. */}
-      {!mustSecure && <Navigation canRead={canRead} canCount={can("stock_count.submit")} />}
+      {!mustSecure && <Navigation canRead={canRead} can={can} />}
     </Context>
   );
 }
 
-function Navigation({ canRead, canCount }: { canRead: boolean; canCount: boolean }) {
+/** Five places at most fit on a phone. The account is also behind the initial at the top. */
+function Navigation({ canRead, can }: Pick<Kitchen, "canRead" | "can">) {
   const pathname = usePathname();
   const places: { href: string; label: string; icon: IconName }[] = canRead
     ? [
         { href: "/", label: "Cuisine", icon: "kitchen" },
         { href: "/articles", label: "Articles", icon: "items" },
-        ...(canCount
+        ...(can("stock_count.submit")
           ? [{ href: "/inventaires", label: "Inventaire", icon: "count" } as const]
           : []),
         { href: "/zones", label: "Zones", icon: "zones" },
-        { href: "/compte", label: "Compte", icon: "account" },
+        can("supplier.view")
+          ? { href: "/fournisseurs", label: "Achats", icon: "purchases" }
+          : { href: "/compte", label: "Compte", icon: "account" },
       ]
     : [
         { href: "/", label: "Cuisine", icon: "kitchen" },
