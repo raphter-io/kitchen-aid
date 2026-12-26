@@ -7,6 +7,8 @@ import { OrdersService } from "./orders/orders.service.ts";
 import { CategoriesController } from "./organization/categories.controller.ts";
 import { ReferenceDataController } from "./organization/reference-data.controller.ts";
 import { StorageZonesController } from "./organization/storage-zones.controller.ts";
+import { RecipesController } from "./recipes/recipes.controller.ts";
+import { RecipesService } from "./recipes/recipes.service.ts";
 import { StockController } from "./stock/stock.controller.ts";
 import { StockService } from "./stock/stock.service.ts";
 import { StockCountsService } from "./stock/stock-counts.service.ts";
@@ -26,6 +28,7 @@ import { SuppliersService } from "./suppliers/suppliers.service.ts";
     SuppliersController,
     SupplierProductsController,
     OrdersController,
+    RecipesController,
   ],
   providers: [
     ItemsService,
@@ -36,6 +39,7 @@ import { SuppliersService } from "./suppliers/suppliers.service.ts";
     SupplierProductsService,
     NeedsService,
     OrdersService,
+    RecipesService,
   ],
 })
 export class CatalogModule {}

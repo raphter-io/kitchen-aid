@@ -20,6 +20,7 @@ const REFUSALS: Readonly<Record<string, () => ApiError>> = {
   items_base_unit_code_fkey: () => new ApiError(400, "unknown_unit", "No such unit"),
   suppliers_online_orders_need_website: () =>
     new ApiError(400, "website_required", "Taking orders online needs a website"),
+  recipes_item_key: () => new ApiError(409, "recipe_exists", "This item already has a recipe"),
   items_vat_rate_code_fkey: () => new ApiError(400, "unknown_vat_rate", "No such VAT rate"),
 };
 
@@ -121,7 +122,8 @@ export async function updateRow(
     | "storage_zones"
     | "suppliers"
     | "supplier_products"
-    | "purchase_orders",
+    | "purchase_orders"
+    | "recipes",
   id: string,
   columns: Record<string, unknown>,
 ): Promise<void> {

@@ -320,7 +320,7 @@ paths:
         Needs `item.update`, and `threshold.update` to change `minStock` or `parLevel`.
         Fields left out stay as they are; `aliases` and `zoneIds` replace the whole list.
         The previous name becomes an alias. The base unit cannot change: quantities are
-        kept in it.
+        kept in it. An item with a recipe cannot become a bought one: 409 `has_recipe`.
       parameters:
         - $ref: "#/components/parameters/itemId"
       requestBody:
@@ -1169,6 +1169,167 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+  /v1/recipes:
+    get:
+      summary: Recipes, sorted by name
+      description: |
+        Needs `recipe.view`. A recipe bears the name of the item that it makes, and is found by its
+        aliases too. Archived ones only when `archived` is true, those of archived items included.
+      parameters:
+        - $ref: "#/components/parameters/search"
+        - $ref: "#/components/parameters/filterIngredient"
+        - $ref: "#/components/parameters/archived"
+        - $ref: "#/components/parameters/cursor"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: One page of recipes
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecipePage" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Write a recipe
+      description: |
+        Needs `recipe.manage`. The recipe makes an item: `itemId` for one that is already there and
+        is made in the kitchen, or `newItem` to add it at the same time, which also needs
+        `item.create`.
+
+        Each ingredient is said the way the kitchen says it, then converted into the base unit of
+        its item. An ingredient can be made in the kitchen too: it then comes from the stock, like
+        the others.
+
+        Refused with 400 `unknown_item`, `not_produced`, `unknown_packaging`, `unknown_unit`,
+        `unit_not_convertible`, `quantity_too_small`, or `recipe_loop` when the recipe would end up
+        using itself. Refused with 409 `recipe_exists` when the item already has a recipe, and
+        `name_taken` when another item has the name.
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewRecipe" }
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Recipe" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/recipes/{recipeId}:
+    get:
+      summary: One recipe
+      description: |
+        Needs `recipe.view`.
+      parameters:
+        - $ref: "#/components/parameters/recipeId"
+      responses:
+        "200":
+          description: The recipe
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Recipe" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: Change a recipe
+      description: |
+        Needs `recipe.manage`. Fields left out stay as they are, and `lines` replaces the whole list.
+
+        Changing the yield, the method or the ingredients adds a revision. What was made before keeps
+        the one it was made with.
+
+        Refused with the same codes as a new recipe. To rename the recipe, rename its item.
+      parameters:
+        - $ref: "#/components/parameters/recipeId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangeRecipe" }
+      responses:
+        "200":
+          description: Changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Recipe" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/recipes/{recipeId}/revisions:
+    get:
+      summary: What the recipe said over time, the latest first
+      description: |
+        Needs `recipe.view`.
+      parameters:
+        - $ref: "#/components/parameters/recipeId"
+      responses:
+        "200":
+          description: The revisions
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/RecipeRevision" } }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/recipes/{recipeId}/archive:
+    post:
+      summary: Archive a recipe
+      description: |
+        Needs `recipe.manage`. The item stays.
+      parameters:
+        - $ref: "#/components/parameters/recipeId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Version" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Recipe" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/recipes/{recipeId}/restore:
+    post:
+      summary: Restore a recipe
+      description: |
+        Needs `recipe.manage`. Refused when its item has another recipe by now, or is archived.
+      parameters:
+        - $ref: "#/components/parameters/recipeId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Version" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Recipe" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     accessToken:
@@ -1184,6 +1345,14 @@ components:
       { name: categoryId, in: path, required: true, schema: { type: string, format: uuid } }
     productId: { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
     orderId: { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+    recipeId: { name: recipeId, in: path, required: true, schema: { type: string, format: uuid } }
+    filterIngredient:
+      {
+        name: ingredientId,
+        in: query,
+        schema: { type: string, format: uuid },
+        description: Only the recipes that use this item,
+      }
     filterOrderStatus:
       {
         name: status,
@@ -1980,6 +2149,163 @@ components:
           { type: array, maxItems: 20, items: { $ref: "#/components/schemas/SupplierContact" } }
         archived: { type: boolean }
         version: { type: integer, minimum: 1 }
+    NewRecipeLine:
+      type: object
+      additionalProperties: false
+      required: [itemId, quantity]
+      properties:
+        itemId: { type: string, format: uuid }
+        quantity: { type: number, exclusiveMinimum: 0, description: What goes into the dish }
+        packagingId: { type: string, format: uuid }
+        unit: { type: string, description: Code of a unit }
+        lossPercent:
+          type: number
+          minimum: 0
+          maximum: 99
+          default: 0
+          description: |
+            What peeling or trimming takes away. With 20, a kilo in the dish takes 1.25 kg out
+            of the stock.
+    NewRecipe:
+      type: object
+      additionalProperties: false
+      required: [yieldQuantity, lines]
+      properties:
+        itemId: { type: string, format: uuid }
+        newItem:
+          type: object
+          additionalProperties: false
+          required: [name, baseUnit]
+          properties:
+            name: { type: string, minLength: 1, maxLength: 100 }
+            baseUnit: { type: string, description: Code of a unit }
+            categoryId: { type: [string, "null"], format: uuid }
+        yieldQuantity:
+          { type: number, exclusiveMinimum: 0, description: "What it makes, in the base unit" }
+        method: { type: [string, "null"], maxLength: 10000 }
+        isStocked:
+          type: boolean
+          description: |
+            Whether what is made enters the stock. False for a dish that is served at once.
+        lines:
+          {
+            type: array,
+            minItems: 1,
+            maxItems: 200,
+            items: { $ref: "#/components/schemas/NewRecipeLine" },
+          }
+    ChangeRecipe:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version: { type: integer, minimum: 1 }
+        yieldQuantity:
+          { type: number, exclusiveMinimum: 0, description: "What it makes, in the base unit" }
+        method: { type: [string, "null"], maxLength: 10000 }
+        isStocked:
+          type: boolean
+          description: |
+            Whether what is made enters the stock. False for a dish that is served at once.
+        lines:
+          {
+            type: array,
+            minItems: 1,
+            maxItems: 200,
+            items: { $ref: "#/components/schemas/NewRecipeLine" },
+          }
+    RecipeLine:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          itemId,
+          name,
+          baseUnit,
+          quantity,
+          packagingId,
+          packagingLabel,
+          unit,
+          lossPercent,
+          netQuantity,
+          grossQuantity,
+          recipeId,
+          archived,
+        ]
+      properties:
+        itemId: { type: string, format: uuid }
+        name: { type: string }
+        baseUnit: { type: string }
+        quantity: { type: number, description: As it was said }
+        packagingId: { type: [string, "null"], format: uuid }
+        packagingLabel: { type: [string, "null"] }
+        unit: { type: [string, "null"] }
+        lossPercent: { type: number }
+        netQuantity: { type: number, description: "What goes into the dish, in the base unit" }
+        grossQuantity: { type: number, description: "What leaves the stock, in the base unit" }
+        recipeId:
+          { type: [string, "null"], format: uuid, description: How the ingredient itself is made }
+        archived: { type: boolean, description: The item was archived since }
+    Recipe:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          itemId,
+          name,
+          categoryId,
+          baseUnit,
+          itemArchived,
+          yieldQuantity,
+          method,
+          isStocked,
+          lines,
+          revision,
+          revisedAt,
+          actor,
+          archived,
+          version,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        itemId: { type: string, format: uuid, description: What it makes }
+        name: { type: string }
+        categoryId: { type: [string, "null"], format: uuid }
+        baseUnit: { type: string }
+        itemArchived: { type: boolean }
+        yieldQuantity:
+          { type: number, exclusiveMinimum: 0, description: "What it makes, in the base unit" }
+        method: { type: [string, "null"], maxLength: 10000 }
+        isStocked:
+          type: boolean
+          description: |
+            Whether what is made enters the stock. False for a dish that is served at once.
+        lines: { type: array, items: { $ref: "#/components/schemas/RecipeLine" } }
+        revision: { type: integer, minimum: 1, description: Goes up when what it says changes }
+        revisedAt: { type: string, format: date-time }
+        actor: { $ref: "#/components/schemas/Actor" }
+        archived: { type: boolean }
+        version: { type: integer, minimum: 1 }
+    RecipePage:
+      type: object
+      additionalProperties: false
+      required: [recipes, nextCursor]
+      properties:
+        recipes: { type: array, items: { $ref: "#/components/schemas/Recipe" } }
+        nextCursor: { type: [string, "null"] }
+    RecipeRevision:
+      type: object
+      additionalProperties: false
+      required: [revision, revisedAt, actor, yieldQuantity, method, lines]
+      properties:
+        revision: { type: integer, minimum: 1 }
+        revisedAt: { type: string, format: date-time }
+        actor: { $ref: "#/components/schemas/Actor" }
+        yieldQuantity:
+          { type: number, exclusiveMinimum: 0, description: "What it makes, in the base unit" }
+        method: { type: [string, "null"], maxLength: 10000 }
+        lines: { type: array, items: { $ref: "#/components/schemas/RecipeLine" } }
     SpokenQuantity:
       type: object
       additionalProperties: false

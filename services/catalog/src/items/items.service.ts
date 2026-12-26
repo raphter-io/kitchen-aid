@@ -97,36 +97,7 @@ export class ItemsService {
   add(access: AccessTokenClaims, creation: Creation<NewItem>): Promise<Item> {
     const { body } = creation;
     checkThresholds(access, body);
-    return create(this.#pool, access, creation, async (db) => {
-      const aliases = body.aliases ?? [];
-      await claimNames(db, undefined, [body.name, ...aliases]);
-      await checkCategory(db, body.categoryId);
-      const { rows } = await db.query<{ id: string }>(
-        `INSERT INTO items (establishment_id, name, kind, base_unit_code, category_id,
-           vat_rate_code, min_stock, par_level, shelf_life_days, density, piece_weight)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
-        [
-          access.establishment,
-          body.name,
-          body.kind,
-          body.baseUnit,
-          body.categoryId,
-          body.vatRate,
-          body.minStock,
-          body.parLevel,
-          body.shelfLifeDays,
-          body.density,
-          body.pieceWeight,
-        ],
-      );
-      const id = rows[0]?.id ?? "";
-      await replaceAliases(db, access, id, body.name, aliases);
-      await replaceZones(db, access, id, body.zoneIds ?? []);
-      for (const packaging of body.packagings ?? []) {
-        await insertPackaging(db, access, id, packaging);
-      }
-      return announce(db, access, id);
-    });
+    return create(this.#pool, access, creation, (db) => insertItem(db, access, body));
   }
 
   update(access: AccessTokenClaims, id: string, body: ChangedItem): Promise<Item> {
@@ -142,6 +113,7 @@ export class ItemsService {
         const previous = name === item.name ? [] : [item.name];
         await replaceAliases(db, access, id, name, [...aliases, ...previous]);
       }
+      if (body.kind === "purchased") await refuseWithRecipe(db, id);
       if (body.categoryId !== item.categoryId) await checkCategory(db, body.categoryId);
       if (body.zoneIds) await replaceZones(db, access, id, body.zoneIds);
       await updateRow(db, "items", id, {
@@ -249,6 +221,42 @@ export class ItemsService {
   }
 }
 
+/** Adds an item with its names, zones and packagings. */
+export async function insertItem(
+  db: pg.PoolClient,
+  access: AccessTokenClaims,
+  body: NewItem,
+): Promise<Item> {
+  const aliases = body.aliases ?? [];
+  await claimNames(db, undefined, [body.name, ...aliases]);
+  await checkCategory(db, body.categoryId);
+  const { rows } = await db.query<{ id: string }>(
+    `INSERT INTO items (establishment_id, name, kind, base_unit_code, category_id,
+       vat_rate_code, min_stock, par_level, shelf_life_days, density, piece_weight)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
+    [
+      access.establishment,
+      body.name,
+      body.kind,
+      body.baseUnit,
+      body.categoryId,
+      body.vatRate,
+      body.minStock,
+      body.parLevel,
+      body.shelfLifeDays,
+      body.density,
+      body.pieceWeight,
+    ],
+  );
+  const id = rows[0]?.id ?? "";
+  await replaceAliases(db, access, id, body.name, aliases);
+  await replaceZones(db, access, id, body.zoneIds ?? []);
+  for (const packaging of body.packagings ?? []) {
+    await insertPackaging(db, access, id, packaging);
+  }
+  return announce(db, access, id);
+}
+
 async function find(db: pg.PoolClient, id: string): Promise<Item | undefined> {
   const { rows } = await db.query<{ item: Item }>(`SELECT ${ITEM} FROM items i WHERE i.id = $1`, [
     id,
@@ -273,6 +281,14 @@ async function announce(db: pg.PoolClient, access: AccessTokenClaims, id: string
     },
   });
   return item;
+}
+
+async function refuseWithRecipe(db: pg.PoolClient, id: string): Promise<void> {
+  const { rowCount } = await db.query(
+    "SELECT FROM recipes WHERE item_id = $1 AND archived_at IS NULL",
+    [id],
+  );
+  if (rowCount) throw new ApiError(409, "has_recipe", "Archive its recipe first");
 }
 
 /** Alert levels have their own permission: changing one changes what gets ordered. */

@@ -25,3 +25,4 @@ One record per choice that is costly to undo: the context, the decision and its 
 | [0019](0019-cost-of-the-stock.md)       | Cost of the stock                                | Accepted |
 | [0020](0020-orders.md)                  | Orders                                           | Accepted |
 | [0021](0021-deliveries.md)              | Deliveries                                       | Accepted |
+| [0022](0022-recipes.md)                 | Recipes                                          | Accepted |

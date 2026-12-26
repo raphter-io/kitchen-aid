@@ -1059,7 +1059,111 @@
       ]
     },
     {
-      "name": "7. End",
+      "name": "7. Recipes",
+      "item": [
+        {
+          "name": "Write a recipe",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/recipes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newItem\": {\n    \"name\": \"Beurre blanc {{$timestamp}}\",\n    \"baseUnit\": \"portion\"\n  },\n  \"yieldQuantity\": 10,\n  \"method\": \"Réduire, puis monter au beurre.\",\n  \"lines\": [\n    {\n      \"itemId\": \"{{itemId}}\",\n      \"quantity\": 500,\n      \"unit\": \"g\",\n      \"lossPercent\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Adds the dish and its recipe. For an item that is already there, send `itemId` instead of `newItem`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"recipeId\", pm.response.json().id);",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"recipeVersion\", pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List the recipes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/recipes"
+          }
+        },
+        {
+          "name": "Change the recipe",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/recipes/{{recipeId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{recipeVersion}},\n  \"yieldQuantity\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Adds a revision: what the recipe said before is kept."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"recipeVersion\", pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "What the recipe said over time",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/recipes/{{recipeId}}/revisions"
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. End",
       "item": [
         {
           "name": "Sign out",
@@ -1164,6 +1268,14 @@
     },
     {
       "key": "orderVersion",
+      "value": ""
+    },
+    {
+      "key": "recipeId",
+      "value": ""
+    },
+    {
+      "key": "recipeVersion",
       "value": ""
     }
   ]
