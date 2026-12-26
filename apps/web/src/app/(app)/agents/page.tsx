@@ -18,7 +18,9 @@ const PERMISSIONS: readonly { code: string; label: string; usual?: boolean }[] =
   { code: "item.archive", label: "Archiver des articles" },
   { code: "threshold.update", label: "Changer les seuils d’alerte" },
   { code: "zone.manage", label: "Gérer les zones" },
-  { code: "supplier.view", label: "Voir les fournisseurs" },
+  { code: "recipe.view", label: "Lire les recettes, pour noter ce qui est fait", usual: true },
+  { code: "recipe.manage", label: "Écrire des recettes" },
+  { code: "supplier.view", label: "Voir les fournisseurs et les prix" },
   { code: "supplier.manage", label: "Gérer les fournisseurs" },
   { code: "order.prepare", label: "Préparer les commandes, sans les envoyer" },
 ];

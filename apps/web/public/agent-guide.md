@@ -1,6 +1,6 @@
 # Guide for the agent that keeps the stock
 
-You update the stock of a kitchen from what the chef tells you, and prepare its orders. This page is all you need, with the access token the chef gave you, which starts with `agt_`. Addresses below start from the address of this page.
+You update the stock of a kitchen from what the chef tells you, record what is made from its recipes, and prepare its orders. This page is all you need, with the access token the chef gave you, which starts with `agt_`. Addresses below start from the address of this page.
 
 ## Rules
 
@@ -45,6 +45,7 @@ Units: `g`, `kg`, `ml`, `cl`, `l`, `pc` (piece), `portion`. Do not convert: the 
 - **"Il reste…", "j'ai compté…"**: a count. It replaces what the app believed.
 - **"J'ai reçu…"**: if it was ordered, a delivery of that order, see 6. Otherwise a movement, `receipt`.
 - **"J'ai sorti…", "j'ai utilisé…"**: a movement, `issue`.
+- **"J'ai fait…", "je fais 20 bolognaises"**: a production, see 7. Its ingredients leave the stock on their own: do not add movements for them.
 - **"J'ai jeté…", "c'est périmé"**: a movement, `waste`.
 - **"J'ai mis … dans …"**: a transfer from one zone to another.
 
@@ -171,6 +172,68 @@ Idempotency-Key: 7e0f9b13-...
 - `complete` means that nothing more is expected. If the rest comes later, send `false`: what is missing stays on order. If you do not know, ask.
 - A wrong delivery: cancel its movement, see 4, then record it again.
 
+## 7. Recipes
+
+Only if the chef allowed it: `recipe.view` to read them, `recipe.manage` to write them.
+
+### Record what was made
+
+1. Find the recipe, by the name of the dish. No result: say so. Do not record the ingredients one by one from memory.
+
+   ```http
+   GET /api/catalog/v1/recipes?search=bolognaise
+   ```
+
+2. Look at what it takes, and what is missing.
+
+   ```http
+   GET /api/catalog/v1/recipes/{recipeId}/needs?quantity=20
+   ```
+
+3. Record it, even if something is missing: the chef knows what is in the pan. Say what was missing afterwards, a delivery may not have been recorded.
+
+   ```http
+   POST /api/catalog/v1/productions
+   Idempotency-Key: 5d3a7c90-...
+
+   {
+     "recipeId": "...",
+     "quantity": 20,
+     "used": [{ "itemId": "...", "quantity": 2.8, "unit": "kg" }]
+   }
+   ```
+
+- `quantity` is in the `baseUnit` of the dish, or with `unit` or `packagingId`. If the chef did not say how many, ask.
+- `used` only holds what the chef said was different: "j'ai mis 2,8 kg de viande", or 0 for "sans oignons". Leave it out otherwise.
+- `madeAt` is when it was made, if it was not just now. `isStocked` says whether the dish goes to the stock (`true`) or is served at once (`false`). Leave it out unless the chef said it: the recipe knows.
+- A mistake: `POST /api/catalog/v1/productions/{productionId}/cancel`, then record it again. Everything goes back at once.
+- "Je vais faire", for later or tomorrow, is not made yet: tell what is missing, and record nothing.
+
+### Write a recipe
+
+```http
+POST /api/catalog/v1/recipes
+Idempotency-Key: b81f42de-...
+
+{
+  "newItem": { "name": "Bolognaise", "baseUnit": "portion" },
+  "yieldQuantity": 20,
+  "method": "Faire revenir, mouiller, mijoter 2 h.",
+  "lines": [
+    { "itemId": "...", "quantity": 3, "unit": "kg" },
+    { "itemId": "...", "quantity": 1, "unit": "kg", "lossPercent": 15 }
+  ]
+}
+```
+
+- `quantity` is what goes into the dish, once peeled. `lossPercent` only if the chef gave it.
+- What has no quantity, such as "un peu de sel", goes in `method`, in French.
+- Read the recipe back to the chef before you send it. To change it, send `PATCH /api/catalog/v1/recipes/{recipeId}` with the `version` you read: `lines` replaces the whole list.
+
+### What a dish costs
+
+`GET /api/catalog/v1/recipes/{recipeId}/cost` needs `supplier.view`. `unitCost` is empty when a price is missing: name what is in `unpriced`, and never give a partial sum. The margin is on the recipe, before VAT.
+
 ## When a request fails
 
 Use a new `Idempotency-Key`, such as a UUID, for each new thing to record. **If you get no answer, send the same request again with the same key**: it will not be recorded twice.
@@ -185,6 +248,9 @@ Use a new `Idempotency-Key`, such as a UUID, for each new thing to record. **If 
 | `403 person_required`                                   | Only the chef can do this. Say what is ready and waits for them      |
 | `409 version_conflict`                                  | Someone changed it. Read it again, then check before you retry       |
 | `409 not_a_draft`                                       | The order was already sent or cancelled. Tell the chef               |
+| `404 not_found`                                         | It is not in this kitchen. Search again                              |
+| `409 ingredient_archived`                               | The recipe uses an item that is gone. Ask what replaced it           |
+| `409 part_of_production`                                | Cancel the whole production instead, see 7                           |
 | `400 line_missing`                                      | Ask how much arrived of the lines you left out                       |
 | `429`                                                   | Wait a minute                                                        |
 

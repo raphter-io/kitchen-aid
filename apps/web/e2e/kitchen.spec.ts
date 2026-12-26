@@ -580,8 +580,23 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     await expect(page.getByText(/par un agent/)).toBeVisible();
     await expect(page.getByText("1 kg", { exact: true })).toBeVisible();
 
-    // The agent prepares the order, and cannot send it. The chef approves.
+    // « J'ai fait 20 beurres d'escargot » : the agent finds the recipe and records it.
     const headers = () => ({ authorization, "idempotency-key": crypto.randomUUID() });
+    const { recipes } = await (
+      await agent.get("/api/catalog/v1/recipes?search=escargot", { headers: { authorization } })
+    ).json();
+    const production = await agent.post("/api/catalog/v1/productions", {
+      headers: headers(),
+      data: { recipeId: recipes[0].id, quantity: 20 },
+    });
+    expect(production.status()).toBe(201);
+    expect((await production.json()).used).toHaveLength(2);
+    await navigation.getByRole("link", { name: "Recettes" }).click();
+    await page.getByRole("link", { name: /Beurre d’escargot/ }).click();
+    const latest = page.getByRole("region", { name: "Dernières fois" }).getByRole("listitem");
+    await expect(latest.first()).toContainText("par un agent");
+
+    // It prepares the order, and cannot send it. The chef approves.
     const { needs } = await (
       await agent.get("/api/catalog/v1/order-needs", { headers: { authorization } })
     ).json();
