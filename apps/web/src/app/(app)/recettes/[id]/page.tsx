@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { useKitchen } from "../../../../components/kitchen.tsx";
 import { RecipeForm } from "../../../../components/recipe-form.tsx";
+import { RecipeProductions } from "../../../../components/recipe-productions.tsx";
 import { ItemPicture, Notice } from "../../../../components/ui.tsx";
 import { type Recipe, type RecipeLine, read } from "../../../../lib/api.ts";
 import { useAction, useLoad } from "../../../../lib/hooks.ts";
@@ -18,6 +19,7 @@ import { describeQuantity, type Row, toRow } from "../../../../lib/recipes.ts";
 
 export default function RecipePage() {
   const { id } = useParams<{ id: string }>();
+  const just = useSearchParams().get("fait") === "1";
   const { catalog, can } = useKitchen();
   const { busy, error: actionError, run } = useAction();
   const [rows, setRows] = useState<Row[]>();
@@ -85,6 +87,9 @@ export default function RecipePage() {
       setData({ ...data, recipe: saved });
     });
 
+  const productions = (can("stock_movement.view") || can("stock_movement.create")) && (
+    <RecipeProductions recipeId={id} just={just} />
+  );
   return (
     <>
       <title>{recipe.name}</title>
@@ -100,6 +105,12 @@ export default function RecipePage() {
       ) : (
         recipe.archived && <p role="status">Archivée : elle n’apparaît plus dans les listes.</p>
       )}
+      {can("stock_movement.create") && !recipe.archived && !recipe.itemArchived && (
+        <Link href={`/recettes/${id}/faire`} className="button">
+          Je fais cette recette
+        </Link>
+      )}
+      {just && productions}
       <h2>Pour {formatQuantity(recipe.yieldQuantity, recipe.baseUnit)}</h2>
       <Lines lines={recipe.lines} />
       {recipe.method && (
@@ -114,12 +125,13 @@ export default function RecipePage() {
           : "Le plat est servi tout de suite : il n’entre pas en stock."}{" "}
         <Link href={`/articles/${recipe.itemId}`}>Voir l’article</Link>
       </p>
+      {!just && productions}
       {recipe.revision > 1 && <Before key={recipe.revision} recipe={recipe} />}
       {actionError && <Notice>{actionError}</Notice>}
       {can("recipe.manage") && (
         <div className="actions">
           {!recipe.archived && !recipe.itemArchived && (
-            <button type="button" className="button" disabled={busy} onClick={edit}>
+            <button type="button" className="button quiet" disabled={busy} onClick={edit}>
               Modifier
             </button>
           )}

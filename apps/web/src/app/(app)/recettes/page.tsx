@@ -18,6 +18,8 @@ export default function RecipesPage() {
   // The address holds the search: going back from a recipe finds the same list.
   const search = params.get("recherche") ?? "";
   const archived = params.get("archives") === "1";
+  // Coming from the dashboard: which recipe is being made?
+  const making = params.get("faire") === "1";
   const [typed, setTyped] = useState(search);
   const more = useAction();
 
@@ -55,13 +57,13 @@ export default function RecipesPage() {
       setData((before) => before && { ...next, recipes: [...before.recipes, ...next.recipes] });
     });
 
-  const title = archived ? "Recettes archivées" : "Recettes";
+  const title = making ? "Que fais-tu ?" : archived ? "Recettes archivées" : "Recettes";
   if (!can("recipe.view")) return <p>Ton rôle ne permet pas de voir les recettes.</p>;
   return (
     <>
       <title>{title}</title>
       <h1>{title}</h1>
-      {can("recipe.manage") && !archived && (
+      {can("recipe.manage") && !archived && !making && (
         <Link href="/recettes/nouveau" className="button">
           Écrire une recette
         </Link>
@@ -87,7 +89,7 @@ export default function RecipesPage() {
       <ul className="rows">
         {page?.recipes.map((recipe) => (
           <li key={recipe.id}>
-            <Link href={`/recettes/${recipe.id}`}>
+            <Link href={`/recettes/${recipe.id}${making ? "/faire" : ""}`}>
               <ItemPicture
                 item={{ ...recipe, zoneIds: [] }}
                 zones={undefined}
@@ -113,13 +115,15 @@ export default function RecipesPage() {
           Voir la suite
         </button>
       )}
-      <button
-        type="button"
-        className="link"
-        onClick={() => filter("archives", archived ? "" : "1")}
-      >
-        {archived ? "Revenir aux recettes" : "Voir les recettes archivées"}
-      </button>
+      {!making && (
+        <button
+          type="button"
+          className="link"
+          onClick={() => filter("archives", archived ? "" : "1")}
+        >
+          {archived ? "Revenir aux recettes" : "Voir les recettes archivées"}
+        </button>
+      )}
     </>
   );
 }

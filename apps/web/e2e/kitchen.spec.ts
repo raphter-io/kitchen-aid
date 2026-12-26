@@ -473,6 +473,54 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     await expect(heading(page, "Beurre d’escargot")).toBeVisible();
   });
 
+  await test.step("making the recipe takes its ingredients out of the stock", async () => {
+    const left = page.getByRole("region", { name: "Stock" }).locator(".left");
+    const openButter = async () => {
+      await navigation.getByRole("link", { name: "Articles" }).click();
+      await page.getByRole("link", { name: /Beurre doux/ }).click();
+    };
+    await openButter();
+    await expect(left).toContainText("10,87 kg");
+
+    await navigation.getByRole("link", { name: "Cuisine" }).click();
+    await page.getByRole("link", { name: "Je fais une recette" }).click();
+    await expect(heading(page, "Que fais-tu ?")).toBeVisible();
+    await page.getByRole("link", { name: /Beurre d’escargot/ }).click();
+    await expect(heading(page, "Je fais : Beurre d’escargot")).toBeVisible();
+    const made = page.getByLabel("Quantité de Beurre d’escargot");
+    await expect(made).toHaveValue("20");
+    await made.fill("");
+    await page.getByRole("button", { name: "C’est fait" }).click();
+    await expect(page.getByText("Écris combien tu en fais")).toBeVisible();
+    await made.fill("40");
+    const butter = page.getByRole("listitem").filter({ hasText: "Beurre doux" });
+    await expect(butter).toContainText("1 kg");
+    await expect(butter).toContainText("Il en reste 10,9 kg");
+    await butter.getByRole("button", { name: "Corriger" }).click();
+    await page.getByLabel("Quantité de Beurre doux").fill("20");
+    await expect(butter).toContainText("Il manque 9,13 kg");
+    await expect(page.getByText("Il manque un ingrédient.")).toBeVisible();
+    await page.getByLabel("Quantité de Beurre doux").fill("1,2");
+    await page.getByRole("button", { name: "C’est fait" }).click();
+
+    const times = page.getByRole("region", { name: "Dernières fois" });
+    await expect(times).toContainText("C’est noté, le stock est à jour.");
+    await expect(times).toContainText("Beurre doux 1,2 kg, Ail 200 g");
+    await page.getByRole("link", { name: "Voir l’article" }).click();
+    await expect(left).toContainText("40 portions");
+    await openButter();
+    await expect(left).toContainText("9,67 kg");
+
+    // It was a mistake: everything goes back.
+    await page.getByRole("link", { name: "Beurre d’escargot" }).click();
+    await times.getByText("40 portions").click();
+    await times.getByRole("button", { name: "Annuler" }).click();
+    await times.getByRole("button", { name: "Oui, tout remettre en stock" }).click();
+    await expect(times).toContainText("(annulé)");
+    await openButter();
+    await expect(left).toContainText("10,87 kg");
+  });
+
   await test.step("an agent counts with its own access, until it is withdrawn", async () => {
     await page.getByRole("link", { name: "Compte de Camille" }).click();
     await page.getByRole("link", { name: "Gérer les accès des agents" }).click();

@@ -75,6 +75,11 @@ function Dashboard() {
             </Link>
           ))}
       </nav>
+      {can("stock_movement.create") && can("recipe.view") && (
+        <Link href="/recettes?faire=1" className="button">
+          Je fais une recette
+        </Link>
+      )}
       {can("stock_movement.create") && <ExpectedDeliveries />}
       {can("stock.view") && <LowStock />}
       <h2>Par zone</h2>

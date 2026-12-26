@@ -44,6 +44,10 @@ const MESSAGES: Readonly<Record<string, string>> = {
   recipe_loop: "Cette recette finirait par s’utiliser elle-même. Enlève l’ingrédient en trop.",
   not_produced: "Cet article est acheté. Dis d’abord qu’il est fait maison, dans sa fiche.",
   has_recipe: "Cet article a une recette. Archive-la avant de dire qu’il est acheté.",
+  ingredient_archived:
+    "Un ingrédient a été archivé entre-temps. Recharge la page pour voir la recette à jour.",
+  nothing_to_record: "Rien n’est sorti et le plat n’entre pas en stock : il n’y a rien à noter.",
+  part_of_production: "Ce mouvement vient d’une recette. Annule-la en entier, depuis la recette.",
   unit_not_convertible: "Une des unités ne convient pas à l’article. Choisis-en une autre.",
   invalid_request: "Une valeur n’est pas acceptée. Vérifie les champs.",
 };
