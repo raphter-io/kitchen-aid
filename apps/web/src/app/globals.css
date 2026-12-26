@@ -267,7 +267,8 @@ legend {
 }
 
 input:not([type="checkbox"], [type="radio"]),
-select {
+select,
+textarea {
   width: 100%;
   min-height: var(--target);
   padding: 0.5rem 1rem;
@@ -276,6 +277,10 @@ select {
   background: var(--paper);
   color: inherit;
   font: inherit;
+}
+
+textarea {
+  resize: vertical;
 }
 
 .pair {
@@ -544,6 +549,10 @@ input[type="search"] {
   grid-column: 2;
 }
 
+.rows .below {
+  grid-column: 2 / -1;
+}
+
 .rows .aside {
   color: var(--ink-soft);
 }
@@ -762,6 +771,11 @@ summary {
   grid-column: 1 / -1;
 }
 
+.count .link.aside {
+  grid-column: 3;
+  justify-self: end;
+}
+
 .count .total {
   font-weight: 700;
 }
@@ -829,7 +843,8 @@ summary {
   grid-column: 1 / 3;
 }
 
-.count .price-change {
+.count .price-change,
+.count .full {
   grid-column: 1 / -1;
 }
 
@@ -842,6 +857,12 @@ summary {
 
 .sum {
   text-align: right;
+}
+
+/* As the chef typed it, line by line. */
+.written {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* Ready to be copied as it is. */

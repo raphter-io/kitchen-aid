@@ -51,7 +51,8 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
   });
 
   await test.step("zones", async () => {
-    await navigation.getByRole("link", { name: "Zones" }).click();
+    await navigation.getByRole("link", { name: "Cuisine" }).click();
+    await page.getByRole("link", { name: "Ajoute ta première chambre froide" }).click();
     for (const [name, type, parent] of [
       ["Chambre froide", "Froid positif"],
       ["Étagère du haut", "Froid positif", "Chambre froide"],
@@ -422,6 +423,56 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     await expect(page.getByText("Annulée.")).toBeVisible();
   });
 
+  await test.step("a recipe, with an ingredient that was not an item yet", async () => {
+    await navigation.getByRole("link", { name: "Recettes" }).click();
+    await page.getByRole("link", { name: "Écrire une recette" }).click();
+    await page.getByLabel("Nom du plat").fill("Beurre d’escargot");
+    await page.getByLabel("Pour combien").fill("20");
+    await expect(page.getByLabel("Catégorie").locator("option:checked")).toHaveText(
+      "Préparations maison",
+    );
+    const save = page.getByRole("button", { name: "Enregistrer" });
+    await save.click();
+    await expect(page.getByText("Ajoute au moins un ingrédient")).toBeVisible();
+    const search = page.getByLabel("Ajouter un ingrédient");
+    await search.fill("motte");
+    await page.getByRole("button", { name: "Ajouter Beurre doux" }).click();
+    await page.getByRole("button", { name: "Plus de Beurre doux" }).click();
+    await search.fill("Ail");
+    await page.getByRole("button", { name: "Au poids" }).click();
+    await save.click();
+    await expect(page.getByText("Écris combien il faut de « Ail »")).toBeVisible();
+    await page.getByLabel("Quantité de Ail").fill("80");
+    await page.getByText("Perte à l’épluchage").last().click();
+    await page.getByLabel("Perte de Ail").fill("20");
+    await expect(page.getByText("100 g à sortir du stock")).toBeVisible();
+    await page.getByLabel("Préparation").fill("Pommade, puis ail haché.");
+    await save.click();
+
+    await expect(heading(page, "Beurre d’escargot")).toBeVisible();
+    await expect(page.getByText("Pour 20 portions")).toBeVisible();
+    await expect(page.getByText("1 × Plaquette (250 g)")).toBeVisible();
+    await expect(page.getByText("100 g à sortir, 20 % de perte")).toBeVisible();
+
+    await page.getByRole("button", { name: "Modifier" }).click();
+    await expect(page.getByLabel("Quantité de Beurre doux")).toHaveValue("1");
+    await page.getByLabel("Quantité de Beurre doux").fill("2");
+    await save.click();
+    await expect(page.getByText("2 × Plaquette (500 g)")).toBeVisible();
+    await page.getByText(/^Changée .* par Camille/).click();
+    await expect(page.getByRole("region", { name: "Version 1" })).toContainText("1 × Plaquette");
+
+    await page.getByRole("link", { name: "Voir l’article" }).click();
+    await expect(
+      page.getByRole("link", { name: "Voir la recette pour 20 portions" }),
+    ).toBeVisible();
+    await navigation.getByRole("link", { name: "Articles" }).click();
+    await page.getByRole("link", { name: /Beurre doux/ }).click();
+    const uses = page.getByRole("region", { name: "Utilisé dans" });
+    await uses.getByRole("link", { name: "Beurre d’escargot" }).click();
+    await expect(heading(page, "Beurre d’escargot")).toBeVisible();
+  });
+
   await test.step("an agent counts with its own access, until it is withdrawn", async () => {
     await page.getByRole("link", { name: "Compte de Camille" }).click();
     await page.getByRole("link", { name: "Gérer les accès des agents" }).click();
@@ -443,7 +494,7 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
       });
     const { accessToken } = await (await enter()).json();
     const authorization = `Bearer ${accessToken}`;
-    const found = await agent.get("/api/catalog/v1/items?search=beurre", {
+    const found = await agent.get("/api/catalog/v1/items?search=motte", {
       headers: { authorization },
     });
     const [butter] = (await found.json()).items;

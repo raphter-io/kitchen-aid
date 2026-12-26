@@ -2,6 +2,7 @@ const PATHS = {
   kitchen: "M4 11l8-7 8 7v9H4zM10 20v-6h4v6",
   items: "M5 6h14M5 12h14M5 18h9",
   count: "M6 4h12v17H6zM9 12l2 2 4-4",
+  recipes: "M7 3v7a2 2 0 004 0V3M9 12v9M17 3c-2 1-3 4-3 7 0 2 1 3 3 3zM17 13v8",
   zones: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   purchases:
     "M3 6h11v10H3zM14 10h4l3 3v3h-7M7 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z",

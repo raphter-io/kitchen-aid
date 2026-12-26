@@ -25,6 +25,8 @@ export const newRecipe = recipe
 export const changedRecipe = recipe.partial().extend({ version });
 export const recipeQuery = z.strictObject({
   search: z.string().trim().min(1).max(100).optional(),
+  /** The recipe that makes this item. */
+  itemId: z.uuid().optional(),
   /** The recipes that use this item. */
   ingredientId: z.uuid().optional(),
   archived: flag,

@@ -3,6 +3,7 @@
 import { useParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { ItemForm } from "../../../../components/item-form.tsx";
+import { ItemRecipes } from "../../../../components/item-recipes.tsx";
 import { ItemStock } from "../../../../components/item-stock.tsx";
 import { useKitchen } from "../../../../components/kitchen.tsx";
 import { ItemOffers } from "../../../../components/offers.tsx";
@@ -94,6 +95,7 @@ export default function ItemPage() {
       </p>
       <ItemStock item={item} zones={zones} />
       {can("supplier.view") && item.kind === "purchased" && <ItemOffers item={item} />}
+      {can("recipe.view") && <ItemRecipes item={item} />}
       <h2>Fiche</h2>
       <dl className="facts">
         {item.aliases.length > 0 && (

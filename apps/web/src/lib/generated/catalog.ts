@@ -2426,6 +2426,8 @@ export interface paths {
                 query?: {
                     /** @description Part of a name or alias, whatever the case and accents */
                     search?: components["parameters"]["search"];
+                    /** @description Only the recipe that makes this item */
+                    itemId?: components["parameters"]["filterMade"];
                     /** @description Only the recipes that use this item */
                     ingredientId?: components["parameters"]["filterIngredient"];
                     archived?: components["parameters"]["archived"];
@@ -3657,6 +3659,8 @@ export interface components {
         productId: string;
         orderId: string;
         recipeId: string;
+        /** @description Only the recipe that makes this item */
+        filterMade: string;
         /** @description Only the recipes that use this item */
         filterIngredient: string;
         filterOrderStatus: "draft" | "sent" | "received" | "cancelled";

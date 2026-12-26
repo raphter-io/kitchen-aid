@@ -48,8 +48,9 @@ const CHOICE = "establishment";
 /** Where « Retour » leads. The other places are in the navigation. */
 function parentOf(pathname: string): string | undefined {
   if (pathname === "/agents" || pathname === "/equipe") return "/compte";
+  if (pathname === "/zones") return "/";
   if (pathname.startsWith("/produits/") || pathname === "/commandes") return "/fournisseurs";
-  return ["/articles", "/inventaires", "/fournisseurs", "/commandes"].find((place) =>
+  return ["/articles", "/recettes", "/inventaires", "/fournisseurs", "/commandes"].find((place) =>
     pathname.startsWith(`${place}/`),
   );
 }
@@ -181,7 +182,10 @@ function Navigation({ canRead, can }: Pick<Kitchen, "canRead" | "can">) {
         ...(can("stock_count.submit")
           ? [{ href: "/inventaires", label: "Inventaire", icon: "count" } as const]
           : []),
-        { href: "/zones", label: "Zones", icon: "zones" },
+        // Zones are set up once: the dashboard leads there too.
+        can("recipe.view")
+          ? { href: "/recettes", label: "Recettes", icon: "recipes" }
+          : { href: "/zones", label: "Zones", icon: "zones" },
         can("supplier.view")
           ? { href: "/fournisseurs", label: "Achats", icon: "purchases" }
           : { href: "/compte", label: "Compte", icon: "account" },

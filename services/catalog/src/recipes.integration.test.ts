@@ -74,6 +74,8 @@ test("a recipe is written the way the kitchen says it, and adds the dish", async
   expect((await get("/v1/recipes?search=lasagne")).recipes).toEqual([]);
   expect((await get(`/v1/recipes?ingredientId=${beef}`)).recipes).toHaveLength(1);
   expect((await get(`/v1/recipes?ingredientId=${recipe.itemId}`)).recipes).toEqual([]);
+  expect((await get(`/v1/recipes?itemId=${recipe.itemId}`)).recipes).toHaveLength(1);
+  expect((await get(`/v1/recipes?itemId=${beef}`)).recipes).toEqual([]);
 });
 
 test("recipes are read page by page, by name", async () => {
