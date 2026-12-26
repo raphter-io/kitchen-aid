@@ -14,7 +14,10 @@ const REFUSALS: Readonly<Record<string, () => ApiError>> = {
   item_packagings_label_key: nameTaken,
   categories_name_key: nameTaken,
   storage_zones_name_key: nameTaken,
+  suppliers_name_key: nameTaken,
   items_base_unit_code_fkey: () => new ApiError(400, "unknown_unit", "No such unit"),
+  suppliers_online_orders_need_website: () =>
+    new ApiError(400, "website_required", "Taking orders online needs a website"),
   items_vat_rate_code_fkey: () => new ApiError(400, "unknown_vat_rate", "No such VAT rate"),
 };
 
@@ -109,7 +112,7 @@ export function refuseArchived(row: Versioned): void {
  */
 export async function updateRow(
   db: pg.PoolClient,
-  table: "items" | "item_packagings" | "categories" | "storage_zones",
+  table: "items" | "item_packagings" | "categories" | "storage_zones" | "suppliers",
   id: string,
   columns: Record<string, unknown>,
 ): Promise<void> {

@@ -24,6 +24,8 @@ export const CHEF = [
   "item.archive",
   "threshold.update",
   "zone.manage",
+  "supplier.view",
+  "supplier.manage",
 ];
 
 type Method = "GET" | "POST" | "PATCH";

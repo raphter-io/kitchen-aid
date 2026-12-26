@@ -458,6 +458,136 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+  /v1/suppliers:
+    get:
+      summary: All suppliers, sorted by name
+      description: |
+        Archived ones included only when `archived` is true. Needs `supplier.view`.
+      parameters:
+        - $ref: "#/components/parameters/archived"
+      responses:
+        "200":
+          description: The suppliers
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Supplier" } }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Add a supplier
+      description: |
+        Needs `supplier.manage`. Answers 409 `name_taken` when another supplier has this name.
+
+        Taking orders on the website needs `websiteUrl`; by e-mail or phone, it needs a contact
+        who has one. Refused with `website_required` or `invalid_request` otherwise.
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewSupplier" }
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Supplier" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/suppliers/{supplierId}:
+    get:
+      summary: One supplier
+      description: |
+        Needs `supplier.view`.
+      parameters:
+        - $ref: "#/components/parameters/supplierId"
+      responses:
+        "200":
+          description: The supplier
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Supplier" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: Change a supplier
+      description: |
+        Needs `supplier.manage`. Fields left out stay as they are.
+
+        `contacts` replaces the whole list: a contact sent with its `id` is changed, one without
+        is added, and one left out is erased for good. Answers 400 `unknown_contact` for an `id`
+        that this supplier does not have.
+      parameters:
+        - $ref: "#/components/parameters/supplierId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangeSupplier" }
+      responses:
+        "200":
+          description: Changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Supplier" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/suppliers/{supplierId}/archive:
+    post:
+      summary: Archive a supplier
+      description: |
+        Needs `supplier.manage`. Its name becomes free again.
+      parameters:
+        - $ref: "#/components/parameters/supplierId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Version" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Supplier" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/suppliers/{supplierId}/restore:
+    post:
+      summary: Restore a supplier
+      description: |
+        Needs `supplier.manage`.
+      parameters:
+        - $ref: "#/components/parameters/supplierId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Version" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Supplier" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /v1/stock:
     get:
       summary: How much is left of several items
@@ -671,6 +801,8 @@ components:
       { name: packagingId, in: path, required: true, schema: { type: string, format: uuid } }
     categoryId:
       { name: categoryId, in: path, required: true, schema: { type: string, format: uuid } }
+    supplierId:
+      { name: supplierId, in: path, required: true, schema: { type: string, format: uuid } }
     movementId:
       { name: movementId, in: path, required: true, schema: { type: string, format: uuid } }
     countId: { name: countId, in: path, required: true, schema: { type: string, format: uuid } }
@@ -942,6 +1074,110 @@ components:
       properties:
         items: { type: array, items: { $ref: "#/components/schemas/Item" } }
         nextCursor: { type: [string, "null"] }
+    NewSupplierContact:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        role: { type: [string, "null"], maxLength: 100, description: "Such as sales or office" }
+        phone: { type: [string, "null"], maxLength: 30 }
+        email: { type: [string, "null"], maxLength: 254 }
+        takesOrdersBy:
+          { type: array, uniqueItems: true, items: { type: string, enum: [email, phone] } }
+        note: { type: [string, "null"], maxLength: 1000 }
+    ChangeSupplierContact:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        id: { type: string, format: uuid, description: Of a contact to keep }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        role: { type: [string, "null"], maxLength: 100, description: "Such as sales or office" }
+        phone: { type: [string, "null"], maxLength: 30 }
+        email: { type: [string, "null"], maxLength: 254 }
+        takesOrdersBy:
+          { type: array, uniqueItems: true, items: { type: string, enum: [email, phone] } }
+        note: { type: [string, "null"], maxLength: 1000 }
+    SupplierContact:
+      type: object
+      additionalProperties: false
+      required: [id, name, role, phone, email, takesOrdersBy, note]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        role: { type: [string, "null"], maxLength: 100, description: "Such as sales or office" }
+        phone: { type: [string, "null"], maxLength: 30 }
+        email: { type: [string, "null"], maxLength: 254 }
+        takesOrdersBy:
+          { type: array, uniqueItems: true, items: { type: string, enum: [email, phone] } }
+        note: { type: [string, "null"], maxLength: 1000 }
+    NewSupplier:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        websiteUrl:
+          { type: [string, "null"], maxLength: 500, description: "Starts with http:// or https://" }
+        takesOrdersOnline: { type: boolean, description: On the website }
+        deliveryDays:
+          {
+            type: array,
+            uniqueItems: true,
+            description: "1 is Monday, 7 is Sunday",
+            items: { type: integer, minimum: 1, maximum: 7 },
+          }
+        note: { type: [string, "null"], maxLength: 1000 }
+        contacts:
+          { type: array, maxItems: 20, items: { $ref: "#/components/schemas/NewSupplierContact" } }
+    ChangeSupplier:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version: { type: integer, minimum: 1 }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        websiteUrl:
+          { type: [string, "null"], maxLength: 500, description: "Starts with http:// or https://" }
+        takesOrdersOnline: { type: boolean, description: On the website }
+        deliveryDays:
+          {
+            type: array,
+            uniqueItems: true,
+            description: "1 is Monday, 7 is Sunday",
+            items: { type: integer, minimum: 1, maximum: 7 },
+          }
+        note: { type: [string, "null"], maxLength: 1000 }
+        contacts:
+          {
+            type: array,
+            maxItems: 20,
+            items: { $ref: "#/components/schemas/ChangeSupplierContact" },
+          }
+    Supplier:
+      type: object
+      additionalProperties: false
+      required:
+        [id, name, websiteUrl, takesOrdersOnline, deliveryDays, note, contacts, archived, version]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        websiteUrl:
+          { type: [string, "null"], maxLength: 500, description: "Starts with http:// or https://" }
+        takesOrdersOnline: { type: boolean, description: On the website }
+        deliveryDays:
+          {
+            type: array,
+            uniqueItems: true,
+            description: "1 is Monday, 7 is Sunday",
+            items: { type: integer, minimum: 1, maximum: 7 },
+          }
+        note: { type: [string, "null"], maxLength: 1000 }
+        contacts:
+          { type: array, maxItems: 20, items: { $ref: "#/components/schemas/SupplierContact" } }
+        archived: { type: boolean }
+        version: { type: integer, minimum: 1 }
     SpokenQuantity:
       type: object
       additionalProperties: false
