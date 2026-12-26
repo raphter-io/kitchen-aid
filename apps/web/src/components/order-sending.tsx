@@ -1,9 +1,16 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { Fragment, useCallback, useState } from "react";
 import { type PurchaseOrder, read } from "../lib/api.ts";
 import { useAction, useLoad } from "../lib/hooks.ts";
-import { CHANNELS, type Channel, channelsOf, mailLink, writeMessage } from "../lib/orders.ts";
+import {
+  CHANNELS,
+  type Channel,
+  channelsOf,
+  mailLink,
+  textLink,
+  writeMessage,
+} from "../lib/orders.ts";
 import { callLink } from "../lib/suppliers.ts";
 import { Icon } from "./icon.tsx";
 import { useKitchen } from "./kitchen.tsx";
@@ -110,10 +117,16 @@ export function OrderSending({ order, onSent }: Props) {
         ))}
       {channel === "phone" &&
         reached("phone").map(({ id, name, phone }) => (
-          <a key={id} href={callLink(phone ?? "")} className="button quiet">
-            <Icon name="phone" />
-            Appeler {name}
-          </a>
+          <Fragment key={id}>
+            <a href={textLink(phone ?? "", message)} className="button quiet">
+              <Icon name="mail" />
+              Écrire un SMS à {name}
+            </a>
+            <a href={callLink(phone ?? "")} className="button quiet">
+              <Icon name="phone" />
+              Appeler {name}
+            </a>
+          </Fragment>
         ))}
       {error && <Notice>{error}</Notice>}
       <p className="hint">

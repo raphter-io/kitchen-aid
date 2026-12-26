@@ -1,15 +1,15 @@
 # Kitchen app
 
-A kitchen management app built for the chef, who keeps it from one restaurant to the next: items, storage zones, stock and stock counts. Screens and AI agents use the same API, with the same permission checks.
+A kitchen management app built for the chef, who keeps it from one restaurant to the next: items, storage zones, stock counts, suppliers, prices and orders. Screens and AI agents use the same API, with the same permission checks.
 
-> **Status**: both services run behind the gateway. On the site, you can sign in with two-factor authentication and manage items and storage zones. The chef invites people and gives agents access from the account page.
+> **Status**: both services run behind the gateway. On the site, you can sign in with two-factor authentication manage items and zones, count the stock, compare suppliers, and go from what runs low to a delivery in stock. The chef invites people and gives agents access from the account page.
 
 ## Layout
 
 | Folder                                     | Contents                                                                 |
 | ------------------------------------------ | ------------------------------------------------------------------------ |
 | [`services/identity`](services/identity)   | Accounts, sign-in, two-factor authentication, roles, permissions, tokens |
-| [`services/catalog`](services/catalog)     | Items, storage zones, packagings, then stock and stock counts            |
+| [`services/catalog`](services/catalog)     | Items, storage zones, stock, suppliers, prices and orders                |
 | [`apps/web`](apps/web)                     | Next.js site, designed for phones first                                  |
 | [`packages/contracts`](packages/contracts) | Shared contracts: API (OpenAPI) and events                               |
 | [`packages/shared`](packages/shared)       | Small technical helpers, no business rules                               |

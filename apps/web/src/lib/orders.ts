@@ -1,5 +1,6 @@
 import type { OrderNeed, PurchaseOrder, Supplier, SupplierProduct } from "./api.ts";
 import { editQuantity, parseQuantity } from "./quantities.ts";
+import { callLink } from "./suppliers.ts";
 
 export type Channel = NonNullable<PurchaseOrder["sentThrough"]>;
 type OrderLine = PurchaseOrder["lines"][number];
@@ -142,6 +143,10 @@ export const mailLink = (email: string, subject: string, body: string) =>
   `mailto:${encodeURIComponent(email).replaceAll("%40", "@")}?subject=${encodeURIComponent(
     subject,
   )}&body=${encodeURIComponent(body.replaceAll("\n", "\r\n"))}`;
+
+/** Opens the messages app with the order written. iPhones only read the text after `?&`. */
+export const textLink = (phone: string, body: string) =>
+  `${callLink(phone).replace("tel:", "sms:")}?&body=${encodeURIComponent(body)}`;
 
 export interface SupplierNeeds {
   id: string;

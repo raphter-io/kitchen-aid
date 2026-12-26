@@ -6,6 +6,7 @@ import {
   otherRows,
   type Row,
   stepRow,
+  textLink,
   totalOfRows,
   warnAbout,
   writeMessage,
@@ -117,4 +118,9 @@ test("the mail is filled in, whatever it holds", () => {
   expect(link.pathname).toBe("camille@example.com");
   expect(link.searchParams.get("subject")).toBe("Commande & co");
   expect(link.searchParams.get("body")).toBe("Un\r\nDeux");
+});
+
+test("opens a text message with the order in it", () => {
+  const link = textLink("+33 (0)6 12 34 56 78", "Un & deux\nTrois");
+  expect(link).toBe("sms:+33612345678?&body=Un%20%26%20deux%0ATrois");
 });
