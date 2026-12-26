@@ -50,6 +50,16 @@ export function useAction() {
   return { busy, error, setError, run };
 }
 
+/** The same fields sent twice are one request. Corrected ones are another. */
+export function useKeyOf() {
+  const sent = useRef({ text: "", key: "" });
+  return (fields: unknown): string => {
+    const text = JSON.stringify(fields);
+    if (text !== sent.current.text) sent.current = { text, key: crypto.randomUUID() };
+    return sent.current.key;
+  };
+}
+
 /** Recognizes an addition that is sent twice. Call `renew` once it has succeeded. */
 export function useIdempotencyKey() {
   const key = useRef<string>(undefined);

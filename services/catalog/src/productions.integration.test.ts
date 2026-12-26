@@ -118,9 +118,9 @@ test("the cook only says what differed from the recipe", async () => {
     recipeId,
     quantity: 20,
     used: [
-      { itemId: beef, quantity: 2.8, unit: "kg" },
-      { itemId: onions, quantity: 0 },
       { itemId: wine, quantity: 0.5 },
+      { itemId: onions, quantity: 0 },
+      { itemId: beef, quantity: 2.8, unit: "kg" },
     ],
   });
   expect(made.used).toMatchObject([

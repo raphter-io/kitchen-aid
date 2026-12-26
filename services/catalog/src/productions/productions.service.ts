@@ -217,8 +217,15 @@ async function whatWasUsed(
       `Change the recipe, or say that none was used (item ${gone.itemId})`,
     );
   }
-  const said = used.filter(({ quantity }) => quantity > 0);
-  return [...asWritten, ...(await convert(db, said))];
+  const said = await convert(
+    db,
+    used.filter(({ quantity }) => quantity > 0),
+  );
+  // In the order of the recipe, then what it does not name.
+  const order = rows.map(({ itemId }) => itemId);
+  const placeOf = (itemId: string) =>
+    order.includes(itemId) ? order.indexOf(itemId) : order.length;
+  return [...asWritten, ...said].sort((one, other) => placeOf(one.itemId) - placeOf(other.itemId));
 }
 
 /** Everything that was taken for it, or nothing when one cost is unknown. */

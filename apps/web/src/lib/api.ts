@@ -24,6 +24,9 @@ export type OrderNeed = catalog["schemas"]["OrderNeeds"]["needs"][number];
 export type Recipe = catalog["schemas"]["Recipe"];
 export type RecipeLine = catalog["schemas"]["RecipeLine"];
 export type ChangeRecipe = catalog["schemas"]["ChangeRecipe"];
+export type RecipeNeed = catalog["schemas"]["RecipeNeeds"]["lines"][number];
+export type NewProduction = catalog["schemas"]["NewProduction"];
+export type Production = catalog["schemas"]["Production"];
 export type Category = catalog["schemas"]["Category"];
 export type ReferenceData = catalog["schemas"]["ReferenceData"];
 

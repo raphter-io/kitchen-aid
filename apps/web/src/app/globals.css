@@ -879,6 +879,30 @@ summary {
   border-color: var(--alert);
 }
 
+.making {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.lines .need {
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+
+.lines .amount {
+  display: grid;
+  justify-items: end;
+}
+
+.lines .amount .link {
+  justify-self: end;
+}
+
+.lines li > details {
+  flex: 1;
+}
+
 .add {
   display: grid;
   gap: 0.5rem;
