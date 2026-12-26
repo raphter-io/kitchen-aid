@@ -51,6 +51,7 @@ export class SuppliersService {
   add(access: AccessTokenClaims, creation: Creation<NewSupplier>): Promise<Supplier> {
     const { body } = creation;
     return create(this.#pool, access, creation, async (db) => {
+      await claimName(db, undefined, body.name);
       const { rows } = await db.query<{ id: string }>(
         `INSERT INTO suppliers
            (establishment_id, name, website_url, takes_orders_online, delivery_days, note)
@@ -73,6 +74,7 @@ export class SuppliersService {
   update(access: AccessTokenClaims, id: string, body: ChangedSupplier): Promise<Supplier> {
     return change(this.#pool, access, async (db) => {
       refuseArchived(checkVersion(await find(db, id), body.version));
+      if (body.name !== undefined) await claimName(db, id, body.name);
       if (body.contacts) await replaceContacts(db, access, id, body.contacts);
       await updateRow(db, "suppliers", id, {
         name: body.name,
@@ -95,7 +97,8 @@ export class SuppliersService {
 
   restore(access: AccessTokenClaims, id: string, version: number): Promise<Supplier> {
     return change(this.#pool, access, async (db) => {
-      checkVersion(await find(db, id), version);
+      const supplier = checkVersion(await find(db, id), version);
+      await claimName(db, id, supplier.name);
       await updateRow(db, "suppliers", id, { archived_at: null });
       return read(db, id);
     });
@@ -108,6 +111,16 @@ async function find(db: pg.PoolClient, id: string): Promise<Supplier | undefined
     [id],
   );
   return rows[0]?.supplier;
+}
+
+/** Two active suppliers cannot share a name, whatever the case and accents. */
+async function claimName(db: pg.PoolClient, id: string | undefined, name: string): Promise<void> {
+  const { rowCount } = await db.query(
+    `SELECT FROM suppliers WHERE archived_at IS NULL AND id IS DISTINCT FROM $1
+       AND name_key(name) = name_key($2) LIMIT 1`,
+    [id, name],
+  );
+  if (rowCount) throw new ApiError(409, "name_taken", "Another supplier has this name");
 }
 
 async function read(db: pg.PoolClient, id: string): Promise<Supplier> {

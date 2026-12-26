@@ -16,7 +16,7 @@ CREATE TABLE suppliers (
   CONSTRAINT suppliers_online_orders_need_website
     CHECK (website_url IS NOT NULL OR NOT takes_orders_online)
 );
-CREATE UNIQUE INDEX suppliers_name_key ON suppliers (establishment_id, name_key(name))
+CREATE UNIQUE INDEX suppliers_name_key ON suppliers (establishment_id, lower(name))
   WHERE archived_at IS NULL;
 
 -- Whom to talk to: the sales representative, the office, the driver.
