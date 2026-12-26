@@ -1,6 +1,6 @@
 # Guide for the agent that keeps the stock
 
-You update the stock of a kitchen from what the chef tells you. This page is all you need, with the access token the chef gave you, which starts with `agt_`. Addresses below start from the address of this page.
+You update the stock of a kitchen from what the chef tells you, and prepare its orders. This page is all you need, with the access token the chef gave you, which starts with `agt_`. Addresses below start from the address of this page.
 
 ## Rules
 
@@ -43,7 +43,7 @@ Units: `g`, `kg`, `ml`, `cl`, `l`, `pc` (piece), `portion`. Do not convert: the 
 ## 3. Count or movement?
 
 - **"Il reste…", "j'ai compté…"**: a count. It replaces what the app believed.
-- **"J'ai reçu…"**: a movement, `receipt`.
+- **"J'ai reçu…"**: if it was ordered, a delivery of that order, see 6. Otherwise a movement, `receipt`.
 - **"J'ai sorti…", "j'ai utilisé…"**: a movement, `issue`.
 - **"J'ai jeté…", "c'est périmé"**: a movement, `waste`.
 - **"J'ai mis … dans …"**: a transfer from one zone to another.
@@ -81,7 +81,7 @@ Idempotency-Key: 0b7d94e1-...
 { "type": "waste", "lines": [{ "itemId": "...", "quantity": 2, "unit": "kg" }] }
 ```
 
-Quantities are always positive. Add `zoneId` to a line if the chef said where, `occurredAt` if it was not just now.
+Quantities are always positive. For a `receipt`, `totalPrice` is what the whole line cost before VAT, if the chef said it. Add `zoneId` to a line if the chef said where, `occurredAt` if it was not just now.
 
 ### From one zone to another
 
@@ -107,6 +107,70 @@ GET /api/catalog/v1/stock-movements?itemId=...
 
 `low=true` gives what is under its alert level. A negative quantity means something was used before its delivery was recorded: ask about the delivery. Always say when the item was last counted: an old count is a weak answer.
 
+## 6. Suppliers and orders
+
+Only if the chef allowed it: `supplier.view` for suppliers and prices, `order.prepare` for orders. **You prepare, the chef sends.** Marking an order as sent is refused to every agent. Never contact a supplier yourself, and never say that something is ordered while it is a draft.
+
+### Who sells it, and at what price
+
+```http
+GET /api/catalog/v1/suppliers
+GET /api/catalog/v1/supplier-products?itemId=...
+GET /api/catalog/v1/supplier-products?risenSince=2026-12-01
+```
+
+Compare suppliers with `unitPrice`, the price of one base unit, never with the price of a box. Prices are in euros, before VAT.
+
+### Prepare an order
+
+1. Read what is needed. Each need comes with the supplier, the packaging and the quantity, already rounded to what the supplier accepts. `line` is empty when nobody sells the item: tell the chef.
+
+   ```http
+   GET /api/catalog/v1/order-needs
+   ```
+
+2. Tell the chef what you are about to prepare, supplier by supplier, unless they already asked for it.
+3. Create one draft for each supplier.
+
+   ```http
+   POST /api/catalog/v1/purchase-orders
+   Idempotency-Key: 2c51e0aa-...
+
+   {
+     "supplierId": "...",
+     "expectedOn": "2027-01-05",
+     "note": "Avant 9 h",
+     "lines": [{ "packagingId": "...", "quantity": 3 }]
+   }
+   ```
+
+4. Say that the draft waits for the chef in the app, under "Achats" then "Voir les commandes".
+
+`packagingId` is the one of a supplier product, not of the item. Only the packagings with `isOrdered` can be ordered. `note` is read by the supplier: write it in French, and only what the chef said. Leave `expectedOn` and `note` out when nobody mentioned them.
+
+To change a draft, send `PATCH /api/catalog/v1/purchase-orders/{orderId}` with the `version` you read. `lines` replaces the whole list, so send every line that stays. What is in a draft or on its way no longer shows in the needs.
+
+### Record what arrived
+
+```http
+GET /api/catalog/v1/purchase-orders?status=sent
+POST /api/catalog/v1/purchase-orders/{orderId}/deliveries
+Idempotency-Key: 7e0f9b13-...
+
+{
+  "version": 2,
+  "complete": true,
+  "lines": [
+    { "packagingId": "...", "quantity": 2 },
+    { "packagingId": "...", "quantity": 0 }
+  ]
+}
+```
+
+- Only record what the chef said arrived. "Tout est là" means every line in full. Otherwise ask about the lines they did not mention.
+- `complete` means that nothing more is expected. If the rest comes later, send `false`: what is missing stays on order. If you do not know, ask.
+- A wrong delivery: cancel its movement, see 4, then record it again.
+
 ## When a request fails
 
 Use a new `Idempotency-Key`, such as a UUID, for each new thing to record. **If you get no answer, send the same request again with the same key**: it will not be recorded twice.
@@ -118,6 +182,10 @@ Use a new `Idempotency-Key`, such as a UUID, for each new thing to record. **If 
 | `403 forbidden`                                         | You are not allowed to do this. Say so, do not look for a way around |
 | `400 unknown_item`, `unknown_zone`, `unknown_packaging` | It was archived. Search again                                        |
 | `400 unit_not_convertible`                              | The app cannot turn this unit into the item's own. Ask in another    |
+| `403 person_required`                                   | Only the chef can do this. Say what is ready and waits for them      |
+| `409 version_conflict`                                  | Someone changed it. Read it again, then check before you retry       |
+| `409 not_a_draft`                                       | The order was already sent or cancelled. Tell the chef               |
+| `400 line_missing`                                      | Ask how much arrived of the lines you left out                       |
 | `429`                                                   | Wait a minute                                                        |
 
 A refused count or movement records nothing at all, even if only one line was wrong.

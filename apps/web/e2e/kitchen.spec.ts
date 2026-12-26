@@ -423,6 +423,7 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     await page.getByRole("link", { name: "Gérer les accès des agents" }).click();
     await page.getByRole("button", { name: "Donner un accès" }).click();
     await page.getByLabel("Nom de l’agent").fill("Lucy");
+    await page.getByLabel("Préparer les commandes, sans les envoyer").check();
     await page.getByRole("button", { name: "Créer l’accès" }).click();
     const token = await page.locator("code").innerText();
     await page.getByRole("button", { name: "J’ai rangé la clé" }).click();
@@ -455,6 +456,29 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     await page.getByRole("link", { name: /un agent/ }).click();
     await expect(page.getByText(/par un agent/)).toBeVisible();
     await expect(page.getByText("1 kg", { exact: true })).toBeVisible();
+
+    // The agent prepares the order, and cannot send it. The chef approves.
+    const headers = () => ({ authorization, "idempotency-key": crypto.randomUUID() });
+    const { needs } = await (
+      await agent.get("/api/catalog/v1/order-needs", { headers: { authorization } })
+    ).json();
+    const [{ supplierId, line }] = needs;
+    const orders = "/api/catalog/v1/purchase-orders";
+    const lines = [{ packagingId: line.packagingId, quantity: line.quantity }];
+    const prepared = await agent.post(orders, { headers: headers(), data: { supplierId, lines } });
+    expect(prepared.status()).toBe(201);
+    const { id: orderId, version } = await prepared.json();
+    const sending = await agent.post(`${orders}/${orderId}/send`, {
+      headers: headers(),
+      data: { version, through: "phone" },
+    });
+    expect(sending.status()).toBe(403);
+    await navigation.getByRole("link", { name: "Achats" }).click();
+    await page.getByRole("link", { name: "Voir les commandes" }).click();
+    await page.getByRole("link", { name: /Préparée/ }).click();
+    await expect(page.getByText(/par un agent\. Pas encore envoyée/)).toBeVisible();
+    await page.getByRole("button", { name: "C’est commandé" }).click();
+    await expect(page.getByText(/Commandée .* par Camille/)).toBeVisible();
 
     await page.getByRole("link", { name: "Compte de Camille" }).click();
     await page.getByRole("link", { name: "Gérer les accès des agents" }).click();
