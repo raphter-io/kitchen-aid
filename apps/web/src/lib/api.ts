@@ -14,6 +14,8 @@ export type SpokenQuantity = catalog["schemas"]["SpokenQuantity"];
 export type Actor = catalog["schemas"]["Actor"];
 export type StockCount = catalog["schemas"]["StockCount"];
 export type MovementType = catalog["schemas"]["NewStockMovements"]["type"];
+export type Supplier = catalog["schemas"]["Supplier"];
+export type ChangeSupplier = catalog["schemas"]["ChangeSupplier"];
 export type Category = catalog["schemas"]["Category"];
 export type ReferenceData = catalog["schemas"]["ReferenceData"];
 

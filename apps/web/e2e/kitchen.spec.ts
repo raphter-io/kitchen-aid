@@ -211,8 +211,50 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     await expect(page.getByRole("button", { name: "Modifier" })).toBeVisible();
   });
 
+  await test.step("a supplier, called in one tap", async () => {
+    await navigation.getByRole("link", { name: "Achats" }).click();
+    await page.getByRole("link", { name: "Ajouter un fournisseur" }).click();
+    await page.getByLabel("Nom", { exact: true }).fill("Grossiste du port");
+    await page.getByLabel("Mardi").check();
+    await page.getByLabel("Vendredi").check();
+    await page.getByLabel("Site web").fill("example.com");
+    await page.getByLabel("On commande sur ce site").check();
+    const contact = page.getByRole("group", { name: "Contact 1" });
+    await contact.getByLabel("Nom du contact").fill("Dominique");
+    await contact.getByLabel("Par téléphone").check();
+    await page.getByRole("button", { name: "Ajouter le fournisseur" }).click();
+    await expect(page.getByText("écris le numéro de Dominique")).toBeVisible();
+    await contact.getByLabel("Téléphone", { exact: true }).fill("01 23 45 67 89");
+    await page.getByRole("button", { name: "Ajouter un contact" }).click();
+    const second = page.getByRole("group", { name: "Contact 2" });
+    await second.getByLabel("Nom du contact").fill("Accueil");
+    await second.getByLabel("E-mail", { exact: true }).fill("accueil@example.com");
+    await page.getByRole("button", { name: "Ajouter le fournisseur" }).click();
+
+    await expect(heading(page, "Grossiste du port")).toBeVisible();
+    await expect(page.getByText("Livre le mardi et le vendredi")).toBeVisible();
+    const site = page.getByRole("link", { name: "Commander sur le site" });
+    await expect(site).toHaveAttribute("href", "https://example.com/");
+    await expect(page.getByRole("link", { name: "Écrire à Accueil" })).toHaveAttribute(
+      "href",
+      "mailto:accueil@example.com",
+    );
+
+    await page.getByRole("button", { name: "Modifier" }).click();
+    await page.getByRole("button", { name: "Retirer Accueil" }).click();
+    await page.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(page.getByRole("region", { name: "Dominique" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Accueil" })).toHaveCount(0);
+
+    await page.getByRole("link", { name: "Retour" }).click();
+    await expect(page.getByRole("link", { name: "Appeler Grossiste du port" })).toHaveAttribute(
+      "href",
+      "tel:0123456789",
+    );
+  });
+
   await test.step("an agent counts with its own access, until it is withdrawn", async () => {
-    await navigation.getByRole("link", { name: "Compte", exact: true }).click();
+    await page.getByRole("link", { name: "Compte de Camille" }).click();
     await page.getByRole("link", { name: "Gérer les accès des agents" }).click();
     await page.getByRole("button", { name: "Donner un accès" }).click();
     await page.getByLabel("Nom de l’agent").fill("Lucy");
@@ -249,7 +291,7 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     await expect(page.getByText(/par un agent/)).toBeVisible();
     await expect(page.getByText("1 kg", { exact: true })).toBeVisible();
 
-    await navigation.getByRole("link", { name: "Compte", exact: true }).click();
+    await page.getByRole("link", { name: "Compte de Camille" }).click();
     await page.getByRole("link", { name: "Gérer les accès des agents" }).click();
     await expect(page.getByText(/Dernier passage/)).toBeVisible();
     await page.getByRole("button", { name: "Retirer l’accès de Lucy" }).click();
@@ -260,7 +302,7 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
   });
 
   await test.step("a manager is invited, and does not administer the app", async () => {
-    await navigation.getByRole("link", { name: "Compte", exact: true }).click();
+    await page.getByRole("link", { name: "Compte de Camille" }).click();
     await page.getByRole("link", { name: "Inviter quelqu’un" }).click();
     await page.getByRole("button", { name: "Inviter quelqu’un" }).click();
     const email = `manager-${crypto.randomUUID()}@example.com`;
@@ -300,7 +342,7 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
   });
 
   await test.step("signing in again takes the phone", async () => {
-    await navigation.getByRole("link", { name: "Compte", exact: true }).click();
+    await page.getByRole("link", { name: "Compte de Camille" }).click();
     await page.getByRole("button", { name: "Se déconnecter" }).click();
     await expect(page).toHaveURL(/connexion$/);
     await signIn(page, owner);
