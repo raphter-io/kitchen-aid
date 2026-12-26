@@ -2023,6 +2023,327 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/order-needs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What to order, from what runs low
+         * @description Needs `order.prepare`. Every item under its alert level, with the line that brings it back
+         *     to its target. It is computed: nothing is ordered nor kept.
+         *
+         *     What is in a draft or on its way counts as if it were there. The line comes from the
+         *     preferred product, otherwise from the cheapest by base unit, in the first packaging of its
+         *     sheet that can be ordered, rounded up to what the supplier accepts. An item that nobody
+         *     sells has no line. An item never counted is not listed: nothing is known about it.
+         *
+         *     With `supplierId`, only what this supplier sells, at this supplier.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    supplierId?: components["parameters"]["filterSupplier"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The needs, sorted by item */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OrderNeeds"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/purchase-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Orders to suppliers
+         * @description The most recent first. Needs `order.prepare` or `order.send`. Follow `nextCursor` to read
+         *     the rest.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    status?: components["parameters"]["filterOrderStatus"];
+                    supplierId?: components["parameters"]["filterSupplier"];
+                    /** @description `nextCursor` of the previous page */
+                    cursor?: components["parameters"]["cursor"];
+                    limit?: components["parameters"]["limit"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One page of orders */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PurchaseOrderPage"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /**
+         * Prepare an order
+         * @description Needs `order.prepare`. It is a draft: nothing is sent. Answers 400 `unknown_supplier`, or
+         *     `unknown_packaging` for one that this supplier does not have or that cannot be ordered.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Unique for each thing to add, such as a UUID */
+                    "Idempotency-Key": components["parameters"]["idempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewPurchaseOrder"];
+                };
+            };
+            responses: {
+                /** @description Prepared */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PurchaseOrder"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/purchase-orders/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One order
+         * @description Needs `order.prepare` or `order.send`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orderId: components["parameters"]["orderId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The order */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PurchaseOrder"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a draft
+         * @description Needs `order.prepare`. Fields left out stay as they are, `lines` replaces the whole list.
+         *     Answers 409 `not_a_draft` once the order is sent or cancelled.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orderId: components["parameters"]["orderId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChangePurchaseOrder"];
+                };
+            };
+            responses: {
+                /** @description Changed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PurchaseOrder"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        trace?: never;
+    };
+    "/v1/purchase-orders/{orderId}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say that an order was sent
+         * @description Needs `order.send`, and a person: an agent gets 403 `person_required` whatever its
+         *     permissions. The app sends nothing itself. From here on, the order keeps the labels,
+         *     quantities and prices of that moment.
+         *
+         *     Answers 409 `not_a_draft`, or `not_orderable` when a line can no longer be ordered.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orderId: components["parameters"]["orderId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SendPurchaseOrder"];
+                };
+            };
+            responses: {
+                /** @description Marked as sent */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PurchaseOrder"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/purchase-orders/{orderId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel an order
+         * @description Needs `order.prepare` for a draft. Once sent, it needs `order.send` and a person. The
+         *     supplier is not told. Nothing of the order is expected any more.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orderId: components["parameters"]["orderId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description Cancelled */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PurchaseOrder"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2283,6 +2604,115 @@ export interface components {
             /** @description The one to order for this item. At most one per item */
             isPreferred?: boolean;
             packagings?: components["schemas"]["ChangeSupplierPackaging"][];
+        };
+        OrderLine: {
+            /** Format: uuid */
+            packagingId: string;
+            packagingLabel: string;
+            /** @description What one packaging holds, in the base unit of the item */
+            baseQuantity: number;
+            /** Format: uuid */
+            productId: string;
+            /** @description What the supplier calls it */
+            productLabel: string;
+            /** @description The supplier's own code */
+            reference: string | null;
+            /** Format: uuid */
+            itemId: string;
+            itemName: string;
+            baseUnit: string;
+            /** @description How many of that packaging */
+            quantity: number;
+            /**
+             * @description Of one packaging, in euros before VAT. Today's for a draft, that of the day for an
+             *     order that was sent. Empty when unknown, and without `supplier.view`.
+             */
+            price: number | null;
+            /** @description `price` times `quantity`, to the cent */
+            total: number | null;
+            /** @description The supplier only accepts multiples of it */
+            orderMultiple: number;
+            minOrder: number | null;
+            /** @description False once the supplier's sheet no longer offers it */
+            orderable: boolean;
+        };
+        OrderNeeds: {
+            needs: {
+                /** Format: uuid */
+                itemId: string;
+                itemName: string;
+                baseUnit: string;
+                /** @description What is left, in the base unit */
+                stock: number;
+                /** @description In drafts and sent orders, in the base unit */
+                onOrder: number;
+                /** @description To reach the target, in the base unit */
+                missing: number;
+                /** Format: uuid */
+                supplierId: string | null;
+                supplierName: string | null;
+                /** @description Empty when no active supplier sells it */
+                line: components["schemas"]["OrderLine"] | null;
+            }[];
+        };
+        PurchaseOrder: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            supplierId: string;
+            supplierName: string;
+            /** @enum {string} */
+            status: "draft" | "sent" | "cancelled";
+            /**
+             * Format: date
+             * @description The day it should be delivered
+             */
+            expectedOn: string | null;
+            /** @description For the supplier */
+            note: string | null;
+            lines: components["schemas"]["OrderLine"][];
+            /** @description In euros before VAT, without the lines that have no price. Empty when none has one. */
+            total: number | null;
+            /** Format: date-time */
+            createdAt: string;
+            actor: components["schemas"]["Actor"];
+            /** Format: date-time */
+            sentAt: string | null;
+            /** @enum {string|null} */
+            sentThrough: "website" | "email" | "phone" | null;
+            sentBy: components["schemas"]["Actor"] | null;
+            version: number;
+        };
+        PurchaseOrderPage: {
+            orders: components["schemas"]["PurchaseOrder"][];
+            nextCursor: string | null;
+        };
+        /** @description Each packaging once */
+        NewOrderLines: {
+            /** Format: uuid */
+            packagingId: string;
+            /** @description How many of that packaging */
+            quantity: number;
+        }[];
+        NewPurchaseOrder: {
+            /** Format: uuid */
+            supplierId: string;
+            /** Format: date */
+            expectedOn?: string | null;
+            note?: string | null;
+            lines: components["schemas"]["NewOrderLines"];
+        };
+        ChangePurchaseOrder: {
+            version: number;
+            /** Format: date */
+            expectedOn?: string | null;
+            note?: string | null;
+            lines?: components["schemas"]["NewOrderLines"];
+        };
+        SendPurchaseOrder: {
+            version: number;
+            /** @enum {string} */
+            through: "website" | "email" | "phone";
         };
         SupplierProduct: {
             /** Format: uuid */
@@ -2691,6 +3121,8 @@ export interface components {
         packagingId: string;
         categoryId: string;
         productId: string;
+        orderId: string;
+        filterOrderStatus: "draft" | "sent" | "cancelled";
         filterSupplier: string;
         /** @description Only what costs more than before since that day */
         risenSince: string;

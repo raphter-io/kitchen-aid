@@ -26,6 +26,8 @@ export const CHEF = [
   "zone.manage",
   "supplier.view",
   "supplier.manage",
+  "order.prepare",
+  "order.send",
 ];
 
 type Method = "GET" | "POST" | "PATCH";

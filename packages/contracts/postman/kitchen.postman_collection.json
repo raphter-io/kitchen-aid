@@ -769,7 +769,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "if (pm.response.code < 300) pm.collectionVariables.set(\"productId\", pm.response.json().id);",
-                  "if (pm.response.code < 300) pm.collectionVariables.set(\"supplierPackagingId\", pm.response.json().packagings[0].id);"
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"supplierPackagingId\", pm.response.json().packagings[0].id);",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"supplierBoxId\", pm.response.json().packagings[1].id);"
                 ]
               }
             }
@@ -832,7 +833,168 @@
       ]
     },
     {
-      "name": "6. End",
+      "name": "6. Orders",
+      "item": [
+        {
+          "name": "What to order",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/order-needs",
+            "description": "Every item under its alert level, with the line that brings it back to its target. Nothing is ordered."
+          }
+        },
+        {
+          "name": "Prepare an order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/purchase-orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplierId\": \"{{supplierId}}\",\n  \"note\": \"Before 9 a.m.\",\n  \"lines\": [\n    {\n      \"packagingId\": \"{{supplierBoxId}}\",\n      \"quantity\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "A draft: nothing is sent."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"orderId\", pm.response.json().id);",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"orderVersion\", pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change the draft",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/purchase-orders/{{orderId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{orderVersion}},\n  \"lines\": [{ \"packagingId\": \"{{supplierBoxId}}\", \"quantity\": 3 }]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "`lines` replaces the whole list."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"orderVersion\", pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Say that it was sent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/purchase-orders/{{orderId}}/send",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{orderVersion}},\n  \"through\": \"phone\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Only a person can. The app itself sends nothing."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"orderVersion\", pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel the order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/purchase-orders/{{orderId}}/cancel",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{orderVersion}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List the orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/purchase-orders"
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. End",
       "item": [
         {
           "name": "Sign out",
@@ -925,6 +1087,18 @@
     },
     {
       "key": "supplierPackagingId",
+      "value": ""
+    },
+    {
+      "key": "supplierBoxId",
+      "value": ""
+    },
+    {
+      "key": "orderId",
+      "value": ""
+    },
+    {
+      "key": "orderVersion",
       "value": ""
     }
   ]

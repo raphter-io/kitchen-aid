@@ -976,6 +976,163 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+  /v1/order-needs:
+    get:
+      summary: What to order, from what runs low
+      description: |
+        Needs `order.prepare`. Every item under its alert level, with the line that brings it back
+        to its target. It is computed: nothing is ordered nor kept.
+
+        What is in a draft or on its way counts as if it were there. The line comes from the
+        preferred product, otherwise from the cheapest by base unit, in the first packaging of its
+        sheet that can be ordered, rounded up to what the supplier accepts. An item that nobody
+        sells has no line. An item never counted is not listed: nothing is known about it.
+
+        With `supplierId`, only what this supplier sells, at this supplier.
+      parameters:
+        - $ref: "#/components/parameters/filterSupplier"
+      responses:
+        "200":
+          description: The needs, sorted by item
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrderNeeds" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /v1/purchase-orders:
+    get:
+      summary: Orders to suppliers
+      description: |
+        The most recent first. Needs `order.prepare` or `order.send`. Follow `nextCursor` to read
+        the rest.
+      parameters:
+        - $ref: "#/components/parameters/filterOrderStatus"
+        - $ref: "#/components/parameters/filterSupplier"
+        - $ref: "#/components/parameters/cursor"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: One page of orders
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PurchaseOrderPage" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Prepare an order
+      description: |
+        Needs `order.prepare`. It is a draft: nothing is sent. Answers 400 `unknown_supplier`, or
+        `unknown_packaging` for one that this supplier does not have or that cannot be ordered.
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewPurchaseOrder" }
+      responses:
+        "201":
+          description: Prepared
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PurchaseOrder" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/purchase-orders/{orderId}:
+    get:
+      summary: One order
+      description: |
+        Needs `order.prepare` or `order.send`.
+      parameters:
+        - $ref: "#/components/parameters/orderId"
+      responses:
+        "200":
+          description: The order
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PurchaseOrder" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: Change a draft
+      description: |
+        Needs `order.prepare`. Fields left out stay as they are, `lines` replaces the whole list.
+        Answers 409 `not_a_draft` once the order is sent or cancelled.
+      parameters:
+        - $ref: "#/components/parameters/orderId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangePurchaseOrder" }
+      responses:
+        "200":
+          description: Changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PurchaseOrder" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/purchase-orders/{orderId}/send:
+    post:
+      summary: Say that an order was sent
+      description: |
+        Needs `order.send`, and a person: an agent gets 403 `person_required` whatever its
+        permissions. The app sends nothing itself. From here on, the order keeps the labels,
+        quantities and prices of that moment.
+
+        Answers 409 `not_a_draft`, or `not_orderable` when a line can no longer be ordered.
+      parameters:
+        - $ref: "#/components/parameters/orderId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SendPurchaseOrder" }
+      responses:
+        "200":
+          description: Marked as sent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PurchaseOrder" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/purchase-orders/{orderId}/cancel:
+    post:
+      summary: Cancel an order
+      description: |
+        Needs `order.prepare` for a draft. Once sent, it needs `order.send` and a person. The
+        supplier is not told. Nothing of the order is expected any more.
+      parameters:
+        - $ref: "#/components/parameters/orderId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Version" }
+      responses:
+        "200":
+          description: Cancelled
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PurchaseOrder" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     accessToken:
@@ -990,6 +1147,9 @@ components:
     categoryId:
       { name: categoryId, in: path, required: true, schema: { type: string, format: uuid } }
     productId: { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
+    orderId: { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+    filterOrderStatus:
+      { name: status, in: query, schema: { type: string, enum: [draft, sent, cancelled] } }
     filterSupplier: { name: supplierId, in: query, schema: { type: string, format: uuid } }
     risenSince:
       {
@@ -1397,6 +1557,157 @@ components:
             maxItems: 20,
             items: { $ref: "#/components/schemas/ChangeSupplierPackaging" },
           }
+    OrderLine:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          packagingId,
+          packagingLabel,
+          baseQuantity,
+          productId,
+          productLabel,
+          reference,
+          itemId,
+          itemName,
+          baseUnit,
+          quantity,
+          price,
+          total,
+          orderMultiple,
+          minOrder,
+          orderable,
+        ]
+      properties:
+        packagingId: { type: string, format: uuid }
+        packagingLabel: { type: string }
+        baseQuantity:
+          { type: number, description: "What one packaging holds, in the base unit of the item" }
+        productId: { type: string, format: uuid }
+        productLabel: { type: string, description: What the supplier calls it }
+        reference: { type: [string, "null"], description: "The supplier's own code" }
+        itemId: { type: string, format: uuid }
+        itemName: { type: string }
+        baseUnit: { type: string }
+        quantity: { type: number, description: How many of that packaging }
+        price:
+          type: [number, "null"]
+          description: |
+            Of one packaging, in euros before VAT. Today's for a draft, that of the day for an
+            order that was sent. Empty when unknown, and without `supplier.view`.
+        total: { type: [number, "null"], description: "`price` times `quantity`, to the cent" }
+        orderMultiple: { type: number, description: The supplier only accepts multiples of it }
+        minOrder: { type: [number, "null"] }
+        orderable:
+          { type: boolean, description: "False once the supplier's sheet no longer offers it" }
+    OrderNeeds:
+      type: object
+      additionalProperties: false
+      required: [needs]
+      properties:
+        needs:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              [itemId, itemName, baseUnit, stock, onOrder, missing, supplierId, supplierName, line]
+            properties:
+              itemId: { type: string, format: uuid }
+              itemName: { type: string }
+              baseUnit: { type: string }
+              stock: { type: number, description: "What is left, in the base unit" }
+              onOrder: { type: number, description: "In drafts and sent orders, in the base unit" }
+              missing: { type: number, description: "To reach the target, in the base unit" }
+              supplierId: { type: [string, "null"], format: uuid }
+              supplierName: { type: [string, "null"] }
+              line:
+                anyOf: [{ $ref: "#/components/schemas/OrderLine" }, { type: "null" }]
+                description: Empty when no active supplier sells it
+    PurchaseOrder:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          supplierId,
+          supplierName,
+          status,
+          expectedOn,
+          note,
+          lines,
+          total,
+          createdAt,
+          actor,
+          sentAt,
+          sentThrough,
+          sentBy,
+          version,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        supplierId: { type: string, format: uuid }
+        supplierName: { type: string }
+        status: { type: string, enum: [draft, sent, cancelled] }
+        expectedOn:
+          { type: [string, "null"], format: date, description: The day it should be delivered }
+        note: { type: [string, "null"], description: For the supplier }
+        lines: { type: array, items: { $ref: "#/components/schemas/OrderLine" } }
+        total:
+          type: [number, "null"]
+          description: |
+            In euros before VAT, without the lines that have no price. Empty when none has one.
+        createdAt: { type: string, format: date-time }
+        actor: { $ref: "#/components/schemas/Actor" }
+        sentAt: { type: [string, "null"], format: date-time }
+        sentThrough: { type: [string, "null"], enum: [website, email, phone, null] }
+        sentBy:
+          anyOf: [{ $ref: "#/components/schemas/Actor" }, { type: "null" }]
+        version: { type: integer, minimum: 1 }
+    PurchaseOrderPage:
+      type: object
+      additionalProperties: false
+      required: [orders, nextCursor]
+      properties:
+        orders: { type: array, items: { $ref: "#/components/schemas/PurchaseOrder" } }
+        nextCursor: { type: [string, "null"] }
+    NewOrderLines:
+      type: array
+      minItems: 1
+      maxItems: 200
+      description: Each packaging once
+      items:
+        type: object
+        additionalProperties: false
+        required: [packagingId, quantity]
+        properties:
+          packagingId: { type: string, format: uuid }
+          quantity: { type: number, exclusiveMinimum: 0, description: How many of that packaging }
+    NewPurchaseOrder:
+      type: object
+      additionalProperties: false
+      required: [supplierId, lines]
+      properties:
+        supplierId: { type: string, format: uuid }
+        expectedOn: { type: [string, "null"], format: date }
+        note: { type: [string, "null"], minLength: 1, maxLength: 1000 }
+        lines: { $ref: "#/components/schemas/NewOrderLines" }
+    ChangePurchaseOrder:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version: { type: integer, minimum: 1 }
+        expectedOn: { type: [string, "null"], format: date }
+        note: { type: [string, "null"], minLength: 1, maxLength: 1000 }
+        lines: { $ref: "#/components/schemas/NewOrderLines" }
+    SendPurchaseOrder:
+      type: object
+      additionalProperties: false
+      required: [version, through]
+      properties:
+        version: { type: integer, minimum: 1 }
+        through: { type: string, enum: [website, email, phone] }
     SupplierProduct:
       type: object
       additionalProperties: false
