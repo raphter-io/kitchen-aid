@@ -194,6 +194,7 @@ form {
   text-align: center;
   text-decoration: none;
   cursor: pointer;
+  gap: 0.625rem;
 }
 
 .button.quiet {
@@ -639,10 +640,6 @@ input[type="search"] {
   margin: 0;
 }
 
-.card .button {
-  gap: 0.625rem;
-}
-
 .card .button span {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -826,6 +823,31 @@ summary {
   font-size: 1.375rem;
   font-weight: 700;
   text-align: center;
+}
+
+.count .wide {
+  grid-column: 1 / 3;
+}
+
+.sold {
+  align-self: center;
+  min-width: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.sum {
+  text-align: right;
+}
+
+/* Ready to be copied as it is. */
+.message {
+  padding: 1rem 1.25rem;
+  border-radius: var(--round);
+  background: var(--soft);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
 }
 
 .measure input[aria-invalid="true"] {

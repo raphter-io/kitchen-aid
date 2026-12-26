@@ -35,6 +35,8 @@ const MESSAGES: Readonly<Record<string, string>> = {
   reference_taken: "Ce fournisseur a déjà un produit avec cette référence.",
   unknown_supplier: "Ce fournisseur a été archivé. Choisis-en un autre.",
   unknown_contact: "Un des contacts a été retiré entre-temps. Recharge la page.",
+  not_a_draft: "Cette commande est déjà passée ou annulée. Recharge la page.",
+  not_orderable: "Un des produits ne se commande plus. Enlève-le, puis réessaie.",
   invalid_request: "Une valeur n’est pas acceptée. Vérifie les champs.",
 };
 

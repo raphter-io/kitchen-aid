@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { Icon } from "../../../../components/icon.tsx";
@@ -74,13 +75,13 @@ export default function SupplierPage() {
       {supplier.archived && <p role="status">Archivé : il n’apparaît plus dans la liste.</p>}
       {delivery && <p>{delivery}</p>}
       {supplier.note && <p>{supplier.note}</p>}
+      {can("order.prepare") && !supplier.archived && (
+        <Link href={`/commandes/nouveau?fournisseur=${supplier.id}`} className="button">
+          Préparer une commande
+        </Link>
+      )}
       {supplier.websiteUrl && (
-        <a
-          href={supplier.websiteUrl}
-          target="_blank"
-          rel="noreferrer"
-          className={supplier.takesOrdersOnline ? "button" : "button quiet"}
-        >
+        <a href={supplier.websiteUrl} target="_blank" rel="noreferrer" className="button quiet">
           {supplier.takesOrdersOnline ? "Commander sur le site" : "Ouvrir le site"}
         </a>
       )}

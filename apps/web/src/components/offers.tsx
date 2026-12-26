@@ -15,7 +15,10 @@ interface Filter {
 }
 
 /** Every page of the list: what one supplier sells, or who sells one item. */
-async function readAll(catalog: CatalogApi, filter: Filter): Promise<SupplierProduct[]> {
+export async function readProducts(
+  catalog: CatalogApi,
+  filter: Filter,
+): Promise<SupplierProduct[]> {
   const all: SupplierProduct[] = [];
   let cursor: string | null = null;
   do {
@@ -49,7 +52,7 @@ export function ItemOffers({ item }: { item: Item }) {
   const { catalog, can } = useKitchen();
   const { data: offers, error } = useLoad(
     useCallback(
-      async () => (await readAll(catalog, { itemId: item.id })).sort(byPrice),
+      async () => (await readProducts(catalog, { itemId: item.id })).sort(byPrice),
       [catalog, item.id],
     ),
   );
@@ -88,7 +91,7 @@ export function ItemOffers({ item }: { item: Item }) {
 export function SupplierProducts({ supplierId, open }: { supplierId: string; open: boolean }) {
   const { catalog, can } = useKitchen();
   const { data: products, error } = useLoad(
-    useCallback(() => readAll(catalog, { supplierId }), [catalog, supplierId]),
+    useCallback(() => readProducts(catalog, { supplierId }), [catalog, supplierId]),
   );
   return (
     <section aria-labelledby="products">
@@ -123,7 +126,7 @@ const RECENT_DAYS = 30;
 export function RecentRises() {
   const { catalog } = useKitchen();
   const { data: products, error } = useLoad(
-    useCallback(() => readAll(catalog, { risenSince: dayFromNow(-RECENT_DAYS) }), [catalog]),
+    useCallback(() => readProducts(catalog, { risenSince: dayFromNow(-RECENT_DAYS) }), [catalog]),
   );
   if (error) return <Notice>{error}</Notice>;
   if (!products?.length) return null;

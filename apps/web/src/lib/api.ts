@@ -18,6 +18,9 @@ export type Supplier = catalog["schemas"]["Supplier"];
 export type ChangeSupplier = catalog["schemas"]["ChangeSupplier"];
 export type SupplierProduct = catalog["schemas"]["SupplierProduct"];
 export type ChangeSupplierProduct = catalog["schemas"]["ChangeSupplierProduct"];
+export type PurchaseOrder = catalog["schemas"]["PurchaseOrder"];
+export type NewPurchaseOrder = catalog["schemas"]["NewPurchaseOrder"];
+export type OrderNeed = catalog["schemas"]["OrderNeeds"]["needs"][number];
 export type Category = catalog["schemas"]["Category"];
 export type ReferenceData = catalog["schemas"]["ReferenceData"];
 

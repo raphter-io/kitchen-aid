@@ -102,7 +102,7 @@ function Dashboard() {
 
 /** Nothing to show means nothing to do: the section disappears. */
 function LowStock() {
-  const { catalog } = useKitchen();
+  const { catalog, can } = useKitchen();
   const { data, error } = useLoad(
     useCallback(async () => {
       const [{ items }, zones, categories] = await Promise.all([
@@ -130,6 +130,11 @@ function LowStock() {
           </li>
         ))}
       </ul>
+      {can("order.prepare") && (
+        <Link href="/commandes" className="button">
+          Préparer les commandes
+        </Link>
+      )}
     </section>
   );
 }

@@ -173,7 +173,7 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     const alert = page.getByRole("region", { name: "Bientôt à court" });
     await expect(alert.getByRole("link", { name: /Beurre doux 870 g/ })).toBeVisible();
     await expect(alert.getByRole("img", { name: "Frais" })).toBeVisible();
-    await alert.getByRole("link").click();
+    await alert.getByRole("link", { name: /Beurre doux/ }).click();
     await expect(page.getByText("Sous l’alerte de 2,5 kg")).toBeVisible();
 
     const stock = page.getByRole("region", { name: "Stock" });
@@ -326,6 +326,53 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     await expect(stock).toContainText("Vaut 38,70 € HT, à 10,00 €/kg");
     await navigation.getByRole("link", { name: "Inventaire" }).click();
     await expect(page.getByRole("region", { name: "Valeur du stock" })).toContainText("38,70 €");
+  });
+
+  await test.step("from what runs low to an order that is ready to send", async () => {
+    await navigation.getByRole("link", { name: "Articles" }).click();
+    await page.getByRole("link", { name: /Beurre doux/ }).click();
+    await page.getByRole("button", { name: "Sortie" }).click();
+    await page.getByLabel("Quantité").fill("3");
+    await page.getByLabel("Unité").selectOption("kg");
+    await page.getByRole("button", { name: "Noter", exact: true }).click();
+    await expect(page.getByText("Sous l’alerte")).toBeVisible();
+    await navigation.getByRole("link", { name: "Cuisine" }).click();
+    await page.getByRole("link", { name: "Préparer les commandes" }).click();
+
+    const needed = page.getByRole("region", { name: "Grossiste du port" });
+    await expect(needed.getByRole("listitem")).toContainText("1 × Motte");
+    await needed.getByRole("button", { name: "Préparer la commande" }).click();
+    await expect(heading(page, "Grossiste du port")).toBeVisible();
+    await expect(page.getByText("Pas encore envoyée")).toBeVisible();
+    await page.getByRole("button", { name: "Plus de Beurre doux" }).click();
+    await expect(page.getByText("140,00 €").first()).toBeVisible();
+    await page.getByText("Ajouter un autre produit").click();
+    await page.getByRole("button", { name: "Ajouter Beurre doux, Carton de 20" }).click();
+    await page.getByLabel("Livraison souhaitée le").fill("2027-01-05");
+    await page.getByLabel("Un mot pour le fournisseur").fill("Avant 9 h");
+    await expect(page.getByText("Enregistre tes changements")).toBeVisible();
+    await page.getByRole("button", { name: "Enregistrer" }).click();
+
+    const sending = page.getByRole("region", { name: "Passer la commande" });
+    await expect(sending).toContainText("à livrer le mardi 5 janvier");
+    await expect(sending).toContainText("2 × Motte : Beurre en motte");
+    await expect(sending).toContainText("1 × Carton de 20");
+    await expect(sending.getByRole("link", { name: "Ouvrir le site" })).toBeVisible();
+    await sending.getByLabel("Par téléphone").check();
+    await expect(sending.getByRole("link", { name: "Appeler Dominique" })).toHaveAttribute(
+      "href",
+      "tel:0123456789",
+    );
+    await sending.getByRole("button", { name: "C’est commandé" }).click();
+    await expect(page.getByText(/Commandée .* par Camille, par téléphone/)).toBeVisible();
+
+    // On its way: it is no longer needed.
+    await page.getByRole("link", { name: "Retour" }).click();
+    await expect(page.getByText("Rien ne manque")).toBeVisible();
+    await page.getByRole("link", { name: /Grossiste du port.*Pour le mardi 5 janvier/ }).click();
+    await page.getByRole("button", { name: "Annuler la commande" }).click();
+    await page.getByRole("button", { name: "Oui, annuler" }).click();
+    await expect(page.getByText("Annulée.")).toBeVisible();
   });
 
   await test.step("an agent counts with its own access, until it is withdrawn", async () => {
