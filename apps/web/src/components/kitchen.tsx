@@ -48,8 +48,8 @@ const CHOICE = "establishment";
 /** Where « Retour » leads. The other places are in the navigation. */
 function parentOf(pathname: string): string | undefined {
   if (pathname === "/agents" || pathname === "/equipe") return "/compte";
-  if (pathname.startsWith("/produits/")) return "/fournisseurs";
-  return ["/articles", "/inventaires", "/fournisseurs"].find((place) =>
+  if (pathname.startsWith("/produits/") || pathname === "/commandes") return "/fournisseurs";
+  return ["/articles", "/inventaires", "/fournisseurs", "/commandes"].find((place) =>
     pathname.startsWith(`${place}/`),
   );
 }
@@ -197,7 +197,7 @@ function Navigation({ canRead, can }: Pick<Kitchen, "canRead" | "can">) {
           href === "/"
             ? pathname === "/"
             : pathname.startsWith(href) ||
-              (href === "/fournisseurs" && pathname.startsWith("/produits"));
+              (href === "/fournisseurs" && /^\/(produits|commandes)/.test(pathname));
         return (
           <Link key={href} href={href} aria-current={here ? "page" : undefined}>
             <Icon name={icon} />

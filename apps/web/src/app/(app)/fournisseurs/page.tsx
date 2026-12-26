@@ -25,8 +25,13 @@ export default function SuppliersPage() {
     <>
       <title>Fournisseurs</title>
       <h1>Fournisseurs</h1>
+      {can("order.prepare") && (
+        <Link href="/commandes" className="button">
+          Voir les commandes
+        </Link>
+      )}
       {can("supplier.manage") && (
-        <Link href="/fournisseurs/nouveau" className="button">
+        <Link href="/fournisseurs/nouveau" className="button quiet">
           Ajouter un fournisseur
         </Link>
       )}
