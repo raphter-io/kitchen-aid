@@ -4,6 +4,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import pg from "pg";
 import { nameCursor, readNameCursor } from "../cursors.ts";
 import { insertItem } from "../items/items.service.ts";
+import { seesCosts } from "../stock/costs.ts";
 import { actorOf } from "../stock/history.ts";
 import { convert } from "../stock/quantities.ts";
 import {
@@ -36,6 +37,7 @@ const LINES = `ARRAY(
   WHERE l.revision_id = v.id ORDER BY l.position
 )`;
 
+// `$1` lists the recipes, `$2` tells whether the reader may see what things cost.
 // Built by the database, so that decimals reach JSON without going through text.
 const RECIPE = `json_build_object(
   'id', r.id, 'itemId', i.id, 'name', i.name, 'categoryId', i.category_id,
@@ -43,10 +45,17 @@ const RECIPE = `json_build_object(
   'yieldQuantity', v.yield_quantity, 'method', v.method, 'isStocked', r.is_stocked,
   'lines', ${LINES}, 'revision', v.number, 'revisedAt', v.created_at,
   'actor', (SELECT actor FROM (SELECT ${actorOf("v")}) a),
+  'sellingPrice', r.selling_price, 'vatRate', r.vat_rate_code,
+  'unitCost', round(cost.unit_cost, 8), 'margin', round(net.price - cost.unit_cost, 2),
+  'costRatio', round(cost.unit_cost / net.price, 4),
   'archived', r.archived_at IS NOT NULL, 'version', r.version
 ) AS recipe
 FROM recipes r JOIN items i ON i.id = r.item_id
-JOIN recipe_revisions v ON v.recipe_id = r.id AND v.number = r.revision`;
+JOIN recipe_revisions v ON v.recipe_id = r.id AND v.number = r.revision
+JOIN vat_rates vat ON vat.code = r.vat_rate_code
+CROSS JOIN LATERAL (SELECT r.selling_price / (1 + vat.percentage / 100) AS price) net
+LEFT JOIN recipe_costs(now(), ARRAY(SELECT item_id FROM recipes WHERE id = ANY ($1))) cost
+  ON $2 AND cost.item_id = r.item_id`;
 
 const NAME = `i.name COLLATE "fr-x-icu"`;
 
@@ -62,9 +71,11 @@ export class RecipesService {
   /** Sorted by name. An archived item takes its recipe with it. */
   async list(access: AccessTokenClaims, query: RecipeQuery) {
     const [afterName, afterId] = readNameCursor(query.cursor);
-    const { rows } = await withScope(this.#pool, { establishmentId: access.establishment }, (db) =>
-      db.query<{ recipe: Recipe }>(
-        `SELECT ${RECIPE}
+    return withScope(this.#pool, { establishmentId: access.establishment }, async (db) => {
+      // Chosen first, so that only what is shown has its cost worked out.
+      const { rows } = await db.query<{ id: string; name: string }>(
+        `SELECT r.id, i.name FROM recipes r JOIN items i ON i.id = r.item_id
+         JOIN recipe_revisions v ON v.recipe_id = r.id AND v.number = r.revision
          WHERE (r.archived_at IS NOT NULL OR i.archived_at IS NOT NULL) = $1
            AND ($2::text IS NULL OR position(name_key($2) IN name_key(i.name)) > 0 OR EXISTS (
              SELECT FROM item_aliases a
@@ -83,26 +94,62 @@ export class RecipesService {
           afterId,
           query.limit + 1,
         ],
-      ),
-    );
-    const recipes = rows.slice(0, query.limit).map((row) => row.recipe);
-    const last = recipes.at(-1);
-    return {
-      recipes,
-      nextCursor: rows.length > query.limit && last ? nameCursor(last.name, last.id) : null,
-    };
+      );
+      const page = rows.slice(0, query.limit).map(({ id }) => id);
+      const last = rows[page.length - 1];
+      return {
+        recipes: await findAll(db, access, page),
+        nextCursor: rows.length > query.limit && last ? nameCursor(last.name, last.id) : null,
+      };
+    });
   }
 
   get(access: AccessTokenClaims, id: string): Promise<Recipe> {
     return withScope(this.#pool, { establishmentId: access.establishment }, (db) =>
-      readRecipe(db, id),
+      readRecipe(db, access, id),
     );
+  }
+
+  /**
+   * What the recipe costs today, line by line. An ingredient that is made here is worth its own
+   * recipe. Nothing here is stored: a price that changes shows at once.
+   */
+  cost(access: AccessTokenClaims, id: string) {
+    return withScope(this.#pool, { establishmentId: access.establishment }, async (db) => {
+      const { yieldQuantity, unitCost, itemId } = await readRecipe(db, access, id);
+      const { rows: lines } = await db.query(
+        `WITH line AS (
+           SELECT l.position, l.item_id, l.gross_quantity AS quantity FROM recipes r
+           JOIN recipe_revisions v ON v.recipe_id = r.id AND v.number = r.revision
+           JOIN recipe_lines l ON l.revision_id = v.id WHERE r.id = $1
+         ), made AS (
+           SELECT * FROM recipe_costs(now(), ARRAY(SELECT item_id FROM line))
+         )
+         SELECT l.item_id AS "itemId", i.name, i.base_unit_code AS "baseUnit",
+           l.quantity::float AS quantity, unit.cost::float AS "unitCost",
+           round(l.quantity * unit.cost, 4)::float AS cost
+         FROM line l JOIN items i ON i.id = l.item_id
+         LEFT JOIN known_costs(now(), ARRAY(SELECT item_id FROM line)) k ON k.item_id = l.item_id
+         LEFT JOIN made m ON m.item_id = l.item_id
+         CROSS JOIN LATERAL (SELECT CASE WHEN m.item_id IS NULL
+           THEN coalesce(k.last_paid, k.supplier_price) ELSE m.unit_cost END AS cost) unit
+         ORDER BY l.position`,
+        [id],
+      );
+      const { rows: unpriced } = await db.query(
+        `SELECT i.id AS "itemId", i.name FROM items i
+         WHERE i.id = ANY (SELECT unnest(unpriced) FROM recipe_costs(now(), ARRAY[$1::uuid]))
+         ORDER BY ${NAME}, i.id`,
+        [itemId],
+      );
+      return { yieldQuantity, unitCost, lines, unpriced };
+    });
   }
 
   /** What the recipe said over time, the latest first. */
   async revisions(access: AccessTokenClaims, id: string) {
     return withScope(this.#pool, { establishmentId: access.establishment }, async (db) => {
-      await readRecipe(db, id);
+      await readRecipe(db, access, id);
       const { rows } = await db.query<{ revision: object }>(
         `SELECT json_build_object('revision', v.number, 'revisedAt', v.created_at,
            'actor', (SELECT actor FROM (SELECT ${actorOf("v")}) a),
@@ -116,6 +163,7 @@ export class RecipesService {
 
   add(access: AccessTokenClaims, creation: Creation<NewRecipe>): Promise<Recipe> {
     const { itemId, newItem, isStocked = true, yieldQuantity, method, lines } = creation.body;
+    const { sellingPrice, vatRate } = creation.body;
     if (newItem && !access.permissions.includes("item.create")) {
       throw new ApiError(403, "forbidden", "Adding the item needs item.create");
     }
@@ -124,23 +172,23 @@ export class RecipesService {
         ? (await insertItem(db, access, { ...newItem, kind: "produced" })).id
         : await checkProduced(db, itemId as string);
       const { rows } = await db.query<{ id: string }>(
-        `INSERT INTO recipes (establishment_id, item_id, is_stocked) VALUES ($1, $2, $3)
-         RETURNING id`,
-        [access.establishment, made, isStocked],
+        `INSERT INTO recipes (establishment_id, item_id, is_stocked, selling_price, vat_rate_code)
+         VALUES ($1, $2, $3, $4, coalesce($5, 'fr-10')) RETURNING id`,
+        [access.establishment, made, isStocked, sellingPrice ?? null, vatRate ?? null],
       );
       const id = rows[0]?.id ?? "";
       const revisionId = await addRevision(db, access, id, 1, yieldQuantity, method ?? null);
       await addLines(db, access, revisionId, lines);
       await refuseLoop(db, made);
-      return readRecipe(db, id);
+      return readRecipe(db, access, id);
     });
   }
 
   /** Changing what the recipe says adds a revision, and leaves the previous ones alone. */
   update(access: AccessTokenClaims, id: string, body: ChangedRecipe): Promise<Recipe> {
-    const { version, yieldQuantity, method, lines, isStocked } = body;
+    const { version, yieldQuantity, method, lines, isStocked, sellingPrice, vatRate } = body;
     return change(this.#pool, access, async (db) => {
-      const recipe = checkVersion(await find(db, id), version);
+      const recipe = checkVersion(await find(db, access, id), version);
       refuseHidden(recipe);
       const revised = yieldQuantity !== undefined || method !== undefined || lines !== undefined;
       const number = recipe.revision + (revised ? 1 : 0);
@@ -156,38 +204,58 @@ export class RecipesService {
         if (lines) await addLines(db, access, revisionId, lines);
         else await copyLines(db, id, recipe.revision, revisionId);
       }
-      await updateRow(db, "recipes", id, { is_stocked: isStocked, revision: number });
+      await updateRow(db, "recipes", id, {
+        is_stocked: isStocked,
+        selling_price: sellingPrice,
+        vat_rate_code: vatRate,
+        revision: number,
+      });
       if (lines) await refuseLoop(db, recipe.itemId);
-      return readRecipe(db, id);
+      return readRecipe(db, access, id);
     });
   }
 
   archive(access: AccessTokenClaims, id: string, version: number): Promise<Recipe> {
     return change(this.#pool, access, async (db) => {
-      refuseArchived(checkVersion(await find(db, id), version));
+      refuseArchived(checkVersion(await find(db, access, id), version));
       await updateRow(db, "recipes", id, { archived_at: new Date() });
-      return readRecipe(db, id);
+      return readRecipe(db, access, id);
     });
   }
 
   restore(access: AccessTokenClaims, id: string, version: number): Promise<Recipe> {
     return change(this.#pool, access, async (db) => {
-      const recipe = checkVersion(await find(db, id), version);
+      const recipe = checkVersion(await find(db, access, id), version);
       await checkProduced(db, recipe.itemId);
       await updateRow(db, "recipes", id, { archived_at: null });
       await refuseLoop(db, recipe.itemId);
-      return readRecipe(db, id);
+      return readRecipe(db, access, id);
     });
   }
 }
 
-async function find(db: pg.PoolClient, id: string): Promise<Recipe | undefined> {
-  const { rows } = await db.query<{ recipe: Recipe }>(`SELECT ${RECIPE} WHERE r.id = $1`, [id]);
-  return rows[0]?.recipe;
+/** Sorted by name. */
+async function findAll(
+  db: pg.PoolClient,
+  access: AccessTokenClaims,
+  ids: string[],
+): Promise<Recipe[]> {
+  const { rows } = await db.query<{ recipe: Recipe }>(
+    `SELECT ${RECIPE} WHERE r.id = ANY ($1::uuid[]) ORDER BY ${NAME}, r.id`,
+    [ids, seesCosts(access)],
+  );
+  return rows.map(({ recipe }) => recipe);
 }
 
-export async function readRecipe(db: pg.PoolClient, id: string): Promise<Recipe> {
-  const recipe = await find(db, id);
+const find = async (db: pg.PoolClient, access: AccessTokenClaims, id: string) =>
+  (await findAll(db, access, [id]))[0];
+
+export async function readRecipe(
+  db: pg.PoolClient,
+  access: AccessTokenClaims,
+  id: string,
+): Promise<Recipe> {
+  const recipe = await find(db, access, id);
   if (!recipe) throw new ApiError(404, "not_found", "Nothing here has this id");
   return recipe;
 }

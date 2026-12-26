@@ -2468,8 +2468,8 @@ export interface paths {
          *     the others.
          *
          *     Refused with 400 `unknown_item`, `not_produced`, `unknown_packaging`, `unknown_unit`,
-         *     `unit_not_convertible`, `quantity_too_small`, or `recipe_loop` when the recipe would end up
-         *     using itself. Refused with 409 `recipe_exists` when the item already has a recipe, and
+         *     `unit_not_convertible`, `quantity_too_small`, `unknown_vat_rate`, or `recipe_loop` when the
+         *     recipe would end up using itself. Refused with 409 `recipe_exists` when the item already has a recipe, and
          *     `name_taken` when another item has the name.
          */
         post: {
@@ -2733,6 +2733,52 @@ export interface paths {
                 409: components["responses"]["Error"];
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/recipes/{recipeId}/cost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a recipe costs today, line by line
+         * @description Needs `supplier.view`. In euros before VAT, at today's prices: nothing is stored. What was
+         *     already made keeps the cost of that day, in `/v1/productions`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    recipeId: components["parameters"]["recipeId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The cost */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecipeCost"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3555,6 +3601,10 @@ export interface components {
             /** @description Whether what is made enters the stock. False for a dish that is served at once. */
             isStocked?: boolean;
             lines: components["schemas"]["NewRecipeLine"][];
+            /** @description In euros, VAT included, for one base unit of the dish: a portion. */
+            sellingPrice?: number | null;
+            /** @description Code of the VAT rate of the sale. `fr-10`, a meal eaten on the spot, when absent. */
+            vatRate?: string;
         };
         ChangeRecipe: {
             version: number;
@@ -3564,6 +3614,10 @@ export interface components {
             /** @description Whether what is made enters the stock. False for a dish that is served at once. */
             isStocked?: boolean;
             lines?: components["schemas"]["NewRecipeLine"][];
+            /** @description In euros, VAT included, for one base unit of the dish: a portion. */
+            sellingPrice?: number | null;
+            /** @description Code of the VAT rate of the sale. `fr-10`, a meal eaten on the spot, for a new recipe. */
+            vatRate?: string;
         };
         RecipeLine: {
             /** Format: uuid */
@@ -3613,6 +3667,19 @@ export interface components {
             /** Format: date-time */
             revisedAt: string;
             actor: components["schemas"]["Actor"];
+            /** @description In euros, VAT included, for one base unit of the dish: a portion. */
+            sellingPrice: number | null;
+            /** @description Code of the VAT rate of the sale */
+            vatRate: string;
+            /**
+             * @description What one base unit of the dish costs at today's prices, in euros before VAT, by the
+             *     recipe. Empty when the price of an ingredient is unknown, and without `supplier.view`.
+             */
+            unitCost: number | null;
+            /** @description The selling price before VAT less the cost, for one base unit. Empty without either. */
+            margin: number | null;
+            /** @description The cost divided by the selling price before VAT: 0.28 for 28 % */
+            costRatio: number | null;
             archived: boolean;
             version: number;
         };
@@ -3629,6 +3696,33 @@ export interface components {
             yieldQuantity: number;
             method: string | null;
             lines: components["schemas"]["RecipeLine"][];
+        };
+        RecipeCost: {
+            /** @description What the recipe makes, in the base unit */
+            yieldQuantity: number;
+            /** @description One base unit of the dish. Empty when `unpriced` is not. */
+            unitCost: number | null;
+            /** @description In the order of the recipe */
+            lines: {
+                /** Format: uuid */
+                itemId: string;
+                name: string;
+                baseUnit: string;
+                /** @description What leaves the stock */
+                quantity: number;
+                /**
+                 * @description One base unit: what was last paid, otherwise the supplier's price. By its own
+                 *     recipe for what is made here.
+                 */
+                unitCost: number | null;
+                cost: number | null;
+            }[];
+            /** @description What is bought without a known price, down to the sauces of the dish */
+            unpriced: {
+                /** Format: uuid */
+                itemId: string;
+                name: string;
+            }[];
         };
         RecipeNeeds: {
             /** Format: uuid */

@@ -38,6 +38,12 @@ export class RecipesController {
     return this.#recipes.get(access, id);
   }
 
+  @RequireOneOf("supplier.view")
+  @Get(":recipeId/cost")
+  cost(@CurrentAccess() access: AccessTokenClaims, @Param("recipeId", ParseUUIDPipe) id: string) {
+    return this.#recipes.cost(access, id);
+  }
+
   @RequireOneOf("recipe.view")
   @Get(":recipeId/revisions")
   revisions(

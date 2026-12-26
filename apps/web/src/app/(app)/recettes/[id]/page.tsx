@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { useKitchen } from "../../../../components/kitchen.tsx";
+import { RecipeCost } from "../../../../components/recipe-cost.tsx";
 import { RecipeForm } from "../../../../components/recipe-form.tsx";
 import { RecipeProductions } from "../../../../components/recipe-productions.tsx";
 import { ItemPicture, Notice } from "../../../../components/ui.tsx";
@@ -113,6 +114,7 @@ export default function RecipePage() {
       {just && productions}
       <h2>Pour {formatQuantity(recipe.yieldQuantity, recipe.baseUnit)}</h2>
       <Lines lines={recipe.lines} />
+      <RecipeCost key={`cost-${recipe.version}`} recipe={recipe} />
       {recipe.method && (
         <>
           <h2>Préparation</h2>

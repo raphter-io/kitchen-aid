@@ -58,7 +58,7 @@ export class ProductionsService {
   /** What to take out for a given quantity, and what is missing. Changes nothing. */
   needs(access: AccessTokenClaims, recipeId: string, { quantity, packagingId, unit }: NeedsQuery) {
     return withScope(this.#pool, { establishmentId: access.establishment }, async (db) => {
-      const recipe = await readRecipe(db, recipeId);
+      const recipe = await readRecipe(db, access, recipeId);
       refuseHidden(recipe);
       const made = await convertMade(db, recipe, { quantity, packagingId, unit });
       const { rows: lines } = await db.query(
@@ -87,7 +87,7 @@ export class ProductionsService {
     const { recipeId, quantity, packagingId, unit, madeAt, zoneId, used } = creation.body;
     const time = happenedAt(madeAt);
     return create(this.#pool, access, creation, async (db) => {
-      const recipe = await readRecipe(db, recipeId);
+      const recipe = await readRecipe(db, access, recipeId);
       refuseHidden(recipe);
       if (zoneId) await checkZones(db, [zoneId]);
       const made = await convertMade(db, recipe, { quantity, packagingId, unit });

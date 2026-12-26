@@ -14,6 +14,9 @@ const recipe = z.strictObject({
   method: z.string().trim().min(1).max(10_000).nullish(),
   isStocked: z.boolean().optional(),
   lines: z.array(line).min(1).max(200),
+  /** For one base unit of the dish, VAT included. */
+  sellingPrice: z.number().positive().max(100_000).multipleOf(0.01).nullish(),
+  vatRate: z.string().max(20).optional(),
 });
 
 export const newRecipe = recipe

@@ -521,6 +521,26 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     await expect(left).toContainText("10,87 kg");
   });
 
+  await test.step("what a dish costs, and what it leaves", async () => {
+    await page.getByRole("link", { name: "Beurre d’escargot" }).click();
+    const cost = page.getByRole("region", { name: "Coût" });
+    await expect(cost).toContainText("il manque le prix de Ail");
+    await cost.getByRole("link", { name: "Ail" }).click();
+    await page.getByRole("button", { name: "Livraison" }).click();
+    await page.getByLabel("Quantité").fill("100");
+    await page.getByLabel("Prix payé pour le tout, HT (€)").fill("1");
+    await page.getByRole("button", { name: "Noter", exact: true }).click();
+    await page.getByRole("link", { name: "Beurre d’escargot" }).click();
+    // 500 g of butter at 8 €/kg and 100 g of garlic, for 20.
+    await expect(cost).toContainText("0,25 €/portion");
+    await page.getByRole("button", { name: "Modifier" }).click();
+    await page.getByLabel("Prix de vente TTC (€)").fill("5,50");
+    await page.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(cost).toContainText("Il te reste 4,75 € HT. Les ingrédients font 5 % du prix HT.");
+    await cost.getByText("Le détail").click();
+    await expect(cost.getByRole("listitem").first()).toContainText("500 g à 8,00 €/kg4,00 €");
+  });
+
   await test.step("an agent counts with its own access, until it is withdrawn", async () => {
     await page.getByRole("link", { name: "Compte de Camille" }).click();
     await page.getByRole("link", { name: "Gérer les accès des agents" }).click();

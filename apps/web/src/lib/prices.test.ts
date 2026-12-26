@@ -3,11 +3,14 @@ import {
   byPrice,
   dayFromNow,
   describeChange,
+  editPrice,
   formatAmount,
   formatDay,
   formatPrice,
+  formatRatio,
   formatUnitPrice,
   parsePrice,
+  parseSellingPrice,
 } from "./prices.ts";
 
 /** Intl puts narrow and non-breaking spaces. */
@@ -68,4 +71,13 @@ test("days", () => {
   expect(formatDay("2026-12-23")).toBe("23 décembre 2026");
   expect(dayFromNow(0, new Date(2026, 11, 31, 23, 59))).toBe("2026-12-31");
   expect(dayFromNow(-30, new Date(2027, 0, 5, 0, 1))).toBe("2026-12-06");
+});
+
+test("a selling price goes to the cent, and comes back as it is typed", () => {
+  expect(parseSellingPrice("14,5")).toBe(14.5);
+  expect(parseSellingPrice("")).toBeNull();
+  expect(parseSellingPrice("14,505")).toBeNaN();
+  expect(editPrice(14.5)).toBe("14,50");
+  expect(editPrice(null)).toBe("");
+  expect(formatRatio(0.2836).replaceAll(/\s/g, " ")).toBe("28 %");
 });

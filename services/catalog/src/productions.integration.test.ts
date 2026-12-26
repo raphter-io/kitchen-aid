@@ -164,9 +164,10 @@ test("a dish costs what its ingredients cost that day, down to its sauce", async
   });
   expect((await make({ recipeId: lasagna.id, quantity: 10 })).cost).toBe(16.25);
 
-  // A production that was cancelled no longer tells the cost.
+  // A production that was cancelled no longer tells the cost: the recipe does, at today's prices.
+  await receive(beef, 1000, 20);
   await cancel(priced.id);
-  expect((await make({ recipeId: lasagna.id, quantity: 10 })).cost).toBeNull();
+  expect((await make({ recipeId: lasagna.id, quantity: 10 })).cost).toBe(31.25);
 
   const cook = catalog.person(camping, ["stock_movement.create"]);
   expect((await get(`/v1/productions/${priced.id}`, cook)).cost).toBeNull();

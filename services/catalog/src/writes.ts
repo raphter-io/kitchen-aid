@@ -21,6 +21,7 @@ const REFUSALS: Readonly<Record<string, () => ApiError>> = {
   suppliers_online_orders_need_website: () =>
     new ApiError(400, "website_required", "Taking orders online needs a website"),
   recipes_item_key: () => new ApiError(409, "recipe_exists", "This item already has a recipe"),
+  recipes_vat_rate_code_fkey: () => new ApiError(400, "unknown_vat_rate", "No such VAT rate"),
   items_vat_rate_code_fkey: () => new ApiError(400, "unknown_vat_rate", "No such VAT rate"),
 };
 

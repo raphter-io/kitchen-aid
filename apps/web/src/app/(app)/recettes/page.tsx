@@ -7,6 +7,7 @@ import { useKitchen } from "../../../components/kitchen.tsx";
 import { ItemPicture, Notice } from "../../../components/ui.tsx";
 import { read } from "../../../lib/api.ts";
 import { useAction, useLoad } from "../../../lib/hooks.ts";
+import { formatUnitPrice } from "../../../lib/prices.ts";
 import { formatQuantity } from "../../../lib/quantities.ts";
 
 const TYPING_PAUSE_MS = 250;
@@ -99,6 +100,8 @@ export default function RecipesPage() {
               <small className="below">
                 Pour {formatQuantity(recipe.yieldQuantity, recipe.baseUnit)}, {recipe.lines.length}{" "}
                 ingrédient{recipe.lines.length > 1 ? "s" : ""}
+                {recipe.unitCost !== null &&
+                  `, ${formatUnitPrice(recipe.unitCost, recipe.baseUnit)}`}
               </small>
             </Link>
           </li>
