@@ -232,6 +232,8 @@ test("items under their alert level stand out, unless nothing is known about the
       quantity: 999,
       minStock: 1000,
       parLevel: null,
+      unitCost: null,
+      value: null,
       lastCountedAt: null,
     },
   ]);

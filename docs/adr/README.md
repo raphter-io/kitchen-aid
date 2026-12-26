@@ -22,3 +22,4 @@ One record per choice that is costly to undo: the context, the decision and its 
 | [0016](0016-online-test-environment.md) | Online test environment                          | Accepted |
 | [0017](0017-suppliers.md)               | Suppliers and the ways to order                  | Accepted |
 | [0018](0018-supplier-prices.md)         | Supplier products and prices                     | Accepted |
+| [0019](0019-cost-of-the-stock.md)       | Cost of the stock                                | Accepted |

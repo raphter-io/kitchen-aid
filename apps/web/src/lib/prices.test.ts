@@ -3,6 +3,7 @@ import {
   byPrice,
   dayFromNow,
   describeChange,
+  formatAmount,
   formatDay,
   formatPrice,
   formatUnitPrice,
@@ -19,6 +20,10 @@ test.each([
   [0.25, "pc", "0,25 €/pièce"],
 ])("%d per %s reads « %s »", (price, unit, text) => {
   expect(plain(formatUnitPrice(price, unit))).toBe(text);
+});
+
+test("a sum of money is rounded to the cent", () => {
+  expect(plain(formatAmount(1234.567))).toBe("1 234,57 €");
 });
 
 test.each([

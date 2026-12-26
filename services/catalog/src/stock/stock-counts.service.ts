@@ -197,10 +197,12 @@ async function insertAdjustments(
   );
   await db.query(
     `INSERT INTO stock_movements (establishment_id, item_id, zone_id, quantity, movement_type,
-       source_type, source_id, occurred_at, actor_id, actor_type)
-     SELECT $1, item_id, zone_id, difference, 'adjustment', 'stock_count', $2, $3, $4, $5
+       source_type, source_id, occurred_at, actor_id, actor_type, unit_cost)
+     SELECT $1, a.item_id, a.zone_id, a.difference, 'adjustment', 'stock_count', $2, $3, $4, $5,
+       coalesce(c.last_paid, c.supplier_price)
      FROM unnest($6::uuid[], $7::uuid[], $8::numeric[]) a(item_id, zone_id, difference)
-     WHERE difference <> 0`,
+     LEFT JOIN item_costs($3, $6::uuid[]) c ON c.item_id = a.item_id
+     WHERE a.difference <> 0`,
     [
       access.establishment,
       countId,
