@@ -4,6 +4,7 @@ import { type FormEvent, useCallback, useState } from "react";
 import { type Item, type Recipe, read } from "../lib/api.ts";
 import { useAction, useIdempotencyKey, useLoad } from "../lib/hooks.ts";
 import { pictureOfCategory } from "../lib/pictures.ts";
+import { editPrice, parseSellingPrice } from "../lib/prices.ts";
 import { editQuantity, formatUnit, parseQuantity } from "../lib/quantities.ts";
 import { describeGross, newRow, type Row, readRows } from "../lib/recipes.ts";
 import { FindItem } from "./find-item.tsx";
@@ -17,8 +18,16 @@ export interface RecipeFields {
   yieldQuantity: number;
   method: string | null;
   isStocked: boolean;
+  /** Left out for a dish that is not sold by the piece or the portion. */
+  sellingPrice?: number | null;
+  vatRate?: string;
   lines: Extract<ReturnType<typeof readRows>, { lines: unknown }>["lines"];
 }
+
+/** A sauce kept by the kilo has no price on the menu. */
+const SOLD_BY = ["portion", "pc"];
+/** A meal eaten on the spot. */
+const USUAL_VAT = "fr-10";
 
 interface Props {
   /** The item that is made, or nothing to add it with its recipe. */
@@ -36,14 +45,15 @@ export function RecipeForm({ made, recipe, rows: saved = [], save, cancel }: Pro
   const [baseUnit, setBaseUnit] = useState(made?.baseUnit ?? "portion");
   const { data: lists, error: loadError } = useLoad(
     useCallback(async () => {
-      const [categories, { units }] = await Promise.all([
+      const [categories, { units, vatRates }] = await Promise.all([
         read(catalog.GET("/v1/categories")),
         read(catalog.GET("/v1/reference-data")),
       ]);
-      return { categories, units };
+      return { categories, units, vatRates };
     }, [catalog]),
   );
 
+  const isSold = SOLD_BY.includes(baseUnit);
   const change = (key: string, changed: Partial<Row>) =>
     setRows((all) => all.map((row) => (row.key === key ? { ...row, ...changed } : row)));
 
@@ -54,6 +64,11 @@ export function RecipeForm({ made, recipe, rows: saved = [], save, cancel }: Pro
     const yieldQuantity = parseQuantity(text("yield"));
     if (!yieldQuantity) {
       setError("Écris combien la recette en fait, comme 20.");
+      return;
+    }
+    const sellingPrice = parseSellingPrice(text("sellingPrice"));
+    if (Number.isNaN(sellingPrice)) {
+      setError("Le prix de vente n’est pas lisible. Écris-le comme 14,50, ou laisse vide.");
       return;
     }
     const written = readRows(rows);
@@ -69,6 +84,7 @@ export function RecipeForm({ made, recipe, rows: saved = [], save, cancel }: Pro
         yieldQuantity,
         method: text("method") || null,
         isStocked: text("isStocked") === "yes",
+        ...(isSold && { sellingPrice, vatRate: text("vatRate") }),
         lines: written.lines,
       }),
     );
@@ -179,6 +195,25 @@ export function RecipeForm({ made, recipe, rows: saved = [], save, cancel }: Pro
           Est servi tout de suite
         </label>
       </fieldset>
+      {isSold && (
+        <div className="pair">
+          <Field
+            label={baseUnit === "pc" ? "Prix de vente TTC (€), la pièce" : "Prix de vente TTC (€)"}
+            name="sellingPrice"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="Facultatif"
+            defaultValue={recipe && editPrice(recipe.sellingPrice)}
+          />
+          <Select label="TVA" name="vatRate" defaultValue={recipe?.vatRate ?? USUAL_VAT}>
+            {lists.vatRates.map(({ code, percentage }) => (
+              <option key={code} value={code}>
+                {percentage.toLocaleString("fr-FR")} %
+              </option>
+            ))}
+          </Select>
+        </div>
+      )}
       {error && <Notice>{error}</Notice>}
       <div className="actions">
         <button type="submit" className="button" disabled={busy}>

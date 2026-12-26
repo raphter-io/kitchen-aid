@@ -27,3 +27,4 @@ One record per choice that is costly to undo: the context, the decision and its 
 | [0021](0021-deliveries.md)              | Deliveries                                       | Accepted |
 | [0022](0022-recipes.md)                 | Recipes                                          | Accepted |
 | [0023](0023-productions.md)             | Productions                                      | Accepted |
+| [0024](0024-recipe-costs.md)            | Cost of a recipe                                 | Accepted |

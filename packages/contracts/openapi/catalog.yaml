@@ -1204,8 +1204,8 @@ paths:
         the others.
 
         Refused with 400 `unknown_item`, `not_produced`, `unknown_packaging`, `unknown_unit`,
-        `unit_not_convertible`, `quantity_too_small`, or `recipe_loop` when the recipe would end up
-        using itself. Refused with 409 `recipe_exists` when the item already has a recipe, and
+        `unit_not_convertible`, `quantity_too_small`, `unknown_vat_rate`, or `recipe_loop` when the
+        recipe would end up using itself. Refused with 409 `recipe_exists` when the item already has a recipe, and
         `name_taken` when another item has the name.
       parameters:
         - $ref: "#/components/parameters/idempotencyKey"
@@ -1332,6 +1332,24 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+  /v1/recipes/{recipeId}/cost:
+    get:
+      summary: What a recipe costs today, line by line
+      description: |
+        Needs `supplier.view`. In euros before VAT, at today's prices: nothing is stored. What was
+        already made keeps the cost of that day, in `/v1/productions`.
+      parameters:
+        - $ref: "#/components/parameters/recipeId"
+      responses:
+        "200":
+          description: The cost
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecipeCost" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /v1/recipes/{recipeId}/needs:
     get:
       summary: What a quantity takes, and what is missing
@@ -2327,6 +2345,16 @@ components:
             maxItems: 200,
             items: { $ref: "#/components/schemas/NewRecipeLine" },
           }
+        sellingPrice:
+          type: [number, "null"]
+          exclusiveMinimum: 0
+          multipleOf: 0.01
+          description: |
+            In euros, VAT included, for one base unit of the dish: a portion.
+        vatRate:
+          type: string
+          description: |
+            Code of the VAT rate of the sale. `fr-10`, a meal eaten on the spot, when absent.
     ChangeRecipe:
       type: object
       additionalProperties: false
@@ -2347,6 +2375,16 @@ components:
             maxItems: 200,
             items: { $ref: "#/components/schemas/NewRecipeLine" },
           }
+        sellingPrice:
+          type: [number, "null"]
+          exclusiveMinimum: 0
+          multipleOf: 0.01
+          description: |
+            In euros, VAT included, for one base unit of the dish: a portion.
+        vatRate:
+          type: string
+          description: |
+            Code of the VAT rate of the sale. `fr-10`, a meal eaten on the spot, for a new recipe.
     RecipeLine:
       type: object
       additionalProperties: false
@@ -2397,6 +2435,11 @@ components:
           revision,
           revisedAt,
           actor,
+          sellingPrice,
+          vatRate,
+          unitCost,
+          margin,
+          costRatio,
           archived,
           version,
         ]
@@ -2418,6 +2461,25 @@ components:
         revision: { type: integer, minimum: 1, description: Goes up when what it says changes }
         revisedAt: { type: string, format: date-time }
         actor: { $ref: "#/components/schemas/Actor" }
+        sellingPrice:
+          type: [number, "null"]
+          exclusiveMinimum: 0
+          multipleOf: 0.01
+          description: |
+            In euros, VAT included, for one base unit of the dish: a portion.
+        vatRate: { type: string, description: Code of the VAT rate of the sale }
+        unitCost:
+          type: [number, "null"]
+          description: |
+            What one base unit of the dish costs at today's prices, in euros before VAT, by the
+            recipe. Empty when the price of an ingredient is unknown, and without `supplier.view`.
+        margin:
+          type: [number, "null"]
+          description: |
+            The selling price before VAT less the cost, for one base unit. Empty without either.
+        costRatio:
+          type: [number, "null"]
+          description: "The cost divided by the selling price before VAT: 0.28 for 28 %"
         archived: { type: boolean }
         version: { type: integer, minimum: 1 }
     RecipePage:
@@ -2439,6 +2501,43 @@ components:
           { type: number, exclusiveMinimum: 0, description: "What it makes, in the base unit" }
         method: { type: [string, "null"], maxLength: 10000 }
         lines: { type: array, items: { $ref: "#/components/schemas/RecipeLine" } }
+    RecipeCost:
+      type: object
+      additionalProperties: false
+      required: [yieldQuantity, unitCost, lines, unpriced]
+      properties:
+        yieldQuantity: { type: number, description: "What the recipe makes, in the base unit" }
+        unitCost:
+          type: [number, "null"]
+          description: One base unit of the dish. Empty when `unpriced` is not.
+        lines:
+          type: array
+          description: In the order of the recipe
+          items:
+            type: object
+            additionalProperties: false
+            required: [itemId, name, baseUnit, quantity, unitCost, cost]
+            properties:
+              itemId: { type: string, format: uuid }
+              name: { type: string }
+              baseUnit: { type: string }
+              quantity: { type: number, description: What leaves the stock }
+              unitCost:
+                type: [number, "null"]
+                description: |
+                  One base unit: what was last paid, otherwise the supplier's price. By its own
+                  recipe for what is made here.
+              cost: { type: [number, "null"] }
+        unpriced:
+          type: array
+          description: What is bought without a known price, down to the sauces of the dish
+          items:
+            type: object
+            additionalProperties: false
+            required: [itemId, name]
+            properties:
+              itemId: { type: string, format: uuid }
+              name: { type: string }
     RecipeNeeds:
       type: object
       additionalProperties: false

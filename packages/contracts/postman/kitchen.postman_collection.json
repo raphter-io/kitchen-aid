@@ -1161,6 +1161,20 @@
           }
         },
         {
+          "name": "What a portion costs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/recipes/{{recipeId}}/cost",
+            "description": "At today's prices, line by line, with what lacks a price."
+          }
+        },
+        {
           "name": "What 20 portions take",
           "request": {
             "method": "GET",

@@ -13,6 +13,8 @@ const percent = new Intl.NumberFormat("fr-FR", {
   signDisplay: "exceptZero",
 });
 
+const wholePercent = new Intl.NumberFormat("fr-FR", { style: "percent" });
+
 /** A sum of money, to the cent. */
 export const formatAmount = (amount: number) => euros.format(amount);
 export const formatPrice = (price: number) => exactEuros.format(price);
@@ -48,6 +50,18 @@ export function parsePrice(text: string): number | null {
   const price = /^\d+(\.\d{1,4})?$/.test(compact) ? Number(compact) : Number.NaN;
   return price > 0 ? price : Number.NaN;
 }
+
+/** On a menu, to the cent. */
+export function parseSellingPrice(text: string): number | null {
+  const price = parsePrice(text);
+  return price !== null && Math.round(price * 100) / 100 !== price ? Number.NaN : price;
+}
+
+/** `14.5` is typed « 14,50 ». */
+export const editPrice = (price: number | null) => price?.toFixed(2).replace(".", ",") ?? "";
+
+/** `0.2836` reads « 28 % ». */
+export const formatRatio = (ratio: number) => wholePercent.format(ratio);
 
 /** The cheapest first, those without a price last. */
 export const byPrice = (a: { unitPrice: number | null }, b: { unitPrice: number | null }) =>
