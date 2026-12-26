@@ -2084,7 +2084,7 @@ export interface paths {
         };
         /**
          * Orders to suppliers
-         * @description The most recent first. Needs `order.prepare` or `order.send`. Follow `nextCursor` to read
+         * @description The most recent first. Needs `order.prepare`, `order.send` or `stock_movement.create`. Follow `nextCursor` to read
          *     the rest.
          */
         get: {
@@ -2168,7 +2168,7 @@ export interface paths {
         };
         /**
          * One order
-         * @description Needs `order.prepare` or `order.send`.
+         * @description Needs `order.prepare`, `order.send` or `stock_movement.create`.
          */
         get: {
             parameters: {
@@ -2293,6 +2293,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/purchase-orders/{orderId}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record what arrived of an order
+         * @description Needs `stock_movement.create`. Only what arrived enters the stock, at the price of the
+         *     order, or at the `price` of the invoice when it is another one. That price then becomes the
+         *     supplier's, which needs `supplier.manage`.
+         *
+         *     With `complete`, nothing more is expected, and every line that did not arrive yet has to be
+         *     named, with 0 if none of it came: 400 `line_missing` otherwise. Without it, the rest stays
+         *     on order. A delivery can still be added to a complete order.
+         *
+         *     A mistake is fixed by cancelling its movement, then recording the delivery again. Answers
+         *     409 `not_sent` for a draft or a cancelled order, 400 `unknown_packaging` for something that
+         *     was not ordered: record it as a `receipt`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Unique for each thing to add, such as a UUID */
+                    "Idempotency-Key": components["parameters"]["idempotencyKey"];
+                };
+                path: {
+                    orderId: components["parameters"]["orderId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewDelivery"];
+                };
+            };
+            responses: {
+                /** @description Recorded */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PurchaseOrder"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/purchase-orders/{orderId}/cancel": {
         parameters: {
             query?: never;
@@ -2305,7 +2369,8 @@ export interface paths {
         /**
          * Cancel an order
          * @description Needs `order.prepare` for a draft. Once sent, it needs `order.send` and a person. The
-         *     supplier is not told. Nothing of the order is expected any more.
+         *     supplier is not told. Nothing of the order is expected any more. Answers 409
+         *     `already_received` when part of it arrived.
          */
         post: {
             parameters: {
@@ -2635,6 +2700,8 @@ export interface components {
             minOrder: number | null;
             /** @description False once the supplier's sheet no longer offers it */
             orderable: boolean;
+            /** @description How many of that packaging arrived */
+            received: number;
         };
         OrderNeeds: {
             needs: {
@@ -2662,7 +2729,7 @@ export interface components {
             supplierId: string;
             supplierName: string;
             /** @enum {string} */
-            status: "draft" | "sent" | "cancelled";
+            status: "draft" | "sent" | "received" | "cancelled";
             /**
              * Format: date
              * @description The day it should be delivered
@@ -2681,6 +2748,11 @@ export interface components {
             /** @enum {string|null} */
             sentThrough: "website" | "email" | "phone" | null;
             sentBy: components["schemas"]["Actor"] | null;
+            /**
+             * Format: date-time
+             * @description Once nothing more is expected
+             */
+            receivedAt: string | null;
             version: number;
         };
         PurchaseOrderPage: {
@@ -2708,6 +2780,29 @@ export interface components {
             expectedOn?: string | null;
             note?: string | null;
             lines?: components["schemas"]["NewOrderLines"];
+        };
+        NewDelivery: {
+            version: number;
+            /**
+             * Format: date-time
+             * @description Now unless told otherwise
+             */
+            deliveredAt?: string;
+            /** @description Nothing more of the order is expected */
+            complete: boolean;
+            lines: {
+                /** Format: uuid */
+                packagingId: string;
+                /** @description How many of that packaging arrived */
+                quantity: number;
+                /** @description Of one packaging, in euros before VAT, when the invoice differs from the order */
+                price?: number;
+                /**
+                 * Format: uuid
+                 * @description Where it was put away
+                 */
+                zoneId?: string | null;
+            }[];
         };
         SendPurchaseOrder: {
             version: number;
@@ -3089,6 +3184,11 @@ export interface components {
             cancelledBy: string | null;
             /** Format: uuid */
             countId: string | null;
+            /**
+             * Format: uuid
+             * @description The order it was delivered for
+             */
+            orderId: string | null;
             actor: components["schemas"]["Actor"];
         };
         StockMovements: {
@@ -3122,7 +3222,7 @@ export interface components {
         categoryId: string;
         productId: string;
         orderId: string;
-        filterOrderStatus: "draft" | "sent" | "cancelled";
+        filterOrderStatus: "draft" | "sent" | "received" | "cancelled";
         filterSupplier: string;
         /** @description Only what costs more than before since that day */
         risenSince: string;

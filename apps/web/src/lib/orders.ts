@@ -10,6 +10,10 @@ export const CHANNELS: Readonly<Record<Channel, { label: string; done: string }>
   phone: { label: "Par téléphone", done: "par téléphone" },
 };
 
+/** How many are still to come. */
+export const missingFrom = ({ quantity, received }: Pick<OrderLine, "quantity" | "received">) =>
+  Math.max(0, rounded(quantity - received));
+
 /** The ways this supplier takes orders, the site first. All of them when nobody said. */
 export function channelsOf(
   supplier: Pick<Supplier, "takesOrdersOnline" | "contacts"> | undefined,

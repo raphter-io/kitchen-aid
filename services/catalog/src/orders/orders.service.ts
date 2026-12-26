@@ -3,9 +3,19 @@ import { ApiError, withScope } from "@app/shared";
 import { Inject, Injectable } from "@nestjs/common";
 import pg from "pg";
 import { actorOf, readCursor, toPage } from "../stock/history.ts";
+import { happenedAt } from "../stock/quantities.ts";
+import { checkZones, insert, usualZones } from "../stock/stock-movements.service.ts";
+import { recordPrice } from "../suppliers/products.service.ts";
 import { type Creation, change, create, updateRow } from "../writes.ts";
 import { linesOf } from "./lines.ts";
-import type { ChangedOrder, NewOrder, Order, OrderQuery, SentOrder } from "./orders.schemas.ts";
+import type {
+  ChangedOrder,
+  NewDelivery,
+  NewOrder,
+  Order,
+  OrderQuery,
+  SentOrder,
+} from "./orders.schemas.ts";
 
 const SELECT = `
   SELECT o.id, o.supplier_id AS "supplierId", s.name AS "supplierName", o.status,
@@ -13,7 +23,7 @@ const SELECT = `
     o.sent_at AS "sentAt", o.sent_through AS "sentThrough",
     CASE WHEN o.sent_by IS NOT NULL THEN json_build_object('type', 'user', 'id', o.sent_by, 'name',
       (SELECT u.display_name FROM user_replicas u WHERE u.user_id = o.sent_by)) END AS "sentBy",
-    o.version
+    o.received_at AS "receivedAt", o.version
   FROM purchase_orders o JOIN suppliers s ON s.id = o.supplier_id`;
 
 /** Orders to suppliers: prepared by anyone allowed to, agents included, and sent by a person. */
@@ -107,10 +117,43 @@ export class OrdersService {
     });
   }
 
+  /**
+   * Puts in stock what arrived, at the price of the order or of the invoice. Also once the order
+   * is complete: what was missing can still turn up, and a mistake be recorded again.
+   */
+  receive(access: AccessTokenClaims, id: string, creation: Creation<NewDelivery>): Promise<Order> {
+    const { version, deliveredAt, complete, lines } = creation.body;
+    const time = happenedAt(deliveredAt);
+    if (lines.some((it) => it.price !== undefined) && !managesPrices(access)) {
+      throw new ApiError(403, "forbidden", "Saying another price needs supplier.manage");
+    }
+    return create(this.#pool, access, creation, async (db) => {
+      const order = await readToChange(db, access, id, version);
+      if (order.status !== "sent" && order.status !== "received") {
+        throw new ApiError(409, "not_sent", "Only an order that was sent can be received");
+      }
+      const told = new Set(lines.map(({ packagingId }) => packagingId));
+      if (complete && order.lines.some((it) => !told.has(it.packagingId) && !it.received)) {
+        throw new ApiError(400, "line_missing", "Say how much arrived of each line, 0 included");
+      }
+      await putInStock(db, access, id, time, lines);
+      for (const { packagingId, price } of lines) {
+        if (price !== undefined) await recordInvoicePrice(db, access, packagingId, price, time);
+      }
+      await updateRow(db, "purchase_orders", id, {
+        ...(complete && { status: "received", received_at: time }),
+      });
+      return read(db, access, id);
+    });
+  }
+
   /** Nothing of it is expected any more. Once sent, calling it off is a person's decision too. */
   cancel(access: AccessTokenClaims, id: string, version: number): Promise<Order> {
     return change(this.#pool, access, async (db) => {
       const order = await readToChange(db, access, id, version);
+      if (order.lines.some(({ received }) => received > 0)) {
+        throw new ApiError(409, "already_received", "Part of it arrived: complete it instead");
+      }
       if (order.status === "sent") {
         refuseAgents(access);
         if (!access.permissions.includes("order.send")) {
@@ -209,5 +252,93 @@ async function replaceLines(
       "unknown_packaging",
       "This supplier has no such packaging, or it cannot be ordered",
     );
+  }
+}
+
+const managesPrices = ({ permissions }: AccessTokenClaims) =>
+  permissions.includes("supplier.manage");
+
+async function putInStock(
+  db: pg.PoolClient,
+  access: AccessTokenClaims,
+  orderId: string,
+  time: Date,
+  lines: NewDelivery["lines"],
+): Promise<void> {
+  const { rows } = await db.query<{
+    id: string;
+    itemId: string;
+    base: string;
+    price: number | null;
+    archived: boolean;
+  }>(
+    `SELECT l.id, p.item_id AS "itemId", round(l.base_quantity * told.quantity, 3) AS base,
+       l.price::float AS price, i.archived_at IS NOT NULL AS archived
+     FROM unnest($2::uuid[], $3::numeric[])
+       WITH ORDINALITY AS told(packaging_id, quantity, position)
+     JOIN purchase_order_lines l ON l.order_id = $1 AND l.packaging_id = told.packaging_id
+     JOIN supplier_product_packagings k ON k.id = l.packaging_id
+     JOIN supplier_products p ON p.id = k.product_id
+     JOIN items i ON i.id = p.item_id
+     ORDER BY told.position`,
+    [orderId, lines.map((it) => it.packagingId), lines.map((it) => it.quantity)],
+  );
+  if (rows.length !== lines.length) {
+    throw new ApiError(400, "unknown_packaging", "This order has no such line");
+  }
+  const zoneIds = lines.flatMap(({ zoneId }) => zoneId ?? []);
+  await checkZones(db, zoneIds);
+  const usual = await usualZones(
+    db,
+    rows.map(({ itemId }) => itemId),
+  );
+  const arrived = rows.flatMap(({ id, itemId, base, price, archived }, index) => {
+    const line = lines[index];
+    if (!line?.quantity) return [];
+    if (archived) throw new ApiError(400, "unknown_item", `Archived since (item ${itemId})`);
+    const paid = line.price ?? price;
+    return [
+      {
+        itemId,
+        zoneId: line.zoneId ?? usual.get(itemId) ?? null,
+        quantity: base,
+        transferId: null,
+        orderLineId: id,
+        ...(paid !== null && { totalPrice: paid * line.quantity }),
+      },
+    ];
+  });
+  if (arrived.length > 0) await insert(db, access, "receipt", time, arrived);
+}
+
+/**
+ * The price on the invoice becomes the supplier's, from the day of the delivery. The packaging
+ * that tells the price of the product follows, when it is another one: a box of 6 at 18 makes
+ * the bottle 3.
+ */
+async function recordInvoicePrice(
+  db: pg.PoolClient,
+  access: AccessTokenClaims,
+  packagingId: string,
+  price: number,
+  time: Date,
+): Promise<void> {
+  const { rows } = await db.query<{ id: string; price: string; day: string }>(
+    `SELECT k.id, round($2::numeric * k.base_quantity / ordered.base_quantity, 4) AS price,
+       service_day($3)::text AS day
+     FROM supplier_product_packagings ordered
+     JOIN supplier_product_packagings k ON k.product_id = ordered.product_id
+       AND k.archived_at IS NULL AND (k.id = ordered.id OR k.is_invoice_unit)
+     WHERE ordered.id = $1`,
+    [packagingId, price, time],
+  );
+  for (const it of rows) {
+    if (Number(it.price) === 0) continue; // too small to be a price
+    await recordPrice(db, access, {
+      packagingId: it.id,
+      price: Number(it.price),
+      validFrom: it.day,
+      source: "invoice",
+    });
   }
 }

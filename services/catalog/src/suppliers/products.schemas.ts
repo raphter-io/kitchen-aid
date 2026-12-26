@@ -3,7 +3,7 @@ import { flag, name, quantity, version } from "../fields.ts";
 import { pageQuery } from "../stock/history.ts";
 
 /** Before VAT, at most 4 decimals, which is what the database keeps. */
-const price = z.number().positive().max(1_000_000).multipleOf(0.0001);
+export const price = z.number().positive().max(1_000_000).multipleOf(0.0001);
 
 const packaging = z.strictObject({
   /** Of a packaging to keep. Without it, the packaging is added. */

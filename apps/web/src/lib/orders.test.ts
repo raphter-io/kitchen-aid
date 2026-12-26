@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import {
   channelsOf,
   mailLink,
+  missingFrom,
   otherRows,
   type Row,
   stepRow,
@@ -41,6 +42,12 @@ test.each([
   ["0,5", 1, { orderMultiple: 0.1 }, "0,6"],
 ] as const)("from « %s », a step of %d with %o types « %s »", (text, direction, rules, next) => {
   expect(stepRow(row({ ...rules, text }), direction)).toBe(next);
+});
+
+test("what is still to come never goes below zero", () => {
+  expect(missingFrom({ quantity: 3, received: 1 })).toBe(2);
+  expect(missingFrom({ quantity: 0.3, received: 0.1 })).toBe(0.2);
+  expect(missingFrom({ quantity: 3, received: 4 })).toBe(0);
 });
 
 test("a quantity the supplier may refuse is pointed out, not blocked", () => {

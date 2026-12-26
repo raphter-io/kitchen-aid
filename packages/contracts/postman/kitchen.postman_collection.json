@@ -957,6 +957,71 @@
           ]
         },
         {
+          "name": "Record what arrived",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/purchase-orders/{{orderId}}/deliveries",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{orderVersion}},\n  \"complete\": true,\n  \"lines\": [{ \"packagingId\": \"{{supplierBoxId}}\", \"quantity\": 2 }]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Only what arrived enters the stock. `complete` says that nothing more is expected."
+          }
+        },
+        {
+          "name": "Prepare another order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/purchase-orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplierId\": \"{{supplierId}}\",\n  \"lines\": [\n    {\n      \"packagingId\": \"{{supplierBoxId}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"orderId\", pm.response.json().id);",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"orderVersion\", pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Cancel the order",
           "request": {
             "method": "POST",

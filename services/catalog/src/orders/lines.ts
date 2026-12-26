@@ -16,7 +16,8 @@ const LINE = `
   round(asked.price * l.quantity, 2)::float AS total,
   k.order_multiple::float AS "orderMultiple", k.min_order::float AS "minOrder",
   k.is_ordered AND k.archived_at IS NULL AND p.archived_at IS NULL AND s.archived_at IS NULL
-    AND i.archived_at IS NULL AS orderable`;
+    AND i.archived_at IS NULL AS orderable,
+  round(arrived.quantity / coalesce(l.base_quantity, k.base_quantity), 3)::float AS received`;
 
 const JOINS = `
   JOIN supplier_product_packagings k ON k.id = l.packaging_id
@@ -25,7 +26,9 @@ const JOINS = `
   JOIN items i ON i.id = p.item_id
   LEFT JOIN current_supplier_prices c ON c.packaging_id = k.id
   CROSS JOIN LATERAL (SELECT CASE WHEN $1 THEN
-    CASE WHEN l.packaging_label IS NULL THEN c.price ELSE l.price END END AS price) asked`;
+    CASE WHEN l.packaging_label IS NULL THEN c.price ELSE l.price END END AS price) asked
+  CROSS JOIN LATERAL (SELECT coalesce(sum(m.quantity), 0) AS quantity FROM stock_movements m
+    WHERE m.source_id = l.id AND m.source_type = 'purchase_order_line') arrived`;
 
 /** Lines that are not in an order yet. */
 export async function describeLines(
@@ -35,7 +38,7 @@ export async function describeLines(
 ): Promise<OrderLine[]> {
   const { rows } = await db.query<OrderLine>(
     `SELECT ${LINE} FROM (
-       SELECT *, NULL::text AS packaging_label, NULL::numeric AS base_quantity,
+       SELECT *, NULL::uuid AS id, NULL::text AS packaging_label, NULL::numeric AS base_quantity,
          NULL::numeric AS price
        FROM unnest($2::uuid[], $3::numeric[]) x(packaging_id, quantity)
      ) l ${JOINS}`,

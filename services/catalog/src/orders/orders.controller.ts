@@ -16,7 +16,14 @@ import { CurrentAccess, RequireOneOf } from "../access/token.guard.ts";
 import { versionOnly } from "../fields.ts";
 import { IdempotencyKey } from "../writes.ts";
 import { NeedsService } from "./needs.service.ts";
-import { changedOrder, needQuery, newOrder, orderQuery, sentOrder } from "./orders.schemas.ts";
+import {
+  changedOrder,
+  needQuery,
+  newDelivery,
+  newOrder,
+  orderQuery,
+  sentOrder,
+} from "./orders.schemas.ts";
 import { OrdersService } from "./orders.service.ts";
 
 @Controller("v1")
@@ -38,13 +45,13 @@ export class OrdersController {
     return this.#needs.list(access, parseBody(needQuery, query).supplierId);
   }
 
-  @RequireOneOf("order.prepare", "order.send")
+  @RequireOneOf("order.prepare", "order.send", "stock_movement.create")
   @Get("purchase-orders")
   list(@CurrentAccess() access: AccessTokenClaims, @Query() query: unknown) {
     return this.#orders.list(access, parseBody(orderQuery, query));
   }
 
-  @RequireOneOf("order.prepare", "order.send")
+  @RequireOneOf("order.prepare", "order.send", "stock_movement.create")
   @Get("purchase-orders/:orderId")
   get(@CurrentAccess() access: AccessTokenClaims, @Param("orderId", ParseUUIDPipe) id: string) {
     return this.#orders.get(access, id);
@@ -80,6 +87,18 @@ export class OrdersController {
     @Body() body: unknown,
   ) {
     return this.#orders.send(access, id, parseBody(sentOrder, body));
+  }
+
+  @RequireOneOf("stock_movement.create")
+  @Post("purchase-orders/:orderId/deliveries")
+  receive(
+    @CurrentAccess() access: AccessTokenClaims,
+    @Param("orderId", ParseUUIDPipe) id: string,
+    @IdempotencyKey() key: string,
+    @Body() body: unknown,
+  ) {
+    const creation = { key, target: `delivery of ${id}`, body: parseBody(newDelivery, body) };
+    return this.#orders.receive(access, id, creation);
   }
 
   @RequireOneOf("order.prepare", "order.send")

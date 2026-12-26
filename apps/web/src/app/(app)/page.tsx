@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useCallback, useState } from "react";
 import { Icon } from "../../components/icon.tsx";
 import { useKitchen } from "../../components/kitchen.tsx";
+import { ExpectedDeliveries } from "../../components/order-list.tsx";
 import { ItemPicture, Notice, Picture, ZONE_TYPES, ZoneLink } from "../../components/ui.tsx";
 import { read } from "../../lib/api.ts";
 import { useLoad } from "../../lib/hooks.ts";
@@ -74,6 +75,7 @@ function Dashboard() {
             </Link>
           ))}
       </nav>
+      {can("stock_movement.create") && <ExpectedDeliveries />}
       {can("stock.view") && <LowStock />}
       <h2>Par zone</h2>
       {error && <Notice>{error}</Notice>}

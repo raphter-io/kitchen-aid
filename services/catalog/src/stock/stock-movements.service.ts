@@ -56,6 +56,8 @@ const SELECT = `
     m.reverses_id AS cancels,
     (SELECT r.id FROM stock_movements r WHERE r.reverses_id = m.id) AS "cancelledBy",
     CASE WHEN m.source_type = 'stock_count' THEN m.source_id END AS "countId",
+    CASE WHEN m.source_type = 'purchase_order_line' THEN
+      (SELECT l.order_id FROM purchase_order_lines l WHERE l.id = m.source_id) END AS "orderId",
     ${actorOf("m")}
   FROM stock_movements m JOIN items i ON i.id = m.item_id`;
 
@@ -67,6 +69,8 @@ interface Row {
   transferId: string | null;
   /** What was paid for all of it, when it was said. */
   totalPrice?: number | undefined;
+  /** The line of an order it was delivered for. */
+  orderLineId?: string;
 }
 
 @Injectable()
@@ -141,8 +145,9 @@ export class StockMovementsService {
       }
       const { rows: added } = await db.query<{ id: string }>(
         `INSERT INTO stock_movements (establishment_id, item_id, zone_id, quantity, movement_type,
-           unit_cost, transfer_group_id, reverses_id, occurred_at, actor_id, actor_type)
+           unit_cost, source_type, source_id, transfer_group_id, reverses_id, occurred_at, actor_id, actor_type)
          SELECT establishment_id, item_id, zone_id, -quantity, movement_type, unit_cost,
+           source_type, source_id,
            CASE WHEN transfer_group_id IS NOT NULL THEN $2::uuid END, id, occurred_at, $3, $4
          FROM stock_movements WHERE id = $1 OR transfer_group_id = $5 RETURNING id`,
         [id, randomUUID(), access.sub, access.actor, movement.transferId],
@@ -166,7 +171,7 @@ export class StockMovementsService {
   }
 }
 
-async function checkZones(db: pg.PoolClient, zoneIds: string[]): Promise<void> {
+export async function checkZones(db: pg.PoolClient, zoneIds: string[]): Promise<void> {
   const wanted = [...new Set(zoneIds)];
   const { rowCount } = await db.query(
     "SELECT FROM storage_zones WHERE id = ANY ($1::uuid[]) AND archived_at IS NULL",
@@ -178,7 +183,10 @@ async function checkZones(db: pg.PoolClient, zoneIds: string[]): Promise<void> {
 }
 
 /** The zone of each item that is kept in one zone only: no need to say it. */
-async function usualZones(db: pg.PoolClient, itemIds: string[]): Promise<Map<string, string>> {
+export async function usualZones(
+  db: pg.PoolClient,
+  itemIds: string[],
+): Promise<Map<string, string>> {
   const { rows } = await db.query<{ itemId: string; zoneId: string }>(
     `SELECT s.item_id AS "itemId", (array_agg(s.zone_id))[1] AS "zoneId"
      FROM item_storage_zones s JOIN storage_zones z ON z.id = s.zone_id AND z.archived_at IS NULL
@@ -193,7 +201,7 @@ async function usualZones(db: pg.PoolClient, itemIds: string[]): Promise<Map<str
  * change the past. A delivery is taken at the price paid, otherwise at the supplier's. What goes
  * out is worth what was last paid.
  */
-async function insert(
+export async function insert(
   db: pg.PoolClient,
   access: AccessTokenClaims,
   type: string,
@@ -205,14 +213,18 @@ async function insert(
   }
   const { rows: added } = await db.query<{ id: string }>(
     `INSERT INTO stock_movements (establishment_id, movement_type, occurred_at, actor_id,
-       actor_type, item_id, zone_id, quantity, transfer_group_id, unit_cost)
+       actor_type, item_id, zone_id, quantity, transfer_group_id, unit_cost,
+       source_type, source_id)
      SELECT $1, $2, $3, $4, $5, l.item_id, l.zone_id, l.quantity, l.transfer_id,
        CASE WHEN $2 = 'receipt'
          THEN coalesce(l.total_price / l.quantity, c.supplier_price, c.last_paid)
          ELSE coalesce(c.last_paid, c.supplier_price)
-       END
-     FROM unnest($6::uuid[], $7::uuid[], $8::numeric[], $9::uuid[], $10::numeric[])
-       WITH ORDINALITY AS l(item_id, zone_id, quantity, transfer_id, total_price, position)
+       END,
+       CASE WHEN l.order_line_id IS NOT NULL THEN 'purchase_order_line' END, l.order_line_id
+     FROM unnest($6::uuid[], $7::uuid[], $8::numeric[], $9::uuid[], $10::numeric[],
+         $11::uuid[])
+       WITH ORDINALITY AS l(item_id, zone_id, quantity, transfer_id, total_price, order_line_id,
+         position)
      LEFT JOIN item_costs($3, $6::uuid[]) c ON c.item_id = l.item_id
      ORDER BY l.position RETURNING id`,
     [
@@ -226,6 +238,7 @@ async function insert(
       rows.map((row) => row.quantity),
       rows.map((row) => row.transferId),
       rows.map((row) => row.totalPrice ?? null),
+      rows.map((row) => row.orderLineId ?? null),
     ],
   );
   return readAll(db, access, added);

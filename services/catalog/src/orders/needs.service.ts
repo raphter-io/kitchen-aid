@@ -37,7 +37,9 @@ export class NeedsService {
            SELECT item_id, sum(quantity) AS stock
            FROM stock_at(now(), $1::uuid[]) GROUP BY item_id
          ), ordered AS (
-           SELECT p.item_id, sum(l.quantity * coalesce(l.base_quantity, k.base_quantity)) AS quantity
+           SELECT p.item_id, sum(greatest(l.quantity * coalesce(l.base_quantity, k.base_quantity)
+             - (SELECT coalesce(sum(m.quantity), 0) FROM stock_movements m
+                WHERE m.source_id = l.id AND m.source_type = 'purchase_order_line'), 0)) AS quantity
            FROM purchase_orders o JOIN purchase_order_lines l ON l.order_id = o.id
            JOIN supplier_product_packagings k ON k.id = l.packaging_id
            JOIN supplier_products p ON p.id = k.product_id

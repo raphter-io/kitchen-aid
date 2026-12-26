@@ -1004,7 +1004,7 @@ paths:
     get:
       summary: Orders to suppliers
       description: |
-        The most recent first. Needs `order.prepare` or `order.send`. Follow `nextCursor` to read
+        The most recent first. Needs `order.prepare`, `order.send` or `stock_movement.create`. Follow `nextCursor` to read
         the rest.
       parameters:
         - $ref: "#/components/parameters/filterOrderStatus"
@@ -1046,7 +1046,7 @@ paths:
     get:
       summary: One order
       description: |
-        Needs `order.prepare` or `order.send`.
+        Needs `order.prepare`, `order.send` or `stock_movement.create`.
       parameters:
         - $ref: "#/components/parameters/orderId"
       responses:
@@ -1109,12 +1109,48 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+  /v1/purchase-orders/{orderId}/deliveries:
+    post:
+      summary: Record what arrived of an order
+      description: |
+        Needs `stock_movement.create`. Only what arrived enters the stock, at the price of the
+        order, or at the `price` of the invoice when it is another one. That price then becomes the
+        supplier's, which needs `supplier.manage`.
+
+        With `complete`, nothing more is expected, and every line that did not arrive yet has to be
+        named, with 0 if none of it came: 400 `line_missing` otherwise. Without it, the rest stays
+        on order. A delivery can still be added to a complete order.
+
+        A mistake is fixed by cancelling its movement, then recording the delivery again. Answers
+        409 `not_sent` for a draft or a cancelled order, 400 `unknown_packaging` for something that
+        was not ordered: record it as a `receipt`.
+      parameters:
+        - $ref: "#/components/parameters/orderId"
+        - $ref: "#/components/parameters/idempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewDelivery" }
+      responses:
+        "201":
+          description: Recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PurchaseOrder" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
   /v1/purchase-orders/{orderId}/cancel:
     post:
       summary: Cancel an order
       description: |
         Needs `order.prepare` for a draft. Once sent, it needs `order.send` and a person. The
-        supplier is not told. Nothing of the order is expected any more.
+        supplier is not told. Nothing of the order is expected any more. Answers 409
+        `already_received` when part of it arrived.
       parameters:
         - $ref: "#/components/parameters/orderId"
       requestBody:
@@ -1149,7 +1185,11 @@ components:
     productId: { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
     orderId: { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
     filterOrderStatus:
-      { name: status, in: query, schema: { type: string, enum: [draft, sent, cancelled] } }
+      {
+        name: status,
+        in: query,
+        schema: { type: string, enum: [draft, sent, received, cancelled] },
+      }
     filterSupplier: { name: supplierId, in: query, schema: { type: string, format: uuid } }
     risenSince:
       {
@@ -1577,6 +1617,7 @@ components:
           orderMultiple,
           minOrder,
           orderable,
+          received,
         ]
       properties:
         packagingId: { type: string, format: uuid }
@@ -1600,6 +1641,7 @@ components:
         minOrder: { type: [number, "null"] }
         orderable:
           { type: boolean, description: "False once the supplier's sheet no longer offers it" }
+        received: { type: number, description: "How many of that packaging arrived" }
     OrderNeeds:
       type: object
       additionalProperties: false
@@ -1642,13 +1684,14 @@ components:
           sentAt,
           sentThrough,
           sentBy,
+          receivedAt,
           version,
         ]
       properties:
         id: { type: string, format: uuid }
         supplierId: { type: string, format: uuid }
         supplierName: { type: string }
-        status: { type: string, enum: [draft, sent, cancelled] }
+        status: { type: string, enum: [draft, sent, received, cancelled] }
         expectedOn:
           { type: [string, "null"], format: date, description: The day it should be delivered }
         note: { type: [string, "null"], description: For the supplier }
@@ -1663,6 +1706,8 @@ components:
         sentThrough: { type: [string, "null"], enum: [website, email, phone, null] }
         sentBy:
           anyOf: [{ $ref: "#/components/schemas/Actor" }, { type: "null" }]
+        receivedAt:
+          { type: [string, "null"], format: date-time, description: Once nothing more is expected }
         version: { type: integer, minimum: 1 }
     PurchaseOrderPage:
       type: object
@@ -1701,6 +1746,32 @@ components:
         expectedOn: { type: [string, "null"], format: date }
         note: { type: [string, "null"], minLength: 1, maxLength: 1000 }
         lines: { $ref: "#/components/schemas/NewOrderLines" }
+    NewDelivery:
+      type: object
+      additionalProperties: false
+      required: [version, complete, lines]
+      properties:
+        version: { type: integer, minimum: 1 }
+        deliveredAt: { type: string, format: date-time, description: Now unless told otherwise }
+        complete: { type: boolean, description: Nothing more of the order is expected }
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: object
+            additionalProperties: false
+            required: [packagingId, quantity]
+            properties:
+              packagingId: { type: string, format: uuid }
+              quantity:
+                { type: number, minimum: 0, description: How many of that packaging arrived }
+              price:
+                type: number
+                exclusiveMinimum: 0
+                description: |
+                  Of one packaging, in euros before VAT, when the invoice differs from the order
+              zoneId: { type: [string, "null"], format: uuid, description: Where it was put away }
     SendPurchaseOrder:
       type: object
       additionalProperties: false
@@ -2147,6 +2218,7 @@ components:
           cancels,
           cancelledBy,
           countId,
+          orderId,
           actor,
         ]
       properties:
@@ -2173,6 +2245,8 @@ components:
         cancels: { type: [string, "null"], format: uuid }
         cancelledBy: { type: [string, "null"], format: uuid }
         countId: { type: [string, "null"], format: uuid }
+        orderId:
+          { type: [string, "null"], format: uuid, description: The order it was delivered for }
         actor: { $ref: "#/components/schemas/Actor" }
     StockMovements:
       type: object
