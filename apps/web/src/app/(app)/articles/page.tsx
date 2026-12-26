@@ -25,7 +25,14 @@ export default function ItemsPage() {
   const archived = params.get("archives") === "1";
   // Coming from a shortcut: the next step is to say which item it is about.
   const movement = readMovementType(params.get("noter"));
-  const title = movement ? MOVEMENTS[movement].question : "Articles";
+  // Coming from a supplier: the next step is to say which item it sells.
+  const soldBy = params.get("vendu-par");
+  const choosing = Boolean(movement ?? soldBy);
+  const title = movement
+    ? MOVEMENTS[movement].question
+    : soldBy
+      ? "Quel article vend-il ?"
+      : "Articles";
   const [typed, setTyped] = useState(search);
   const more = useAction();
   const seesStock = can("stock.view");
@@ -108,7 +115,7 @@ export default function ItemsPage() {
     <>
       <title>{title}</title>
       <h1>{archived ? "Articles archivés" : title}</h1>
-      {can("item.create") && !archived && !movement && (
+      {can("item.create") && !archived && !choosing && (
         <Link href="/articles/nouveau" className="button">
           Ajouter un article
         </Link>
@@ -159,7 +166,13 @@ export default function ItemsPage() {
       <ul className="rows">
         {page?.items.map((item) => (
           <li key={item.id}>
-            <Link href={`/articles/${item.id}${movement ? `?noter=${movement}` : ""}`}>
+            <Link
+              href={
+                soldBy
+                  ? `/produits/nouveau?article=${item.id}&fournisseur=${soldBy}`
+                  : `/articles/${item.id}${movement ? `?noter=${movement}` : ""}`
+              }
+            >
               <ItemPicture item={item} zones={lists?.zones} categories={lists?.categories} />
               <strong>{item.name}</strong>
               <span className="places">
@@ -187,7 +200,7 @@ export default function ItemsPage() {
           Voir la suite
         </button>
       )}
-      {!movement && (
+      {!choosing && (
         <button
           type="button"
           className="link"

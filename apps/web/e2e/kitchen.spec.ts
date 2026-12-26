@@ -253,6 +253,60 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     );
   });
 
+  await test.step("what suppliers sell, and what went up", async () => {
+    await page.getByRole("link", { name: /^Grossiste du port/ }).click();
+    await page.getByRole("link", { name: "Ajouter un produit" }).click();
+    await expect(heading(page, "Quel article vend-il ?")).toBeVisible();
+    await page.getByRole("link", { name: /Beurre doux/ }).click();
+    await expect(page.getByLabel("Vendu par le fournisseur")).toContainText("Grossiste du port");
+    const first = page.getByRole("group", { name: "Conditionnement 1" });
+    await first.getByLabel("Vendu par").fill("Plaquette");
+    await first.getByLabel("Contient (g)").fill("250");
+    await first.getByLabel("Prix HT (€)").fill("deux");
+    await first.getByLabel("Se commande ainsi").uncheck();
+    await page.getByRole("button", { name: "Ajouter une autre façon de le vendre" }).click();
+    const second = page.getByRole("group", { name: "Conditionnement 2" });
+    await second.getByLabel("Vendu par").fill("Carton de 20");
+    await second.getByLabel("Contient (g)").fill("5000");
+    await page.getByRole("button", { name: "Ajouter le produit" }).click();
+    await expect(page.getByText("Le prix de « Plaquette » n’est pas lisible")).toBeVisible();
+    await first.getByLabel("Prix HT (€)").fill("2");
+    await page.getByRole("button", { name: "Ajouter le produit" }).click();
+    await expect(page.getByText("8,00 €/kg")).toBeVisible();
+
+    // A price of last week, then today's: it went up.
+    const newPrice = async (price: string, daysAgo: number) => {
+      await page.getByRole("button", { name: "Noter un nouveau prix" }).click();
+      await page.getByLabel("Prix HT (€)").fill(price);
+      const day = new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10);
+      await page.getByLabel("À partir du").fill(day);
+      await page.getByRole("button", { name: "Noter", exact: true }).click();
+      await expect(page.getByRole("button", { name: "Noter un nouveau prix" })).toBeVisible();
+    };
+    await newPrice("1,60", 7);
+    await expect(page.locator(".big")).toContainText("+25 %");
+
+    await page.getByRole("link", { name: "Retour" }).click();
+    const rises = page.getByRole("region", { name: "A augmenté depuis 30 jours" });
+    await expect(rises.getByRole("link", { name: /Beurre doux.*\+25 %/ })).toBeVisible();
+
+    // The same item elsewhere, cheaper.
+    await navigation.getByRole("link", { name: "Articles" }).click();
+    await page.getByRole("link", { name: /Beurre doux/ }).click();
+    await page.getByRole("link", { name: "Ajouter un fournisseur et son prix" }).click();
+    await page.getByLabel("Nom chez le fournisseur").fill("Beurre en motte");
+    await page.getByLabel("Vendu par", { exact: true }).fill("Motte");
+    await page.getByLabel("Contient (g)").fill("10000");
+    await page.getByLabel("Prix HT (€)").fill("70");
+    await page.getByRole("button", { name: "Ajouter le produit" }).click();
+    await page.getByRole("link", { name: "Beurre doux", exact: true }).click();
+    const offers = page.getByRole("region", { name: "Prix" }).getByRole("listitem");
+    await expect(offers.first()).toContainText("Beurre en motte");
+    await expect(offers.first()).toContainText("Le moins cher");
+    await expect(offers.first()).toContainText("7,00 €/kg");
+    await expect(offers.last()).toContainText("8,00 €/kg");
+  });
+
   await test.step("an agent counts with its own access, until it is withdrawn", async () => {
     await page.getByRole("link", { name: "Compte de Camille" }).click();
     await page.getByRole("link", { name: "Gérer les accès des agents" }).click();
