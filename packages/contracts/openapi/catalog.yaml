@@ -725,7 +725,8 @@ paths:
         What happened before the last count of a place does not change its stock.
 
         Each movement keeps the cost of its goods at that time. For a receipt: `totalPrice`,
-        otherwise the supplier's price of that day. For what goes out: the last price paid.
+        otherwise the supplier's price of that day. For what goes out: the last price paid, or
+        what the ingredients cost for something made here.
 
         Refused with the same codes as a count, and `quantity_too_small`.
       parameters:
@@ -777,8 +778,8 @@ paths:
         Needs `stock_movement.create`. Adds the opposite movement, dated like the first: nothing
         is erased. Both halves of a transfer are cancelled together.
 
-        Answers 409 with `already_cancelled`, or `not_cancellable` for the gap of a count or for
-        a cancellation.
+        Answers 409 with `already_cancelled`, `not_cancellable` for the gap of a count or for a
+        cancellation, or `part_of_production`: cancel the whole production instead.
       parameters:
         - $ref: "#/components/parameters/movementId"
       responses:
@@ -1331,6 +1332,128 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+  /v1/recipes/{recipeId}/needs:
+    get:
+      summary: What a quantity takes, and what is missing
+      description: |
+        Needs `recipe.view` or `stock_movement.create`. Changes nothing.
+
+        Answers 409 with `archived`, and 400 with the codes of a quantity: `unknown_packaging`,
+        `unknown_unit`, `unit_not_convertible`, `quantity_too_small`, `quantity_too_large`.
+      parameters:
+        - $ref: "#/components/parameters/recipeId"
+        - name: quantity
+          in: query
+          required: true
+          schema: { type: number, exclusiveMinimum: 0 }
+          description: How much is made, in the base unit of the dish unless told otherwise
+        - { name: packagingId, in: query, schema: { type: string, format: uuid } }
+        - { name: unit, in: query, schema: { type: string }, description: Code of a unit }
+      responses:
+        "200":
+          description: The ingredients, in the order of the recipe
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecipeNeeds" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/productions:
+    get:
+      summary: What was made, the most recent first
+      description: |
+        Needs `stock_movement.view` or `stock_movement.create`. Follow `nextCursor` to read
+        the rest.
+      parameters:
+        - {
+            name: recipeId,
+            in: query,
+            schema: { type: string, format: uuid },
+            description: Only what was made with this recipe,
+          }
+        - $ref: "#/components/parameters/cursor"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: One page of productions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductionPage" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Record what was made
+      description: |
+        Needs `stock_movement.create`. The ingredients leave the stock in the proportions of the
+        recipe, and the dish enters it, all or nothing.
+
+        `used` corrects the recipe where the cook did otherwise. An ingredient that it does not
+        name is taken as the recipe says.
+
+        Something missing is never a reason to refuse: `/v1/recipes/{recipeId}/needs` tells it
+        beforehand, and the stock becomes negative until the delivery is recorded.
+
+        Answers 409 with `archived`, or `ingredient_archived` when the recipe uses an item that
+        was archived since and `used` does not set it to 0. Answers 400 with the codes of a
+        movement, `recipe_loop` when `used` names the dish itself, and `nothing_to_record`.
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewProduction" }
+      responses:
+        "201":
+          description: Recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Production" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/productions/{productionId}:
+    get:
+      summary: Something that was made
+      description: |
+        Needs `stock_movement.view` or `stock_movement.create`.
+      parameters:
+        - $ref: "#/components/parameters/productionId"
+      responses:
+        "200":
+          description: The production
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Production" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/productions/{productionId}/cancel:
+    post:
+      summary: Cancel a production
+      description: |
+        Needs `stock_movement.create`. Puts the ingredients back and takes the dish out, by
+        opposite movements: nothing is erased. Answers 409 with `already_cancelled`.
+      parameters:
+        - $ref: "#/components/parameters/productionId"
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Production" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     accessToken:
@@ -1347,6 +1470,8 @@ components:
     productId: { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
     orderId: { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
     recipeId: { name: recipeId, in: path, required: true, schema: { type: string, format: uuid } }
+    productionId:
+      { name: productionId, in: path, required: true, schema: { type: string, format: uuid } }
     filterMade:
       {
         name: itemId,
@@ -2314,6 +2439,127 @@ components:
           { type: number, exclusiveMinimum: 0, description: "What it makes, in the base unit" }
         method: { type: [string, "null"], maxLength: 10000 }
         lines: { type: array, items: { $ref: "#/components/schemas/RecipeLine" } }
+    RecipeNeeds:
+      type: object
+      additionalProperties: false
+      required: [recipeId, revision, quantity, lines]
+      properties:
+        recipeId: { type: string, format: uuid }
+        revision: { type: integer, minimum: 1 }
+        quantity: { type: number, description: "What is made, in the base unit of the dish" }
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            description: An item that the recipe names twice is added up. Quantities in its base unit.
+            required: [itemId, name, baseUnit, quantity, stock, missing, recipeId, archived]
+            properties:
+              itemId: { type: string, format: uuid }
+              name: { type: string }
+              baseUnit: { type: string }
+              quantity: { type: number, description: What leaves the stock }
+              stock:
+                type: [number, "null"]
+                description: |
+                  Empty when nobody ever counted it nor moved it, and without `stock.view`.
+              missing:
+                { type: [number, "null"], description: 0 when there is enough. Empty like `stock`. }
+              recipeId:
+                {
+                  type: [string, "null"],
+                  format: uuid,
+                  description: How the ingredient itself is made,
+                }
+              archived: { type: boolean, description: The item was archived since }
+    NewProduction:
+      type: object
+      additionalProperties: false
+      required: [recipeId, quantity]
+      properties:
+        recipeId: { type: string, format: uuid }
+        quantity:
+          type: number
+          exclusiveMinimum: 0
+          description: |
+            How much was made: in a packaging of the dish, in a unit, or in its base unit.
+        packagingId: { type: string, format: uuid }
+        unit: { type: string, description: Code of a unit }
+        madeAt: { type: string, format: date-time, description: Now when absent }
+        isStocked:
+          type: boolean
+          description: |
+            Whether the dish enters the stock. As the recipe says when absent.
+        zoneId:
+          type: [string, "null"]
+          format: uuid
+          description: Where the dish goes. By default, the one zone where it is kept.
+        used:
+          type: array
+          maxItems: 200
+          description: |
+            Only what differed from the recipe, each item once. 0 for what was left out. An item
+            that is not in the recipe is added.
+          items: { $ref: "#/components/schemas/SpokenQuantity" }
+    Production:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          recipeId,
+          revision,
+          itemId,
+          name,
+          baseUnit,
+          quantity,
+          isStocked,
+          madeAt,
+          recordedAt,
+          serviceDate,
+          used,
+          cost,
+          cancelled,
+          actor,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        recipeId: { type: string, format: uuid }
+        revision: { type: integer, minimum: 1, description: What the recipe said that day }
+        itemId: { type: string, format: uuid, description: What was made }
+        name: { type: string }
+        baseUnit: { type: string }
+        quantity: { type: number, description: In the base unit }
+        isStocked: { type: boolean, description: Whether it entered the stock }
+        madeAt: { type: string, format: date-time }
+        recordedAt: { type: string, format: date-time }
+        serviceDate: { type: string, format: date, description: "1 a.m. belongs to the day before" }
+        used:
+          type: array
+          description: What left the stock, in the base unit of each item
+          items:
+            type: object
+            additionalProperties: false
+            required: [itemId, name, baseUnit, quantity]
+            properties:
+              itemId: { type: string, format: uuid }
+              name: { type: string }
+              baseUnit: { type: string }
+              quantity: { type: number }
+        cost:
+          type: [number, "null"]
+          description: |
+            What the ingredients cost that day, in euros before VAT. Empty when the cost of one
+            of them was unknown, and without `supplier.view`.
+        cancelled: { type: boolean }
+        actor: { $ref: "#/components/schemas/Actor" }
+    ProductionPage:
+      type: object
+      additionalProperties: false
+      required: [productions, nextCursor]
+      properties:
+        productions: { type: array, items: { $ref: "#/components/schemas/Production" } }
+        nextCursor: { type: [string, "null"] }
     SpokenQuantity:
       type: object
       additionalProperties: false
@@ -2553,6 +2799,7 @@ components:
           cancelledBy,
           countId,
           orderId,
+          productionId,
           actor,
         ]
       properties:
@@ -2581,6 +2828,8 @@ components:
         countId: { type: [string, "null"], format: uuid }
         orderId:
           { type: [string, "null"], format: uuid, description: The order it was delivered for }
+        productionId:
+          { type: [string, "null"], format: uuid, description: What it was used for or made by }
         actor: { $ref: "#/components/schemas/Actor" }
     StockMovements:
       type: object

@@ -172,6 +172,12 @@ async function createRestaurant(name: string): Promise<Restaurant> {
       revision,
       butter,
     );
+    await insert(
+      `INSERT INTO productions (establishment_id, recipe_id, revision, quantity, is_stocked,
+         occurred_at, actor_id, actor_type)
+       VALUES ($1, $2, 1, 100, true, now(), $1, 'user')`,
+      recipe,
+    );
     return { id, butter, fridge };
   });
 }
@@ -198,6 +204,7 @@ const TENANT_TABLES = [
   "recipes",
   "recipe_revisions",
   "recipe_lines",
+  "productions",
 ];
 
 test.each(TENANT_TABLES)("%s: an establishment only sees its own rows", async (table) => {
@@ -322,6 +329,7 @@ test.each([
   ["delete a count", "DELETE FROM stock_counts"],
   ["rewrite a price", "UPDATE supplier_prices SET price = 1"],
   ["rewrite what a recipe said", "UPDATE recipe_lines SET net_quantity = 1"],
+  ["rewrite a production", "UPDATE productions SET quantity = 1"],
   ["add a unit", "INSERT INTO units VALUES ('x', 'x', 'count', NULL, 9)"],
   ["turn isolation off", "ALTER TABLE items DISABLE ROW LEVEL SECURITY"],
 ])("the service cannot %s", async (_, sql) => {

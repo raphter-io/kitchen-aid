@@ -303,7 +303,7 @@ async function putInStock(
         zoneId: line.zoneId ?? usual.get(itemId) ?? null,
         quantity: base,
         transferId: null,
-        orderLineId: id,
+        source: { type: "purchase_order_line" as const, id },
         ...(paid !== null && { totalPrice: paid * line.quantity }),
       },
     ];
