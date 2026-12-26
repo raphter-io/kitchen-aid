@@ -2,6 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { useCallback, useState } from "react";
+import { DeliveryForm } from "../../../../components/delivery-form.tsx";
 import { useKitchen } from "../../../../components/kitchen.tsx";
 import { OrderForm } from "../../../../components/order-form.tsx";
 import { OrderSending } from "../../../../components/order-sending.tsx";
@@ -34,6 +35,7 @@ export default function OrderPage() {
   if (!order) return <p role="status">Chargement…</p>;
 
   const draft = order.status === "draft";
+  const untouched = order.status === "sent" && order.lines.every((line) => !line.received);
   const cancel = () =>
     run(async () => {
       const body = { version: order.version };
@@ -72,9 +74,13 @@ export default function OrderPage() {
         ) : (
           <OrderSending order={order} onSent={setData} />
         ))}
+      {order.status === "sent" && can("stock_movement.create") && (
+        // What already arrived is no longer expected: the form starts afresh.
+        <DeliveryForm key={order.version} order={order} onReceived={setData} />
+      )}
       {draft && !can("order.send") && <p>Quelqu’un qui valide les commandes doit l’envoyer.</p>}
       {actionError && <Notice>{actionError}</Notice>}
-      {(draft || (order.status === "sent" && can("order.send"))) &&
+      {((draft && can("order.prepare")) || (untouched && can("order.send"))) &&
         (asking ? (
           <section className="card" aria-label="Annuler la commande">
             <p>
@@ -100,13 +106,15 @@ export default function OrderPage() {
   );
 }
 
-function describeStatus({ status, actor, createdAt, sentAt, sentBy, sentThrough }: PurchaseOrder) {
+function describeStatus(order: PurchaseOrder): string {
+  const { status, actor, createdAt, sentAt, sentBy, sentThrough, receivedAt } = order;
   if (status === "cancelled") return "Annulée.";
   if (status === "draft") {
     return `Préparée ${formatMoment(createdAt)} par ${nameOfActor(actor)}. Pas encore envoyée.`;
   }
   const by = sentBy ? ` par ${nameOfActor(sentBy)}` : "";
   const through = sentThrough ? `, ${CHANNELS[sentThrough].done}` : "";
+  if (status === "received" && receivedAt) return `Reçue ${formatMoment(receivedAt)}.`;
   return `Commandée ${formatMoment(sentAt ?? createdAt)}${by}${through}.`;
 }
 
@@ -123,6 +131,7 @@ function Summary({ order }: { order: PurchaseOrder }) {
               <small>
                 {editQuantity(line.quantity)} × {line.packagingLabel}
               </small>
+              <Arrived line={line} complete={order.status === "received"} />
             </span>
             {line.total !== null && <span>{formatAmount(line.total)}</span>}
           </li>
@@ -134,5 +143,18 @@ function Summary({ order }: { order: PurchaseOrder }) {
         </p>
       )}
     </>
+  );
+}
+
+/** Says what did not come as ordered. When everything did, there is nothing to say. */
+function Arrived({ line, complete }: { line: PurchaseOrder["lines"][number]; complete: boolean }) {
+  const { quantity, received } = line;
+  if (received === quantity || (!complete && received === 0)) return null;
+  return (
+    <small className={received < quantity ? "low" : undefined}>
+      {received === 0
+        ? "Pas arrivé"
+        : `${editQuantity(received)} arrivé${received >= 2 ? "s" : ""}`}
+    </small>
   );
 }

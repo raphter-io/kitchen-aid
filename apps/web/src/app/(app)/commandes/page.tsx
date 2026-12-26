@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { useKitchen } from "../../../components/kitchen.tsx";
+import { OrderList } from "../../../components/order-list.tsx";
 import { Notice } from "../../../components/ui.tsx";
 import { type OrderNeed, type PurchaseOrder, read } from "../../../lib/api.ts";
 import { useAction, useIdempotencyKey, useLoad } from "../../../lib/hooks.ts";
-import { formatDeliveryDay, groupNeeds, type SupplierNeeds } from "../../../lib/orders.ts";
+import { groupNeeds, type SupplierNeeds } from "../../../lib/orders.ts";
 import { formatAmount } from "../../../lib/prices.ts";
-import { editQuantity, formatMoment, formatQuantity } from "../../../lib/quantities.ts";
+import { editQuantity, formatQuantity } from "../../../lib/quantities.ts";
 
 const RECENT = 20;
 
@@ -20,12 +21,18 @@ export default function OrdersPage() {
     useCallback(async () => {
       const list = (status: PurchaseOrder["status"], limit: number) =>
         read(catalog.GET("/v1/purchase-orders", { params: { query: { status, limit } } }));
-      const [needs, drafts, sent] = await Promise.all([
+      const [needs, drafts, sent, received] = await Promise.all([
         prepares ? read(catalog.GET("/v1/order-needs")) : { needs: [] },
         list("draft", 200),
-        list("sent", RECENT),
+        list("sent", 200),
+        list("received", RECENT),
       ]);
-      return { ...groupNeeds(needs.needs), drafts: drafts.orders, sent: sent.orders };
+      return {
+        ...groupNeeds(needs.needs),
+        drafts: drafts.orders,
+        sent: sent.orders,
+        received: received.orders,
+      };
     }, [catalog, prepares]),
   );
 
@@ -55,9 +62,15 @@ export default function OrdersPage() {
       )}
       {data && data.sent.length > 0 && (
         <>
-          <h2>Commandé</h2>
+          <h2>En attente de livraison</h2>
           <OrderList orders={data.sent} />
         </>
+      )}
+      {data && data.received.length > 0 && (
+        <details>
+          <summary>Commandes reçues</summary>
+          <OrderList orders={data.received} />
+        </details>
       )}
       {data && can("supplier.view") && prepares && (
         <p>
@@ -134,29 +147,5 @@ function Unsold({ needs }: { needs: OrderNeed[] }) {
         ))}
       </ul>
     </section>
-  );
-}
-
-function OrderList({ orders }: { orders: PurchaseOrder[] }) {
-  return (
-    <ul className="rows">
-      {orders.map((order) => (
-        <li key={order.id}>
-          <Link href={`/commandes/${order.id}`}>
-            <strong>{order.supplierName}</strong>
-            <span className="aside">
-              {order.total === null
-                ? `${order.lines.length} produit${order.lines.length > 1 ? "s" : ""}`
-                : formatAmount(order.total)}
-            </span>
-            <small>
-              {order.expectedOn
-                ? `Pour le ${formatDeliveryDay(order.expectedOn)}`
-                : `${order.sentAt ? "Commandé" : "Préparé"} ${formatMoment(order.sentAt ?? order.createdAt)}`}
-            </small>
-          </Link>
-        </li>
-      ))}
-    </ul>
   );
 }
