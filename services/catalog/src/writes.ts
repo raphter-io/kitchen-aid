@@ -15,6 +15,8 @@ const REFUSALS: Readonly<Record<string, () => ApiError>> = {
   categories_name_key: nameTaken,
   storage_zones_name_key: nameTaken,
   suppliers_name_key: nameTaken,
+  supplier_products_reference_key: () =>
+    new ApiError(409, "reference_taken", "This supplier already has this reference"),
   items_base_unit_code_fkey: () => new ApiError(400, "unknown_unit", "No such unit"),
   suppliers_online_orders_need_website: () =>
     new ApiError(400, "website_required", "Taking orders online needs a website"),
@@ -112,7 +114,13 @@ export function refuseArchived(row: Versioned): void {
  */
 export async function updateRow(
   db: pg.PoolClient,
-  table: "items" | "item_packagings" | "categories" | "storage_zones" | "suppliers",
+  table:
+    | "items"
+    | "item_packagings"
+    | "categories"
+    | "storage_zones"
+    | "suppliers"
+    | "supplier_products",
   id: string,
   columns: Record<string, unknown>,
 ): Promise<void> {
