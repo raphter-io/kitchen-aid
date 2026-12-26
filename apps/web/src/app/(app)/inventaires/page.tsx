@@ -6,6 +6,7 @@ import { useKitchen } from "../../../components/kitchen.tsx";
 import { Notice, ZoneLink } from "../../../components/ui.tsx";
 import { read } from "../../../lib/api.ts";
 import { useLoad } from "../../../lib/hooks.ts";
+import { formatAmount } from "../../../lib/prices.ts";
 import { formatMoment, nameOfActor } from "../../../lib/quantities.ts";
 
 const RECENT = 10;
@@ -51,6 +52,7 @@ export default function CountsPage() {
             </li>
           ))}
       </ul>
+      {seesStock && can("supplier.view") && <StockValue />}
       {data && data.counts.length > 0 && (
         <>
           <h2>Derniers inventaires</h2>
@@ -72,5 +74,29 @@ export default function CountsPage() {
         </>
       )}
     </>
+  );
+}
+
+/** What the whole stock is worth now. Nothing to show until something in stock has a price. */
+function StockValue() {
+  const { catalog } = useKitchen();
+  const { data, error } = useLoad(
+    useCallback(() => read(catalog.GET("/v1/stock", { params: { query: {} } })), [catalog]),
+  );
+  if (error) return <Notice>{error}</Notice>;
+  if (!data?.totalValue) return null;
+  const unpriced = data.items.filter((it) => (it.quantity ?? 0) > 0 && it.unitCost === null).length;
+  return (
+    <section aria-labelledby="value">
+      <h2 id="value">Valeur du stock</h2>
+      <p className="left">
+        <strong>{formatAmount(data.totalValue)}</strong> hors taxes
+      </p>
+      {unpriced > 0 && (
+        <p>
+          Sans compter {unpriced} article{unpriced > 1 && "s"} dont le prix n’est pas connu.
+        </p>
+      )}
+    </section>
   );
 }

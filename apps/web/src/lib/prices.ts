@@ -13,6 +13,8 @@ const percent = new Intl.NumberFormat("fr-FR", {
   signDisplay: "exceptZero",
 });
 
+/** A sum of money, to the cent. */
+export const formatAmount = (amount: number) => euros.format(amount);
 export const formatPrice = (price: number) => exactEuros.format(price);
 
 // People compare by the kilo and the liter, whatever the item is kept in.

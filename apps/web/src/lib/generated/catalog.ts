@@ -1244,6 +1244,7 @@ export interface paths {
          * @description Needs `stock.view`. Active items, sorted by name.
          *     With `low`, only those under their alert level. An item nobody ever counted nor moved
          *     is not one of them: nothing is known about it.
+         *     What it costs and is worth is only given with `supplier.view`.
          */
         get: {
             parameters: {
@@ -1511,6 +1512,9 @@ export interface paths {
          *     one where it is kept, or of an unknown place if it has none or several.
          *
          *     What happened before the last count of a place does not change its stock.
+         *
+         *     Each movement keeps the cost of its goods at that time. For a receipt: `totalPrice`,
+         *     otherwise the supplier's price of that day. For what goes out: the last price paid.
          *
          *     Refused with the same codes as a count, and `quantity_too_small`.
          */
@@ -2519,6 +2523,11 @@ export interface components {
             nextCursor: string | null;
         };
         StockOverview: {
+            /**
+             * @description In euros before VAT, for the items listed. An item without a known cost counts for
+             *     nothing. Empty without `supplier.view`.
+             */
+            totalValue: number | null;
             items: {
                 /** Format: uuid */
                 itemId: string;
@@ -2531,11 +2540,26 @@ export interface components {
                 quantity: number | null;
                 minStock: number | null;
                 parLevel: number | null;
+                unitCost: components["schemas"]["UnitCost"];
+                value: components["schemas"]["StockValue"];
                 /** Format: date-time */
                 lastCountedAt: string | null;
             }[];
         };
+        /**
+         * @description What one base unit costs, in euros before VAT: the last price paid, otherwise the price
+         *     of the preferred supplier, or of the one priced last. Empty when unknown, and without
+         *     `supplier.view`.
+         */
+        UnitCost: number | null;
+        /**
+         * @description In euros before VAT, to the cent. A quantity below zero is worth 0. Empty when the
+         *     quantity or the cost is unknown, and without `supplier.view`.
+         */
+        StockValue: number | null;
         ItemStock: {
+            unitCost: components["schemas"]["UnitCost"];
+            value: components["schemas"]["StockValue"];
             /** Format: uuid */
             itemId: string;
             baseUnit: string;
@@ -2572,6 +2596,11 @@ export interface components {
                 unit?: string;
                 /** Format: uuid */
                 zoneId?: string | null;
+                /**
+                 * @description What the whole line cost, in euros before VAT. For a receipt only. Without it,
+                 *     the receipt is taken at the supplier's price of that day.
+                 */
+                totalPrice?: number;
             }[];
         };
         NewStockTransfer: {
@@ -2605,6 +2634,11 @@ export interface components {
             type: "receipt" | "issue" | "waste" | "production_in" | "production_out" | "adjustment" | "transfer";
             /** @description In the base unit, negative when it goes out */
             quantity: number;
+            /**
+             * @description What one base unit cost at that time, in euros before VAT. It never changes
+             *     afterwards. Empty when it was unknown, and without `supplier.view`.
+             */
+            unitCost: number | null;
             /** Format: date-time */
             occurredAt: string;
             /** Format: date-time */

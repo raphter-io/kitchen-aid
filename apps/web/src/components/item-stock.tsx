@@ -7,6 +7,7 @@ import { toLine, unitsFor, usualMeasure } from "../lib/count.ts";
 import { gaugeOf } from "../lib/gauge.ts";
 import { useAction, useIdempotencyKey, useLoad } from "../lib/hooks.ts";
 import { MOVEMENT_TYPES, MOVEMENTS, readMovementType } from "../lib/movements.ts";
+import { formatAmount, formatUnitPrice, parsePrice } from "../lib/prices.ts";
 import { formatMoment, formatQuantity, formatUnit, parseQuantity } from "../lib/quantities.ts";
 import { useKitchen } from "./kitchen.tsx";
 import { Field, Notice, Picture, Select, ZoneName } from "./ui.tsx";
@@ -67,6 +68,12 @@ function Stock({ item, zones }: { item: Item; zones: StorageZone[] }) {
               <rect width={gauge * 100} height="1" />
             </svg>
           )}
+          {stock.unitCost !== null && stock.value !== null && (
+            <p>
+              Vaut {formatAmount(stock.value)} HT, à{" "}
+              {formatUnitPrice(stock.unitCost, item.baseUnit)}.
+            </p>
+          )}
           {stock.quantity < 0 && (
             <p>Plus de sorties que d’entrées : une livraison n’a sans doute pas été notée.</p>
           )}
@@ -108,7 +115,7 @@ interface MovementsProps {
 }
 
 function Movements({ item, zones, onChange }: MovementsProps) {
-  const { catalog } = useKitchen();
+  const { catalog, can } = useKitchen();
   const { busy, error, setError, run } = useAction();
   const key = useIdempotencyKey();
   const asked = readMovementType(useSearchParams().get("noter"));
@@ -124,13 +131,22 @@ function Movements({ item, zones, onChange }: MovementsProps) {
       return;
     }
     const type = String(form.get("type")) as MovementType;
+    const totalPrice = parsePrice(String(form.get("totalPrice") ?? ""));
+    if (Number.isNaN(totalPrice)) {
+      setError("Le prix payé n’est pas lisible. Écris-le comme 12,50, ou laisse vide.");
+      return;
+    }
     const zoneId = String(form.get("zoneId"));
     void run(async () => {
-      const line = toLine(item, quantity, String(form.get("measure")));
+      const line = {
+        ...toLine(item, quantity, String(form.get("measure"))),
+        ...(zoneId && { zoneId }),
+        ...(totalPrice !== null && { totalPrice }),
+      };
       const { movements } = await read(
         catalog.POST("/v1/stock-movements", {
           params: { header: { "Idempotency-Key": key.get() } },
-          body: { type, lines: [{ ...line, ...(zoneId && { zoneId }) }] },
+          body: { type, lines: [line] },
         }),
       );
       key.renew();
@@ -189,7 +205,13 @@ function Movements({ item, zones, onChange }: MovementsProps) {
         <legend>Que s’est-il passé ?</legend>
         {MOVEMENT_TYPES.map((type) => (
           <label key={type}>
-            <input type="radio" name="type" value={type} defaultChecked={type === open} />
+            <input
+              type="radio"
+              name="type"
+              value={type}
+              checked={type === open}
+              onChange={() => setOpen(type)}
+            />
             {MOVEMENTS[type].label}
           </label>
         ))}
@@ -224,6 +246,15 @@ function Movements({ item, zones, onChange }: MovementsProps) {
           </option>
         ))}
       </Select>
+      {open === "receipt" && can("supplier.view") && (
+        <Field
+          label="Prix payé pour le tout, HT (€)"
+          hint="Facultatif. Si tu laisses vide, c’est le prix du fournisseur qui compte."
+          name="totalPrice"
+          inputMode="decimal"
+          autoComplete="off"
+        />
+      )}
       {error && <Notice>{error}</Notice>}
       <div className="actions">
         <button type="submit" className="button" disabled={busy}>

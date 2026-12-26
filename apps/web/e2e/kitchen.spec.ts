@@ -307,6 +307,27 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     await expect(offers.last()).toContainText("8,00 €/kg");
   });
 
+  await test.step("what the stock is worth, at the price paid", async () => {
+    const stock = page.getByRole("region", { name: "Stock" });
+    // Nothing was paid yet: the 2,87 kg are worth what the supplier asks.
+    await expect(stock).toContainText("Vaut 20,09 € HT, à 7,00 €/kg");
+    await stock.getByRole("button", { name: "Livraison" }).click();
+    await page.getByLabel("Quantité").fill("1");
+    await page.getByLabel("Unité").selectOption("kg");
+    const paid = page.getByLabel("Prix payé pour le tout, HT (€)");
+    await paid.fill("dix");
+    await page.getByRole("button", { name: "Noter", exact: true }).click();
+    await expect(page.getByText("Le prix payé n’est pas lisible")).toBeVisible();
+    await page.getByLabel("Perte").check();
+    await expect(paid).toHaveCount(0);
+    await page.getByLabel("Livraison").check();
+    await paid.fill("10");
+    await page.getByRole("button", { name: "Noter", exact: true }).click();
+    await expect(stock).toContainText("Vaut 38,70 € HT, à 10,00 €/kg");
+    await navigation.getByRole("link", { name: "Inventaire" }).click();
+    await expect(page.getByRole("region", { name: "Valeur du stock" })).toContainText("38,70 €");
+  });
+
   await test.step("an agent counts with its own access, until it is withdrawn", async () => {
     await page.getByRole("link", { name: "Compte de Camille" }).click();
     await page.getByRole("link", { name: "Gérer les accès des agents" }).click();

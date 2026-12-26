@@ -17,7 +17,7 @@ Between two counts, the stock follows deliveries, what is used and what is lost.
 ## Consequences
 
 - The stock can go below zero, and nothing refuses a transfer of more than what is there: goods can be used before their delivery is recorded.
-- Costs are not recorded yet. They come with suppliers and prices.
+- Each movement keeps the cost of its goods, see [0019](0019-cost-of-the-stock.md).
 - What is made in the kitchen enters the stock through a count until recipes exist.
 
 ## Ruled out
