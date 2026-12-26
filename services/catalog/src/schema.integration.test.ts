@@ -125,6 +125,24 @@ async function createRestaurant(name: string): Promise<Restaurant> {
        VALUES ($1, $2, 'Camille', 1)`,
       supplier,
     );
+    const product = await insert(
+      `INSERT INTO supplier_products (establishment_id, supplier_id, item_id, label)
+       VALUES ($1, $2, $3, 'Beurre 82 %')`,
+      supplier,
+      butter,
+    );
+    const box = await insert(
+      `INSERT INTO supplier_product_packagings
+         (establishment_id, product_id, position, label, base_quantity)
+       VALUES ($1, $2, 0, 'Carton', 5000)`,
+      product,
+    );
+    await insert(
+      `INSERT INTO supplier_prices (establishment_id, packaging_id, price, base_quantity,
+         valid_from, source, actor_id, actor_type)
+       VALUES ($1, $2, 40, 5000, '2026-01-01', 'entered', $1, 'user')`,
+      box,
+    );
     return { id, butter, fridge };
   });
 }
@@ -143,6 +161,9 @@ const TENANT_TABLES = [
   "stock_movements",
   "suppliers",
   "supplier_contacts",
+  "supplier_products",
+  "supplier_product_packagings",
+  "supplier_prices",
 ];
 
 test.each(TENANT_TABLES)("%s: an establishment only sees its own rows", async (table) => {
@@ -153,12 +174,14 @@ test.each(TENANT_TABLES)("%s: an establishment only sees its own rows", async (t
 test("every table with an establishment is covered by the test above", async () => {
   const { rows } = await owner.query<{ table_name: string }>(
     `SELECT table_name FROM information_schema.columns
-     WHERE table_schema = 'public' AND column_name = 'establishment_id'`,
+     JOIN information_schema.tables t USING (table_schema, table_name)
+     WHERE table_schema = 'public' AND column_name = 'establishment_id'
+       AND t.table_type = 'BASE TABLE'`,
   );
   expect(rows.map((row) => row.table_name).sort()).toEqual([...TENANT_TABLES].sort());
 });
 
-test.each([...TENANT_TABLES, "establishment_replicas"])(
+test.each([...TENANT_TABLES, "establishment_replicas", "current_supplier_prices"])(
   "%s: nothing is visible without a scope",
   async (table) => {
     expect((await app.query(`SELECT * FROM ${table}`)).rowCount).toBe(0);
@@ -263,6 +286,7 @@ test.each([
   ["delete an item", "DELETE FROM items"],
   ["rewrite a movement", "UPDATE stock_movements SET quantity = 1"],
   ["delete a count", "DELETE FROM stock_counts"],
+  ["rewrite a price", "UPDATE supplier_prices SET price = 1"],
   ["add a unit", "INSERT INTO units VALUES ('x', 'x', 'count', NULL, 9)"],
   ["turn isolation off", "ALTER TABLE items DISABLE ROW LEVEL SECURITY"],
 ])("the service cannot %s", async (_, sql) => {

@@ -2,6 +2,7 @@ import { type AccessTokenClaims, itemSaved } from "@app/contracts";
 import { ApiError, appendEvent, withScope } from "@app/shared";
 import { Inject, Injectable } from "@nestjs/common";
 import pg from "pg";
+import { nameCursor, readNameCursor } from "../cursors.ts";
 import {
   type Creation,
   change,
@@ -38,17 +39,6 @@ const ITEM = `json_build_object(
 /** Alphabetical order as a French dictionary has it, accents included. */
 const NAME = `i.name COLLATE "fr-x-icu"`;
 
-const cursorOf = (item: Item) =>
-  Buffer.from(JSON.stringify([item.name, item.id])).toString("base64url");
-
-function readCursor(cursor: string): [string, string] {
-  try {
-    const [name, id] = JSON.parse(Buffer.from(cursor, "base64url").toString());
-    if (typeof name === "string" && /^[0-9a-f-]{36}$/.test(id)) return [name, id];
-  } catch {}
-  throw new ApiError(400, "invalid_request", "Invalid: cursor");
-}
-
 @Injectable()
 export class ItemsService {
   readonly #pool: pg.Pool;
@@ -58,7 +48,7 @@ export class ItemsService {
   }
 
   async list(access: AccessTokenClaims, query: ItemQuery) {
-    const [afterName, afterId] = query.cursor ? readCursor(query.cursor) : [null, null];
+    const [afterName, afterId] = readNameCursor(query.cursor);
     const rows = await withScope(
       this.#pool,
       { establishmentId: access.establishment },
@@ -90,7 +80,10 @@ export class ItemsService {
     );
     const items = rows.slice(0, query.limit).map((row) => row.item);
     const last = items.at(-1);
-    return { items, nextCursor: rows.length > query.limit && last ? cursorOf(last) : null };
+    return {
+      items,
+      nextCursor: rows.length > query.limit && last ? nameCursor(last.name, last.id) : null,
+    };
   }
 
   async get(access: AccessTokenClaims, id: string): Promise<Item> {

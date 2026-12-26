@@ -1,6 +1,6 @@
 # Catalog service
 
-Items, packagings and storage zones, stock and stock counts, suppliers. It verifies tokens on its own, without calling the identity service.
+Items, packagings and storage zones, stock and stock counts, suppliers and their prices. It verifies tokens on its own, without calling the identity service.
 
 No other service reads its PostgreSQL database.
 

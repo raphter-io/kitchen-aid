@@ -1654,6 +1654,371 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/supplier-products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What suppliers sell
+         * @description Sorted by item. Needs `supplier.view`. Follow `nextCursor` to read the rest.
+         *
+         *     What comes from an archived supplier, or for an archived item, counts as archived.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    supplierId?: components["parameters"]["filterSupplier"];
+                    itemId?: components["parameters"]["filterItem"];
+                    /** @description Only what costs more than before since that day */
+                    risenSince?: components["parameters"]["risenSince"];
+                    archived?: components["parameters"]["archived"];
+                    /** @description `nextCursor` of the previous page */
+                    cursor?: components["parameters"]["cursor"];
+                    limit?: components["parameters"]["limit"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One page of products */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierProductPage"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /**
+         * Add a product of a supplier
+         * @description Needs `supplier.manage`. It is linked to one item of the kitchen, in whose base unit every
+         *     packaging is measured. Answers 409 `reference_taken` when the supplier already has this
+         *     reference, 400 `unknown_supplier` or `unknown_item` for one that does not exist or is archived.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Unique for each thing to add, such as a UUID */
+                    "Idempotency-Key": components["parameters"]["idempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewSupplierProduct"];
+                };
+            };
+            responses: {
+                /** @description Added */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierProduct"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/supplier-products/{productId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One product
+         * @description Needs `supplier.view`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    productId: components["parameters"]["productId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The product */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierProduct"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a product
+         * @description Needs `supplier.manage`. Fields left out stay as they are.
+         *
+         *     `packagings` replaces the whole list: one sent with its `id` is changed, one without is
+         *     added, and one left out is archived. Answers 400 `unknown_packaging` for an `id` that this
+         *     product does not have. Changing `baseQuantity` ends the current price of the packaging.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    productId: components["parameters"]["productId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChangeSupplierProduct"];
+                };
+            };
+            responses: {
+                /** @description Changed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierProduct"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        trace?: never;
+    };
+    "/v1/supplier-products/{productId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a product
+         * @description Needs `supplier.manage`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    productId: components["parameters"]["productId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description Done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierProduct"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/supplier-products/{productId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a product
+         * @description Needs `supplier.manage`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    productId: components["parameters"]["productId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description Done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierProduct"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/supplier-products/{productId}/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Past and coming prices
+         * @description The most recent first. Needs `supplier.view`. When several were recorded for the same day,
+         *     only the last one is given.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description `nextCursor` of the previous page */
+                    cursor?: components["parameters"]["cursor"];
+                    limit?: components["parameters"]["limit"];
+                };
+                header?: never;
+                path: {
+                    productId: components["parameters"]["productId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One page of prices */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierPricePage"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /**
+         * Record a price
+         * @description Needs `supplier.manage`. Nothing is overwritten: the price applies from `validFrom`, today
+         *     unless told otherwise, until the next one. Recording the price that already applies adds
+         *     nothing. To fix a mistake, record the right price for the same day.
+         *
+         *     Answers with the product. Its `version` does not change.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Unique for each thing to add, such as a UUID */
+                    "Idempotency-Key": components["parameters"]["idempotencyKey"];
+                };
+                path: {
+                    productId: components["parameters"]["productId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewSupplierPrice"];
+                };
+            };
+            responses: {
+                /** @description Recorded */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierProduct"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1837,6 +2202,151 @@ export interface components {
         };
         ItemPage: {
             items: components["schemas"]["Item"][];
+            nextCursor: string | null;
+        };
+        NewSupplierPackaging: {
+            label: string;
+            /** @description What it holds, in the item's base unit */
+            baseQuantity: number;
+            /** @description Can be ordered this way. True unless told otherwise */
+            isOrdered?: boolean;
+            /** @description Ordered by multiples of this. 1 by default */
+            orderMultiple?: number;
+            minOrder?: number | null;
+            /** @description The one on the invoice. At most one */
+            isInvoiceUnit?: boolean;
+            /** @description In euros, before VAT, from today on */
+            price?: number;
+        };
+        ChangeSupplierPackaging: {
+            /**
+             * Format: uuid
+             * @description Of a packaging to keep
+             */
+            id?: string;
+            label: string;
+            /** @description What it holds, in the item's base unit */
+            baseQuantity: number;
+            /** @description Can be ordered this way. True unless told otherwise */
+            isOrdered?: boolean;
+            /** @description Ordered by multiples of this. 1 by default */
+            orderMultiple?: number;
+            minOrder?: number | null;
+            /** @description The one on the invoice. At most one */
+            isInvoiceUnit?: boolean;
+            /** @description In euros, before VAT, from today on */
+            price?: number;
+        };
+        SupplierPackaging: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            /** @description What it holds, in the item's base unit */
+            baseQuantity: number;
+            /** @description Can be ordered this way. True unless told otherwise */
+            isOrdered: boolean;
+            /** @description Ordered by multiples of this. 1 by default */
+            orderMultiple: number;
+            minOrder: number | null;
+            /** @description The one on the invoice. At most one */
+            isInvoiceUnit: boolean;
+            /** @description Today, in euros, before VAT */
+            price: number | null;
+        };
+        NewSupplierProduct: {
+            /** Format: uuid */
+            supplierId: string;
+            /** Format: uuid */
+            itemId: string;
+            /** @description What the supplier calls it */
+            label: string;
+            brand?: string | null;
+            /** @description The supplier's own code */
+            reference?: string | null;
+            ean?: string | null;
+            /** @description The one to order for this item. At most one per item */
+            isPreferred?: boolean;
+            packagings: components["schemas"]["NewSupplierPackaging"][];
+        };
+        ChangeSupplierProduct: {
+            version: number;
+            /** @description What the supplier calls it */
+            label?: string;
+            brand?: string | null;
+            /** @description The supplier's own code */
+            reference?: string | null;
+            ean?: string | null;
+            /** @description The one to order for this item. At most one per item */
+            isPreferred?: boolean;
+            packagings?: components["schemas"]["ChangeSupplierPackaging"][];
+        };
+        SupplierProduct: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            supplierId: string;
+            supplierName: string;
+            /** Format: uuid */
+            itemId: string;
+            itemName: string;
+            baseUnit: string;
+            /** @description What the supplier calls it */
+            label: string;
+            brand: string | null;
+            /** @description The supplier's own code */
+            reference: string | null;
+            ean: string | null;
+            /** @description The one to order for this item. At most one per item */
+            isPreferred: boolean;
+            packagings: components["schemas"]["SupplierPackaging"][];
+            /**
+             * @description Today's price of one base unit of the item, to compare suppliers. It comes from the
+             *     packaging on the invoice, otherwise from the one priced last.
+             */
+            unitPrice: number | null;
+            /** @description What it was before */
+            previousUnitPrice: number | null;
+            /**
+             * Format: date
+             * @description Since when
+             */
+            pricedFrom: string | null;
+            archived: boolean;
+            version: number;
+        };
+        SupplierProductPage: {
+            products: components["schemas"]["SupplierProduct"][];
+            nextCursor: string | null;
+        };
+        NewSupplierPrice: {
+            /** Format: uuid */
+            packagingId: string;
+            /** @description In euros, before VAT */
+            price: number;
+            /** Format: date */
+            validFrom?: string;
+            /** @enum {string} */
+            source?: "entered" | "price_list" | "invoice";
+        };
+        SupplierPrice: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            packagingId: string;
+            packagingLabel: string;
+            price: number;
+            /** @description Of one base unit of the item */
+            unitPrice: number;
+            /** Format: date */
+            validFrom: string;
+            /** @enum {string} */
+            source: "entered" | "price_list" | "invoice";
+            /** Format: date-time */
+            recordedAt: string;
+            actor: components["schemas"]["Actor"];
+        };
+        SupplierPricePage: {
+            prices: components["schemas"]["SupplierPrice"][];
             nextCursor: string | null;
         };
         NewSupplierContact: {
@@ -2146,6 +2656,10 @@ export interface components {
         itemId: string;
         packagingId: string;
         categoryId: string;
+        productId: string;
+        filterSupplier: string;
+        /** @description Only what costs more than before since that day */
+        risenSince: string;
         supplierId: string;
         movementId: string;
         countId: string;

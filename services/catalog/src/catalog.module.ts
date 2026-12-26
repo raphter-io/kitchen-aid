@@ -8,6 +8,8 @@ import { StockController } from "./stock/stock.controller.ts";
 import { StockService } from "./stock/stock.service.ts";
 import { StockCountsService } from "./stock/stock-counts.service.ts";
 import { StockMovementsService } from "./stock/stock-movements.service.ts";
+import { SupplierProductsController } from "./suppliers/products.controller.ts";
+import { SupplierProductsService } from "./suppliers/products.service.ts";
 import { SuppliersController } from "./suppliers/suppliers.controller.ts";
 import { SuppliersService } from "./suppliers/suppliers.service.ts";
 
@@ -19,6 +21,7 @@ import { SuppliersService } from "./suppliers/suppliers.service.ts";
     ReferenceDataController,
     StockController,
     SuppliersController,
+    SupplierProductsController,
   ],
   providers: [
     ItemsService,
@@ -26,6 +29,7 @@ import { SuppliersService } from "./suppliers/suppliers.service.ts";
     StockMovementsService,
     StockService,
     SuppliersService,
+    SupplierProductsService,
   ],
 })
 export class CatalogModule {}

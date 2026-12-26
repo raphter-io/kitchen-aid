@@ -735,6 +735,99 @@
               }
             }
           ]
+        },
+        {
+          "name": "Add a product of the supplier",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/supplier-products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplierId\": \"{{supplierId}}\",\n  \"itemId\": \"{{itemId}}\",\n  \"label\": \"Beurre 82 %, plaquette 250 g\",\n  \"isPreferred\": true,\n  \"packagings\": [\n    {\n      \"label\": \"Plaquette\",\n      \"baseQuantity\": 250,\n      \"isOrdered\": false,\n      \"isInvoiceUnit\": true,\n      \"price\": 2.1\n    },\n    {\n      \"label\": \"Carton de 20\",\n      \"baseQuantity\": 5000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "`baseQuantity` is in the base unit of the item, here grams. Prices are in euros, before VAT."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"productId\", pm.response.json().id);",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"supplierPackagingId\", pm.response.json().packagings[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Record a price",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/supplier-products/{{productId}}/prices",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"packagingId\": \"{{supplierPackagingId}}\",\n  \"price\": 2.3,\n  \"source\": \"invoice\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "From today, unless `validFrom` says otherwise."
+          }
+        },
+        {
+          "name": "Who sells the item, and at what price",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/supplier-products?itemId={{itemId}}",
+            "description": "Compare with `unitPrice`, the price of one base unit."
+          }
+        },
+        {
+          "name": "Past prices",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/supplier-products/{{productId}}/prices"
+          }
         }
       ]
     },
@@ -824,6 +917,14 @@
     },
     {
       "key": "supplierVersion",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "supplierPackagingId",
       "value": ""
     }
   ]
