@@ -648,7 +648,98 @@
       ]
     },
     {
-      "name": "5. End",
+      "name": "5. Suppliers",
+      "item": [
+        {
+          "name": "Add a supplier",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/suppliers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Grossiste {{$timestamp}}\",\n  \"websiteUrl\": \"https://example.com\",\n  \"takesOrdersOnline\": true,\n  \"deliveryDays\": [\n    2,\n    5\n  ],\n  \"contacts\": [\n    {\n      \"name\": \"Camille\",\n      \"role\": \"Commercial\",\n      \"phone\": \"01 23 45 67 89\",\n      \"email\": \"camille@example.com\",\n      \"takesOrdersBy\": [\n        \"email\",\n        \"phone\"\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Days go from 1, Monday, to 7, Sunday."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"supplierId\", pm.response.json().id);",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"supplierVersion\", pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List the suppliers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/suppliers"
+          }
+        },
+        {
+          "name": "Change a supplier",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/suppliers/{{supplierId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{supplierVersion}},\n  \"note\": \"Order before noon\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "`contacts`, when sent, replaces the whole list."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"supplierVersion\", pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. End",
       "item": [
         {
           "name": "Sign out",
@@ -725,6 +816,14 @@
     },
     {
       "key": "movementId",
+      "value": ""
+    },
+    {
+      "key": "supplierId",
+      "value": ""
+    },
+    {
+      "key": "supplierVersion",
       "value": ""
     }
   ]

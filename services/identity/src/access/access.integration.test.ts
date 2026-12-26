@@ -98,7 +98,7 @@ test("the access token says who, where and what, for 5 minutes", async () => {
     actor: "user",
     establishment: chef.establishment.split("/").at(-1),
   });
-  expect(claims?.permissions).toHaveLength(11);
+  expect(claims?.permissions).toHaveLength(13);
 });
 
 test("the public keys do not contain the private one", async () => {
@@ -233,6 +233,8 @@ test("a manager runs the kitchen, but does not administer the app", async () => 
     "stock_count.submit",
     "stock_movement.create",
     "stock_movement.view",
+    "supplier.manage",
+    "supplier.view",
     "threshold.update",
     "zone.manage",
   ]);

@@ -967,6 +967,271 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * All suppliers, sorted by name
+         * @description Archived ones included only when `archived` is true. Needs `supplier.view`.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    archived?: components["parameters"]["archived"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The suppliers */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Supplier"][];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /**
+         * Add a supplier
+         * @description Needs `supplier.manage`. Answers 409 `name_taken` when another supplier has this name.
+         *
+         *     Taking orders on the website needs `websiteUrl`; by e-mail or phone, it needs a contact
+         *     who has one. Refused with `website_required` or `invalid_request` otherwise.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Unique for each thing to add, such as a UUID */
+                    "Idempotency-Key": components["parameters"]["idempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewSupplier"];
+                };
+            };
+            responses: {
+                /** @description Added */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Supplier"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/suppliers/{supplierId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One supplier
+         * @description Needs `supplier.view`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    supplierId: components["parameters"]["supplierId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The supplier */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Supplier"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a supplier
+         * @description Needs `supplier.manage`. Fields left out stay as they are.
+         *
+         *     `contacts` replaces the whole list: a contact sent with its `id` is changed, one without
+         *     is added, and one left out is erased for good. Answers 400 `unknown_contact` for an `id`
+         *     that this supplier does not have.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    supplierId: components["parameters"]["supplierId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChangeSupplier"];
+                };
+            };
+            responses: {
+                /** @description Changed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Supplier"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        trace?: never;
+    };
+    "/v1/suppliers/{supplierId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a supplier
+         * @description Needs `supplier.manage`. Its name becomes free again.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    supplierId: components["parameters"]["supplierId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description Done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Supplier"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/suppliers/{supplierId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a supplier
+         * @description Needs `supplier.manage`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    supplierId: components["parameters"]["supplierId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description Done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Supplier"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/stock": {
         parameters: {
             query?: never;
@@ -1574,6 +1839,78 @@ export interface components {
             items: components["schemas"]["Item"][];
             nextCursor: string | null;
         };
+        NewSupplierContact: {
+            name: string;
+            /** @description Such as sales or office */
+            role?: string | null;
+            phone?: string | null;
+            email?: string | null;
+            takesOrdersBy?: ("email" | "phone")[];
+            note?: string | null;
+        };
+        ChangeSupplierContact: {
+            /**
+             * Format: uuid
+             * @description Of a contact to keep
+             */
+            id?: string;
+            name: string;
+            /** @description Such as sales or office */
+            role?: string | null;
+            phone?: string | null;
+            email?: string | null;
+            takesOrdersBy?: ("email" | "phone")[];
+            note?: string | null;
+        };
+        SupplierContact: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description Such as sales or office */
+            role: string | null;
+            phone: string | null;
+            email: string | null;
+            takesOrdersBy: ("email" | "phone")[];
+            note: string | null;
+        };
+        NewSupplier: {
+            name: string;
+            /** @description Starts with http:// or https:// */
+            websiteUrl?: string | null;
+            /** @description On the website */
+            takesOrdersOnline?: boolean;
+            /** @description 1 is Monday, 7 is Sunday */
+            deliveryDays?: number[];
+            note?: string | null;
+            contacts?: components["schemas"]["NewSupplierContact"][];
+        };
+        ChangeSupplier: {
+            version: number;
+            name?: string;
+            /** @description Starts with http:// or https:// */
+            websiteUrl?: string | null;
+            /** @description On the website */
+            takesOrdersOnline?: boolean;
+            /** @description 1 is Monday, 7 is Sunday */
+            deliveryDays?: number[];
+            note?: string | null;
+            contacts?: components["schemas"]["ChangeSupplierContact"][];
+        };
+        Supplier: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description Starts with http:// or https:// */
+            websiteUrl: string | null;
+            /** @description On the website */
+            takesOrdersOnline: boolean;
+            /** @description 1 is Monday, 7 is Sunday */
+            deliveryDays: number[];
+            note: string | null;
+            contacts: components["schemas"]["SupplierContact"][];
+            archived: boolean;
+            version: number;
+        };
         /**
          * @description The way it was said, in a packaging of the item or in a unit. Without either, the
          *     quantity is in the base unit of the item.
@@ -1809,6 +2146,7 @@ export interface components {
         itemId: string;
         packagingId: string;
         categoryId: string;
+        supplierId: string;
         movementId: string;
         countId: string;
         zoneId: string;

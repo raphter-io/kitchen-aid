@@ -18,6 +18,8 @@ const PERMISSIONS: readonly { code: string; label: string; usual?: boolean }[] =
   { code: "item.archive", label: "Archiver des articles" },
   { code: "threshold.update", label: "Changer les seuils d’alerte" },
   { code: "zone.manage", label: "Gérer les zones" },
+  { code: "supplier.view", label: "Voir les fournisseurs" },
+  { code: "supplier.manage", label: "Gérer les fournisseurs" },
 ];
 const labelOf = (code: string) => PERMISSIONS.find((it) => it.code === code)?.label ?? code;
 
