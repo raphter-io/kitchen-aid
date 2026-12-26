@@ -9,7 +9,7 @@ A kitchen management app built for the chef, who keeps it from one restaurant to
 | Folder                                     | Contents                                                                 |
 | ------------------------------------------ | ------------------------------------------------------------------------ |
 | [`services/identity`](services/identity)   | Accounts, sign-in, two-factor authentication, roles, permissions, tokens |
-| [`services/catalog`](services/catalog)     | Items, storage zones, stock, suppliers, prices and orders                |
+| [`services/catalog`](services/catalog)     | Items, storage zones, stock, suppliers, prices, orders and recipes       |
 | [`apps/web`](apps/web)                     | Next.js site, designed for phones first                                  |
 | [`packages/contracts`](packages/contracts) | Shared contracts: API (OpenAPI) and events                               |
 | [`packages/shared`](packages/shared)       | Small technical helpers, no business rules                               |

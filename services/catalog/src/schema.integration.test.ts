@@ -155,6 +155,23 @@ async function createRestaurant(name: string): Promise<Restaurant> {
       order,
       box,
     );
+    const recipe = await insert(
+      "INSERT INTO recipes (establishment_id, item_id) VALUES ($1, $2)",
+      butter,
+    );
+    const revision = await insert(
+      `INSERT INTO recipe_revisions
+         (establishment_id, recipe_id, number, yield_quantity, actor_id, actor_type)
+       VALUES ($1, $2, 1, 100, $1, 'user')`,
+      recipe,
+    );
+    await insert(
+      `INSERT INTO recipe_lines (establishment_id, revision_id, position, item_id,
+         entered_quantity, entered_unit_code, net_quantity, gross_quantity)
+       VALUES ($1, $2, 1, $3, 100, 'g', 100, 100)`,
+      revision,
+      butter,
+    );
     return { id, butter, fridge };
   });
 }
@@ -178,6 +195,9 @@ const TENANT_TABLES = [
   "supplier_prices",
   "purchase_orders",
   "purchase_order_lines",
+  "recipes",
+  "recipe_revisions",
+  "recipe_lines",
 ];
 
 test.each(TENANT_TABLES)("%s: an establishment only sees its own rows", async (table) => {
@@ -301,6 +321,7 @@ test.each([
   ["rewrite a movement", "UPDATE stock_movements SET quantity = 1"],
   ["delete a count", "DELETE FROM stock_counts"],
   ["rewrite a price", "UPDATE supplier_prices SET price = 1"],
+  ["rewrite what a recipe said", "UPDATE recipe_lines SET net_quantity = 1"],
   ["add a unit", "INSERT INTO units VALUES ('x', 'x', 'count', NULL, 9)"],
   ["turn isolation off", "ALTER TABLE items DISABLE ROW LEVEL SECURITY"],
 ])("the service cannot %s", async (_, sql) => {

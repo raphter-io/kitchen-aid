@@ -676,7 +676,7 @@ export interface paths {
          * @description Needs `item.update`, and `threshold.update` to change `minStock` or `parLevel`.
          *     Fields left out stay as they are; `aliases` and `zoneIds` replace the whole list.
          *     The previous name becomes an alias. The base unit cannot change: quantities are
-         *     kept in it.
+         *     kept in it. An item with a recipe cannot become a bought one: 409 `has_recipe`.
          */
         patch: {
             parameters: {
@@ -2409,6 +2409,333 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recipes, sorted by name
+         * @description Needs `recipe.view`. A recipe bears the name of the item that it makes, and is found by its
+         *     aliases too. Archived ones only when `archived` is true, those of archived items included.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Part of a name or alias, whatever the case and accents */
+                    search?: components["parameters"]["search"];
+                    /** @description Only the recipes that use this item */
+                    ingredientId?: components["parameters"]["filterIngredient"];
+                    archived?: components["parameters"]["archived"];
+                    /** @description `nextCursor` of the previous page */
+                    cursor?: components["parameters"]["cursor"];
+                    limit?: components["parameters"]["limit"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One page of recipes */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecipePage"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /**
+         * Write a recipe
+         * @description Needs `recipe.manage`. The recipe makes an item: `itemId` for one that is already there and
+         *     is made in the kitchen, or `newItem` to add it at the same time, which also needs
+         *     `item.create`.
+         *
+         *     Each ingredient is said the way the kitchen says it, then converted into the base unit of
+         *     its item. An ingredient can be made in the kitchen too: it then comes from the stock, like
+         *     the others.
+         *
+         *     Refused with 400 `unknown_item`, `not_produced`, `unknown_packaging`, `unknown_unit`,
+         *     `unit_not_convertible`, `quantity_too_small`, or `recipe_loop` when the recipe would end up
+         *     using itself. Refused with 409 `recipe_exists` when the item already has a recipe, and
+         *     `name_taken` when another item has the name.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Unique for each thing to add, such as a UUID */
+                    "Idempotency-Key": components["parameters"]["idempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewRecipe"];
+                };
+            };
+            responses: {
+                /** @description Added */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Recipe"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/recipes/{recipeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One recipe
+         * @description Needs `recipe.view`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    recipeId: components["parameters"]["recipeId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The recipe */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Recipe"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a recipe
+         * @description Needs `recipe.manage`. Fields left out stay as they are, and `lines` replaces the whole list.
+         *
+         *     Changing the yield, the method or the ingredients adds a revision. What was made before keeps
+         *     the one it was made with.
+         *
+         *     Refused with the same codes as a new recipe. To rename the recipe, rename its item.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    recipeId: components["parameters"]["recipeId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChangeRecipe"];
+                };
+            };
+            responses: {
+                /** @description Changed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Recipe"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        trace?: never;
+    };
+    "/v1/recipes/{recipeId}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the recipe said over time, the latest first
+         * @description Needs `recipe.view`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    recipeId: components["parameters"]["recipeId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The revisions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecipeRevision"][];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/recipes/{recipeId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a recipe
+         * @description Needs `recipe.manage`. The item stays.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    recipeId: components["parameters"]["recipeId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description Done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Recipe"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/recipes/{recipeId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a recipe
+         * @description Needs `recipe.manage`. Refused when its item has another recipe by now, or is archived.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    recipeId: components["parameters"]["recipeId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+            responses: {
+                /** @description Done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Recipe"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2950,6 +3277,113 @@ export interface components {
             archived: boolean;
             version: number;
         };
+        NewRecipeLine: {
+            /** Format: uuid */
+            itemId: string;
+            /** @description What goes into the dish */
+            quantity: number;
+            /** Format: uuid */
+            packagingId?: string;
+            /** @description Code of a unit */
+            unit?: string;
+            /**
+             * @description What peeling or trimming takes away. With 20, a kilo in the dish takes 1.25 kg out
+             *     of the stock.
+             * @default 0
+             */
+            lossPercent: number;
+        };
+        NewRecipe: {
+            /** Format: uuid */
+            itemId?: string;
+            newItem?: {
+                name: string;
+                /** @description Code of a unit */
+                baseUnit: string;
+                /** Format: uuid */
+                categoryId?: string | null;
+            };
+            /** @description What it makes, in the base unit */
+            yieldQuantity: number;
+            method?: string | null;
+            /** @description Whether what is made enters the stock. False for a dish that is served at once. */
+            isStocked?: boolean;
+            lines: components["schemas"]["NewRecipeLine"][];
+        };
+        ChangeRecipe: {
+            version: number;
+            /** @description What it makes, in the base unit */
+            yieldQuantity?: number;
+            method?: string | null;
+            /** @description Whether what is made enters the stock. False for a dish that is served at once. */
+            isStocked?: boolean;
+            lines?: components["schemas"]["NewRecipeLine"][];
+        };
+        RecipeLine: {
+            /** Format: uuid */
+            itemId: string;
+            name: string;
+            baseUnit: string;
+            /** @description As it was said */
+            quantity: number;
+            /** Format: uuid */
+            packagingId: string | null;
+            packagingLabel: string | null;
+            unit: string | null;
+            lossPercent: number;
+            /** @description What goes into the dish, in the base unit */
+            netQuantity: number;
+            /** @description What leaves the stock, in the base unit */
+            grossQuantity: number;
+            /**
+             * Format: uuid
+             * @description How the ingredient itself is made
+             */
+            recipeId: string | null;
+            /** @description The item was archived since */
+            archived: boolean;
+        };
+        Recipe: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description What it makes
+             */
+            itemId: string;
+            name: string;
+            /** Format: uuid */
+            categoryId: string | null;
+            baseUnit: string;
+            itemArchived: boolean;
+            /** @description What it makes, in the base unit */
+            yieldQuantity: number;
+            method: string | null;
+            /** @description Whether what is made enters the stock. False for a dish that is served at once. */
+            isStocked: boolean;
+            lines: components["schemas"]["RecipeLine"][];
+            /** @description Goes up when what it says changes */
+            revision: number;
+            /** Format: date-time */
+            revisedAt: string;
+            actor: components["schemas"]["Actor"];
+            archived: boolean;
+            version: number;
+        };
+        RecipePage: {
+            recipes: components["schemas"]["Recipe"][];
+            nextCursor: string | null;
+        };
+        RecipeRevision: {
+            revision: number;
+            /** Format: date-time */
+            revisedAt: string;
+            actor: components["schemas"]["Actor"];
+            /** @description What it makes, in the base unit */
+            yieldQuantity: number;
+            method: string | null;
+            lines: components["schemas"]["RecipeLine"][];
+        };
         /**
          * @description The way it was said, in a packaging of the item or in a unit. Without either, the
          *     quantity is in the base unit of the item.
@@ -3222,6 +3656,9 @@ export interface components {
         categoryId: string;
         productId: string;
         orderId: string;
+        recipeId: string;
+        /** @description Only the recipes that use this item */
+        filterIngredient: string;
         filterOrderStatus: "draft" | "sent" | "received" | "cancelled";
         filterSupplier: string;
         /** @description Only what costs more than before since that day */

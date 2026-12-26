@@ -28,6 +28,8 @@ export const CHEF = [
   "supplier.manage",
   "order.prepare",
   "order.send",
+  "recipe.view",
+  "recipe.manage",
 ];
 
 type Method = "GET" | "POST" | "PATCH";
