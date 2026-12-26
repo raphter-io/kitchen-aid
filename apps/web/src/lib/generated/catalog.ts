@@ -1514,7 +1514,8 @@ export interface paths {
          *     What happened before the last count of a place does not change its stock.
          *
          *     Each movement keeps the cost of its goods at that time. For a receipt: `totalPrice`,
-         *     otherwise the supplier's price of that day. For what goes out: the last price paid.
+         *     otherwise the supplier's price of that day. For what goes out: the last price paid, or
+         *     what the ingredients cost for something made here.
          *
          *     Refused with the same codes as a count, and `quantity_too_small`.
          */
@@ -1622,8 +1623,8 @@ export interface paths {
          * @description Needs `stock_movement.create`. Adds the opposite movement, dated like the first: nothing
          *     is erased. Both halves of a transfer are cancelled together.
          *
-         *     Answers 409 with `already_cancelled`, or `not_cancellable` for the gap of a count or for
-         *     a cancellation.
+         *     Answers 409 with `already_cancelled`, `not_cancellable` for the gap of a count or for a
+         *     cancellation, or `part_of_production`: cancel the whole production instead.
          */
         post: {
             parameters: {
@@ -2738,6 +2739,249 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/recipes/{recipeId}/needs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a quantity takes, and what is missing
+         * @description Needs `recipe.view` or `stock_movement.create`. Changes nothing.
+         *
+         *     Answers 409 with `archived`, and 400 with the codes of a quantity: `unknown_packaging`,
+         *     `unknown_unit`, `unit_not_convertible`, `quantity_too_small`, `quantity_too_large`.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description How much is made, in the base unit of the dish unless told otherwise */
+                    quantity: number;
+                    packagingId?: string;
+                    /** @description Code of a unit */
+                    unit?: string;
+                };
+                header?: never;
+                path: {
+                    recipeId: components["parameters"]["recipeId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The ingredients, in the order of the recipe */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecipeNeeds"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/productions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What was made, the most recent first
+         * @description Needs `stock_movement.view` or `stock_movement.create`. Follow `nextCursor` to read
+         *     the rest.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Only what was made with this recipe */
+                    recipeId?: string;
+                    /** @description `nextCursor` of the previous page */
+                    cursor?: components["parameters"]["cursor"];
+                    limit?: components["parameters"]["limit"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One page of productions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductionPage"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /**
+         * Record what was made
+         * @description Needs `stock_movement.create`. The ingredients leave the stock in the proportions of the
+         *     recipe, and the dish enters it, all or nothing.
+         *
+         *     `used` corrects the recipe where the cook did otherwise. An ingredient that it does not
+         *     name is taken as the recipe says.
+         *
+         *     Something missing is never a reason to refuse: `/v1/recipes/{recipeId}/needs` tells it
+         *     beforehand, and the stock becomes negative until the delivery is recorded.
+         *
+         *     Answers 409 with `archived`, or `ingredient_archived` when the recipe uses an item that
+         *     was archived since and `used` does not set it to 0. Answers 400 with the codes of a
+         *     movement, `recipe_loop` when `used` names the dish itself, and `nothing_to_record`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Unique for each thing to add, such as a UUID */
+                    "Idempotency-Key": components["parameters"]["idempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewProduction"];
+                };
+            };
+            responses: {
+                /** @description Recorded */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Production"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/productions/{productionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Something that was made
+         * @description Needs `stock_movement.view` or `stock_movement.create`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    productionId: components["parameters"]["productionId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The production */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Production"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/productions/{productionId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a production
+         * @description Needs `stock_movement.create`. Puts the ingredients back and takes the dish out, by
+         *     opposite movements: nothing is erased. Answers 409 with `already_cancelled`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    productionId: components["parameters"]["productionId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Production"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3386,6 +3630,106 @@ export interface components {
             method: string | null;
             lines: components["schemas"]["RecipeLine"][];
         };
+        RecipeNeeds: {
+            /** Format: uuid */
+            recipeId: string;
+            revision: number;
+            /** @description What is made, in the base unit of the dish */
+            quantity: number;
+            lines: {
+                /** Format: uuid */
+                itemId: string;
+                name: string;
+                baseUnit: string;
+                /** @description What leaves the stock */
+                quantity: number;
+                /** @description Empty when nobody ever counted it nor moved it, and without `stock.view`. */
+                stock: number | null;
+                /** @description 0 when there is enough. Empty like `stock`. */
+                missing: number | null;
+                /**
+                 * Format: uuid
+                 * @description How the ingredient itself is made
+                 */
+                recipeId: string | null;
+                /** @description The item was archived since */
+                archived: boolean;
+            }[];
+        };
+        NewProduction: {
+            /** Format: uuid */
+            recipeId: string;
+            /** @description How much was made: in a packaging of the dish, in a unit, or in its base unit. */
+            quantity: number;
+            /** Format: uuid */
+            packagingId?: string;
+            /** @description Code of a unit */
+            unit?: string;
+            /**
+             * Format: date-time
+             * @description Now when absent
+             */
+            madeAt?: string;
+            /** @description Whether the dish enters the stock. As the recipe says when absent. */
+            isStocked?: boolean;
+            /**
+             * Format: uuid
+             * @description Where the dish goes. By default, the one zone where it is kept.
+             */
+            zoneId?: string | null;
+            /**
+             * @description Only what differed from the recipe, each item once. 0 for what was left out. An item
+             *     that is not in the recipe is added.
+             */
+            used?: components["schemas"]["SpokenQuantity"][];
+        };
+        Production: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            recipeId: string;
+            /** @description What the recipe said that day */
+            revision: number;
+            /**
+             * Format: uuid
+             * @description What was made
+             */
+            itemId: string;
+            name: string;
+            baseUnit: string;
+            /** @description In the base unit */
+            quantity: number;
+            /** @description Whether it entered the stock */
+            isStocked: boolean;
+            /** Format: date-time */
+            madeAt: string;
+            /** Format: date-time */
+            recordedAt: string;
+            /**
+             * Format: date
+             * @description 1 a.m. belongs to the day before
+             */
+            serviceDate: string;
+            /** @description What left the stock, in the base unit of each item */
+            used: {
+                /** Format: uuid */
+                itemId: string;
+                name: string;
+                baseUnit: string;
+                quantity: number;
+            }[];
+            /**
+             * @description What the ingredients cost that day, in euros before VAT. Empty when the cost of one
+             *     of them was unknown, and without `supplier.view`.
+             */
+            cost: number | null;
+            cancelled: boolean;
+            actor: components["schemas"]["Actor"];
+        };
+        ProductionPage: {
+            productions: components["schemas"]["Production"][];
+            nextCursor: string | null;
+        };
         /**
          * @description The way it was said, in a packaging of the item or in a unit. Without either, the
          *     quantity is in the base unit of the item.
@@ -3625,6 +3969,11 @@ export interface components {
              * @description The order it was delivered for
              */
             orderId: string | null;
+            /**
+             * Format: uuid
+             * @description What it was used for or made by
+             */
+            productionId: string | null;
             actor: components["schemas"]["Actor"];
         };
         StockMovements: {
@@ -3659,6 +4008,7 @@ export interface components {
         productId: string;
         orderId: string;
         recipeId: string;
+        productionId: string;
         /** @description Only the recipe that makes this item */
         filterMade: string;
         /** @description Only the recipes that use this item */

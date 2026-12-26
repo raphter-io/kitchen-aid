@@ -1159,6 +1159,85 @@
             ],
             "url": "{{baseUrl}}/api/catalog/v1/recipes/{{recipeId}}/revisions"
           }
+        },
+        {
+          "name": "What 20 portions take",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/recipes/{{recipeId}}/needs?quantity=20",
+            "description": "Announces what is missing, and changes nothing."
+          }
+        },
+        {
+          "name": "Make 20 portions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/productions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipeId\": \"{{recipeId}}\",\n  \"quantity\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "The ingredients leave the stock and the dish enters it. `used` corrects the recipe where the cook did otherwise."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"productionId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel it",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/productions/{{productionId}}/cancel",
+            "description": "Puts everything back, by opposite movements."
+          }
+        },
+        {
+          "name": "What was made",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/productions"
+          }
         }
       ]
     },
@@ -1276,6 +1355,10 @@
     },
     {
       "key": "recipeVersion",
+      "value": ""
+    },
+    {
+      "key": "productionId",
       "value": ""
     }
   ]

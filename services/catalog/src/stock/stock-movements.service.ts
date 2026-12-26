@@ -44,6 +44,7 @@ export interface Movement {
   cancels: string | null;
   cancelledBy: string | null;
   transferId: string | null;
+  productionId: string | null;
 }
 
 /** `$1` tells whether the reader may see what things cost. */
@@ -58,19 +59,20 @@ const SELECT = `
     CASE WHEN m.source_type = 'stock_count' THEN m.source_id END AS "countId",
     CASE WHEN m.source_type = 'purchase_order_line' THEN
       (SELECT l.order_id FROM purchase_order_lines l WHERE l.id = m.source_id) END AS "orderId",
+    CASE WHEN m.source_type = 'production' THEN m.source_id END AS "productionId",
     ${actorOf("m")}
   FROM stock_movements m JOIN items i ON i.id = m.item_id`;
 
-interface Row {
+export interface Row {
   itemId: string;
   zoneId: string | null;
   /** Signed, in the base unit. Kept as text: decimals stay exact. */
   quantity: string;
   transferId: string | null;
-  /** What was paid for all of it, when it was said. */
-  totalPrice?: number | undefined;
-  /** The line of an order it was delivered for. */
-  orderLineId?: string;
+  /** What all of it cost, when it is known. */
+  totalPrice?: number | string | null | undefined;
+  /** Why it moved. */
+  source?: { type: "purchase_order_line" | "production"; id: string };
 }
 
 @Injectable()
@@ -143,16 +145,12 @@ export class StockMovementsService {
           "Count again to fix a count, record a new movement to undo a cancellation",
         );
       }
-      const { rows: added } = await db.query<{ id: string }>(
-        `INSERT INTO stock_movements (establishment_id, item_id, zone_id, quantity, movement_type,
-           unit_cost, source_type, source_id, transfer_group_id, reverses_id, occurred_at, actor_id, actor_type)
-         SELECT establishment_id, item_id, zone_id, -quantity, movement_type, unit_cost,
-           source_type, source_id,
-           CASE WHEN transfer_group_id IS NOT NULL THEN $2::uuid END, id, occurred_at, $3, $4
-         FROM stock_movements WHERE id = $1 OR transfer_group_id = $5 RETURNING id`,
-        [id, randomUUID(), access.sub, access.actor, movement.transferId],
-      );
-      return readAll(db, access, added);
+      if (movement.productionId) {
+        throw new ApiError(409, "part_of_production", "Cancel the whole production");
+      }
+      return movement.transferId
+        ? reverse(db, access, "transfer_group_id", movement.transferId)
+        : reverse(db, access, "id", id);
     });
   }
 
@@ -198,8 +196,8 @@ export async function usualZones(
 
 /**
  * Each movement keeps what its goods cost at that time: a price that changes later does not
- * change the past. A delivery is taken at the price paid, otherwise at the supplier's. What goes
- * out is worth what was last paid.
+ * change the past. A delivery is taken at the price paid, otherwise at the supplier's. What is
+ * made here is worth its ingredients, or nothing known. What goes out is worth what was last paid.
  */
 export async function insert(
   db: pg.PoolClient,
@@ -218,13 +216,14 @@ export async function insert(
      SELECT $1, $2, $3, $4, $5, l.item_id, l.zone_id, l.quantity, l.transfer_id,
        CASE WHEN $2 = 'receipt'
          THEN coalesce(l.total_price / l.quantity, c.supplier_price, c.last_paid)
+         WHEN $2 = 'production_in' THEN l.total_price / l.quantity
          ELSE coalesce(c.last_paid, c.supplier_price)
        END,
-       CASE WHEN l.order_line_id IS NOT NULL THEN 'purchase_order_line' END, l.order_line_id
+       l.source_type, l.source_id
      FROM unnest($6::uuid[], $7::uuid[], $8::numeric[], $9::uuid[], $10::numeric[],
-         $11::uuid[])
-       WITH ORDINALITY AS l(item_id, zone_id, quantity, transfer_id, total_price, order_line_id,
-         position)
+         $11::text[], $12::uuid[])
+       WITH ORDINALITY AS l(item_id, zone_id, quantity, transfer_id, total_price, source_type,
+         source_id, position)
      LEFT JOIN item_costs($3, $6::uuid[]) c ON c.item_id = l.item_id
      ORDER BY l.position RETURNING id`,
     [
@@ -238,8 +237,28 @@ export async function insert(
       rows.map((row) => row.quantity),
       rows.map((row) => row.transferId),
       rows.map((row) => row.totalPrice ?? null),
-      rows.map((row) => row.orderLineId ?? null),
+      rows.map((row) => row.source?.type ?? null),
+      rows.map((row) => row.source?.id ?? null),
     ],
+  );
+  return readAll(db, access, added);
+}
+
+/** Adds the opposite of each movement that goes together. */
+export async function reverse(
+  db: pg.PoolClient,
+  access: AccessTokenClaims,
+  column: "id" | "transfer_group_id" | "source_id",
+  value: string,
+) {
+  const { rows: added } = await db.query<{ id: string }>(
+    `INSERT INTO stock_movements (establishment_id, item_id, zone_id, quantity, movement_type,
+       unit_cost, source_type, source_id, transfer_group_id, reverses_id, occurred_at, actor_id, actor_type)
+     SELECT establishment_id, item_id, zone_id, -quantity, movement_type, unit_cost,
+       source_type, source_id,
+       CASE WHEN transfer_group_id IS NOT NULL THEN $2::uuid END, id, occurred_at, $3, $4
+     FROM stock_movements WHERE ${column} = $1 AND reverses_id IS NULL RETURNING id`,
+    [value, randomUUID(), access.sub, access.actor],
   );
   return readAll(db, access, added);
 }
