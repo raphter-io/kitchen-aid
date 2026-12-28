@@ -281,6 +281,24 @@ test("items are found by zone, and a search takes special characters literally",
   expect(await names("search=_")).toEqual([]);
 });
 
+test("items are found the way people say them", async () => {
+  await added("Lasagne");
+  await added("Huile d'olive");
+  await added("Tomates pelées");
+  await added("Chou rouge", { aliases: ["Chou à salade"] });
+  await added("Noix");
+  expect(await names("search=lasagnes")).toEqual(["Lasagne"]);
+  expect(await names("search=huiles%20olive")).toEqual(["Huile d'olive"]);
+  expect(await names("search=olive%20huile")).toEqual(["Huile d'olive"]);
+  expect(await names("search=tomate%20pelee")).toEqual(["Tomates pelées"]);
+  expect(await names("search=choux%20rouges")).toEqual(["Chou rouge"]);
+  expect(await names("search=choux%20de%20salade")).toEqual(["Chou rouge"]);
+  expect(await names("search=noix")).toEqual(["Noix"]);
+  // Every word has to be there, in one and the same name.
+  expect(await names("search=huile%20tomate")).toEqual([]);
+  expect(await names("search=rouge%20salade")).toEqual([]);
+});
+
 test("units and VAT rates are the same for everyone", async () => {
   const data = (await rival.call("GET", "/v1/reference-data")).json();
   expect(data.units).toHaveLength(7);

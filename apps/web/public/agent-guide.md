@@ -28,7 +28,7 @@ GET /api/catalog/v1/items?search=beurre
 GET /api/catalog/v1/storage-zones
 ```
 
-The search ignores case and accents, and also looks at the other names of an item. Several results that could fit: ask which one. No result: say so, do not pick something close.
+The search ignores case, accents and plurals, and also looks at the other names of an item. Send the name alone: "beurre", not "trois plaquettes de beurre". Several results that could fit: ask which one. No result: say so, do not pick something close.
 
 An item has a `baseUnit` and `packagings`, such as "Plaquette", 250 g. Give each quantity the way the chef said it:
 
