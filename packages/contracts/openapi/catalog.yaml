@@ -2676,7 +2676,12 @@ components:
       additionalProperties: false
       required: [lines]
       properties:
-        zoneId: { type: [string, "null"], format: uuid }
+        zoneId:
+          {
+            type: [string, "null"],
+            format: uuid,
+            description: "Empty for the whole kitchen: an item kept in a single zone is then counted there",
+          }
         countedAt: { type: string, format: date-time, description: Now unless told otherwise }
         lines:
           {

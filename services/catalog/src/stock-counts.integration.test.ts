@@ -239,3 +239,33 @@ test("past counts are read page by page, the most recent first", async () => {
   expect(second.nextCursor).toBeNull();
   expect((await chef.call("GET", "/v1/stock-counts?cursor=abc")).statusCode).toBe(400);
 });
+
+test("without a zone, an item kept in a single one is counted there", async () => {
+  const lasagna = await newItem("Lasagne", { zoneIds: [freezer] });
+  const butter = await newItem("Beurre", { zoneIds: [fridge, freezer] });
+  await count(freezer, lasagna.id, 10, { countedAt: hoursAgo(3) });
+  const { zoneId, items } = await count(null, lasagna.id, 4, { countedAt: hoursAgo(2) });
+  expect(zoneId).toBeNull();
+  expect(items[0]).toMatchObject({ counted: 4, expected: 10 });
+  expect((await stock(lasagna.id)).places).toMatchObject([{ zoneId: freezer, quantity: 4 }]);
+  const { movements } = (await chef.call("GET", `/v1/stock-movements?itemId=${lasagna.id}`)).json();
+  expect(movements[0]).toMatchObject({ type: "adjustment", zoneId: freezer, quantity: -6 });
+
+  // Using one afterwards takes it from there, not from a place that would go below zero.
+  await chef.call("POST", "/v1/stock-movements", {
+    type: "issue",
+    lines: [{ itemId: lasagna.id, quantity: 1 }],
+  });
+  expect((await stock(lasagna.id)).places).toMatchObject([{ zoneId: freezer, quantity: 3 }]);
+
+  // Kept in two: the total is known, not the place.
+  await count(null, butter.id, 500);
+  expect((await stock(butter.id)).places).toMatchObject([{ zoneId: null, quantity: 500 }]);
+});
+
+test("moving an item later does not move what was counted without a zone", async () => {
+  const lasagna = await newItem("Lasagne", { zoneIds: [freezer] });
+  await count(null, lasagna.id, 4);
+  await chef.call("PATCH", `/v1/items/${lasagna.id}`, { version: 1, zoneIds: [fridge] });
+  expect((await stock(lasagna.id)).places).toMatchObject([{ zoneId: freezer, quantity: 4 }]);
+});

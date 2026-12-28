@@ -3838,7 +3838,10 @@ export interface components {
             unit?: string;
         };
         NewStockCount: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description Empty for the whole kitchen: an item kept in a single zone is then counted there
+             */
             zoneId?: string | null;
             /**
              * Format: date-time

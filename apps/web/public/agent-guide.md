@@ -68,7 +68,8 @@ Idempotency-Key: 6f0c1a52-...
 ```
 
 - Put one count in one request, whatever its length, up to 500 lines. Several lines for the same item add up.
-- `zoneId` is where the chef counted. A zone includes its sub-zones. Without it, the count is for the whole kitchen: only do that if the chef said so.
+- `zoneId` is where the chef counted, if they said it. A zone includes its sub-zones. Items counted in different zones go in different requests.
+- Without `zoneId`, the quantity is all that is left in the kitchen. That is what "il me reste 4 lasagnes" means for an item with at most one of `zoneIds`: record it, do not ask where. If the item has several, ask whether it is everywhere or in one place.
 - `countedAt` is when the goods were counted, if it was not just now.
 
 If you may see the stock, the answer gives what was `expected`. Tell the chef about large gaps, about `misplaced` items, probably found again after a recent loss, and about `otherZoneIds`, where the item is also kept and was not counted.

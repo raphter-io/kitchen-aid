@@ -12,6 +12,7 @@ import {
   moment,
   spokenQuantity,
 } from "./quantities.ts";
+import { usualZones } from "./stock-movements.service.ts";
 
 export const newStockCount = z.strictObject({
   zoneId: z.uuid().nullish(),
@@ -43,7 +44,10 @@ export class StockCountsService {
     return create(this.#pool, access, creation, async (db) => {
       const covered = zoneId === null ? [] : await coveredZones(db, zoneId);
       const converted = await convert(db, lines);
-      const gaps = await findGaps(db, countedAt, zoneId, covered, converted);
+      const itemIds = [...new Set(converted.map(({ itemId }) => itemId))];
+      // Nobody said where: an item kept in a single zone can only be there.
+      const usual = zoneId === null ? await usualZones(db, itemIds) : new Map<string, string>();
+      const gaps = await findGaps(db, countedAt, zoneId, covered, usual, converted);
 
       const { rows } = await db.query<{ id: string }>(
         `INSERT INTO stock_counts
@@ -52,7 +56,7 @@ export class StockCountsService {
         [access.establishment, zoneId, covered, countedAt, access.sub, access.actor],
       );
       const id = rows[0]?.id ?? "";
-      await insertLines(db, access, id, converted, gaps);
+      await insertLines(db, access, id, converted, gaps, usual);
       await insertAdjustments(db, access, id, countedAt, gaps);
       return read(db, access, id);
     });
@@ -109,19 +113,21 @@ async function findGaps(
   countedAt: Date,
   zoneId: string | null,
   covered: string[],
+  usual: ReadonlyMap<string, string>,
   lines: ConvertedQuantity[],
 ): Promise<Gap[]> {
   const { rows } = await db.query<Gap>(
     `WITH counted AS (
-       SELECT item_id, sum(quantity) AS quantity
-       FROM unnest($1::uuid[], $2::numeric[]) l(item_id, quantity) GROUP BY item_id
+       SELECT item_id, coalesce($4::uuid, usual_zone_id) AS zone_id, sum(quantity) AS quantity
+       FROM unnest($1::uuid[], $2::numeric[], $8::uuid[]) l(item_id, quantity, usual_zone_id)
+       GROUP BY item_id, usual_zone_id
      ), known AS (
        SELECT item_id, zone_id, quantity FROM stock_at($3, $1::uuid[])
        WHERE $4::uuid IS NULL OR zone_id IS NULL OR zone_id = ANY ($5::uuid[])
      ), places AS (
        SELECT item_id, zone_id, sum(quantity) AS difference FROM (
          SELECT item_id, zone_id, -quantity AS quantity FROM known
-         UNION ALL SELECT item_id, $4::uuid, quantity FROM counted
+         UNION ALL SELECT item_id, zone_id, quantity FROM counted
        ) both_sides GROUP BY item_id, zone_id
      ), gaps AS (
        SELECT c.item_id, c.quantity - (SELECT sum(k.quantity) FROM known k
@@ -152,6 +158,7 @@ async function findGaps(
       covered,
       MISPLACED_WITHIN,
       MISPLACED_TOLERANCE,
+      lines.map((line) => usual.get(line.itemId) ?? null),
     ],
   );
   return rows;
@@ -163,13 +170,14 @@ async function insertLines(
   countId: string,
   lines: ConvertedQuantity[],
   gaps: Gap[],
+  usual: ReadonlyMap<string, string>,
 ): Promise<void> {
   const gapOf = new Map(gaps.map((gap) => [gap.itemId, gap]));
   await db.query(
     `INSERT INTO stock_count_lines (establishment_id, count_id, item_id, entered_quantity,
-       packaging_id, entered_unit_code, counted_quantity, expected_quantity, adjustment_reason)
+       packaging_id, entered_unit_code, counted_quantity, expected_quantity, adjustment_reason, usual_zone_id)
      SELECT $1, $2, l.* FROM unnest($3::uuid[], $4::numeric[], $5::uuid[], $6::text[],
-       $7::numeric[], $8::numeric[], $9::text[]) l`,
+       $7::numeric[], $8::numeric[], $9::text[], $10::uuid[]) l`,
     [
       access.establishment,
       countId,
@@ -180,6 +188,7 @@ async function insertLines(
       lines.map((line) => line.base),
       lines.map((line) => gapOf.get(line.itemId)?.expected ?? null),
       lines.map((line) => (gapOf.get(line.itemId)?.misplaced ? "misplaced" : null)),
+      lines.map((line) => usual.get(line.itemId) ?? null),
     ],
   );
 }
