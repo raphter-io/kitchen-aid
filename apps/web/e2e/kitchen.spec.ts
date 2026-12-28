@@ -576,8 +576,8 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     expect(count.status()).toBe(201);
 
     await navigation.getByRole("link", { name: "Inventaire" }).click();
-    await page.getByRole("link", { name: /un agent/ }).click();
-    await expect(page.getByText(/par un agent/)).toBeVisible();
+    await page.getByRole("link", { name: /Lucy/ }).click();
+    await expect(page.getByText(/par Lucy/)).toBeVisible();
     await expect(page.getByText("1 kg", { exact: true })).toBeVisible();
 
     // « J'ai fait 20 beurres d'escargot » : the agent finds the recipe and records it.
