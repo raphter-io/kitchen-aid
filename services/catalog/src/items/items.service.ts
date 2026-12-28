@@ -61,9 +61,9 @@ export class ItemsService {
                AND ($3::uuid IS NULL OR EXISTS (
                  SELECT FROM item_storage_zones z JOIN storage_zones s ON s.id = z.zone_id
                  WHERE z.item_id = i.id AND $3 IN (s.id, s.parent_zone_id)))
-               AND ($4::text IS NULL OR position(name_key($4) IN name_key(i.name)) > 0 OR EXISTS (
+               AND ($4::text IS NULL OR name_matches($4, i.name) OR EXISTS (
                  SELECT FROM item_aliases a
-                 WHERE a.item_id = i.id AND position(name_key($4) IN name_key(a.alias)) > 0))
+                 WHERE a.item_id = i.id AND name_matches($4, a.alias)))
                AND ($5::text IS NULL OR (${NAME}, i.id) > ($5, $6::uuid))
              ORDER BY ${NAME}, i.id LIMIT $7`,
             [

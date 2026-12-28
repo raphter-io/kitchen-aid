@@ -77,9 +77,9 @@ export class RecipesService {
         `SELECT r.id, i.name FROM recipes r JOIN items i ON i.id = r.item_id
          JOIN recipe_revisions v ON v.recipe_id = r.id AND v.number = r.revision
          WHERE (r.archived_at IS NOT NULL OR i.archived_at IS NOT NULL) = $1
-           AND ($2::text IS NULL OR position(name_key($2) IN name_key(i.name)) > 0 OR EXISTS (
+           AND ($2::text IS NULL OR name_matches($2, i.name) OR EXISTS (
              SELECT FROM item_aliases a
-             WHERE a.item_id = i.id AND position(name_key($2) IN name_key(a.alias)) > 0))
+             WHERE a.item_id = i.id AND name_matches($2, a.alias)))
            AND ($3::uuid IS NULL OR EXISTS (
              SELECT FROM recipe_lines l WHERE l.revision_id = v.id AND l.item_id = $3))
            AND ($4::uuid IS NULL OR r.item_id = $4)
