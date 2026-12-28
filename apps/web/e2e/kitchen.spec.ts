@@ -576,8 +576,8 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     expect(count.status()).toBe(201);
 
     await navigation.getByRole("link", { name: "Inventaire" }).click();
-    await page.getByRole("link", { name: /un agent/ }).click();
-    await expect(page.getByText(/par un agent/)).toBeVisible();
+    await page.getByRole("link", { name: /Lucy/ }).click();
+    await expect(page.getByText(/par Lucy/)).toBeVisible();
     await expect(page.getByText("1 kg", { exact: true })).toBeVisible();
 
     // « J'ai fait 20 beurres d'escargot » : the agent finds the recipe and records it.
@@ -594,7 +594,7 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     await navigation.getByRole("link", { name: "Recettes" }).click();
     await page.getByRole("link", { name: /Beurre d’escargot/ }).click();
     const latest = page.getByRole("region", { name: "Dernières fois" }).getByRole("listitem");
-    await expect(latest.first()).toContainText("par un agent");
+    await expect(latest.first()).toContainText("par Lucy");
 
     // It prepares the order, and cannot send it. The chef approves.
     const { needs } = await (
@@ -614,9 +614,18 @@ test("a chef secures the account, sets the kitchen up and finds an item", async 
     await navigation.getByRole("link", { name: "Achats" }).click();
     await page.getByRole("link", { name: "Voir les commandes" }).click();
     await page.getByRole("link", { name: /Préparée/ }).click();
-    await expect(page.getByText(/par un agent\. Pas encore envoyée/)).toBeVisible();
+    await expect(page.getByText(/par Lucy\. Pas encore envoyée/)).toBeVisible();
     await page.getByRole("button", { name: "C’est commandé" }).click();
     await expect(page.getByText(/Commandée .* par Camille/)).toBeVisible();
+
+    // The journal tells who did what.
+    await navigation.getByRole("link", { name: "Cuisine" }).click();
+    await page.getByRole("link", { name: "Voir le journal" }).click();
+    const today = page.getByRole("region", { name: "Aujourd’hui" }).getByRole("listitem");
+    await expect(today.filter({ hasText: "Commande passée" }).first()).toContainText("Camille");
+    await page.getByRole("radio", { name: /Lucy/ }).check();
+    await expect(today.filter({ hasText: "Commande préparée" }).first()).toContainText("Lucy");
+    await expect(today.filter({ hasText: "Commande passée" })).toHaveCount(0);
 
     await page.getByRole("link", { name: "Compte de Camille" }).click();
     await page.getByRole("link", { name: "Gérer les accès des agents" }).click();

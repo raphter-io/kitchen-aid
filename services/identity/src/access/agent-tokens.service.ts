@@ -104,6 +104,7 @@ export class AgentTokensService {
     const { rows } = await this.#pool.query<{
       id: string;
       establishment_id: string;
+      agent_name: string;
       permissions: string[];
     }>("SELECT * FROM use_agent_token($1)", [hashToken(token ?? "")]);
     if (!rows[0]) throw new ApiError(401, "invalid_agent_token", "Unknown or revoked agent token");

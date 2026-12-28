@@ -39,5 +39,7 @@ export function formatMoment(iso: string): string {
   return `${day.format(date)} à ${hour.format(date)}`;
 }
 
+export const formatHour = (iso: string) => hour.format(new Date(iso));
+
 export const nameOfActor = ({ type, name }: Actor) =>
   name ?? (type === "agent" ? "un agent" : "quelqu’un");

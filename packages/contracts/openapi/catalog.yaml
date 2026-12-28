@@ -746,6 +746,45 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+  /v1/journal:
+    get:
+      summary: Who did what, the most recent first
+      description: |
+        Needs `stock_movement.view`. What concerns suppliers, prices and orders is left out
+        without `supplier.view`, and what concerns recipes without `recipe.view`.
+
+        Entries are never changed nor removed. Undoing something adds another entry. Follow
+        `nextCursor` to read the rest.
+      parameters:
+        - name: actorId
+          in: query
+          description: Only what these people or agents did, 50 at most
+          schema: { type: array, maxItems: 50, items: { type: string, format: uuid } }
+        - $ref: "#/components/parameters/cursor"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: One page of the journal
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JournalPage" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /v1/journal/actors:
+    get:
+      summary: Who is in the journal
+      description: |
+        Needs `stock_movement.view`. An agent that was given a new access keeps its name but
+        changes id: it is listed once, with all its ids.
+      responses:
+        "200":
+          description: People and agents, the last one to have done something first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/JournalActor" } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
   /v1/stock-transfers:
     post:
       summary: Move goods from one zone to another
@@ -2697,7 +2736,7 @@ components:
       properties:
         type: { type: string, enum: [user, agent] }
         id: { type: string, format: uuid }
-        name: { type: [string, "null"], description: Not known for agents }
+        name: { type: [string, "null"], description: Empty when it is not known yet }
     StockCount:
       type: object
       additionalProperties: false
@@ -2947,6 +2986,112 @@ components:
       required: [movements, nextCursor]
       properties:
         movements: { type: array, items: { $ref: "#/components/schemas/StockMovement" } }
+        nextCursor: { type: [string, "null"] }
+    JournalActor:
+      type: object
+      additionalProperties: false
+      required: [type, name, ids, lastSeenAt]
+      properties:
+        type: { type: string, enum: [user, agent] }
+        name: { type: [string, "null"], description: Empty when it is not known yet }
+        ids: { type: array, items: { type: string, format: uuid } }
+        lastSeenAt: { type: string, format: date-time }
+    JournalValue:
+      description: Names and labels are those of that day
+      anyOf:
+        - { type: string }
+        - { type: number }
+        - { type: boolean }
+        - { type: array, items: { type: string } }
+        - { type: "null" }
+    JournalEntry:
+      type: object
+      additionalProperties: false
+      required: [id, recordedAt, occurredAt, actor, action, subject, changes, lines]
+      properties:
+        id: { type: string, format: uuid }
+        recordedAt: { type: string, format: date-time }
+        occurredAt:
+          type: [string, "null"]
+          format: date-time
+          description: When it took place in the kitchen, for what happens to the stock
+        actor: { $ref: "#/components/schemas/Actor" }
+        action:
+          type: string
+          enum: [added, changed, archived, restored, cancelled, sent, received]
+        subject:
+          type: object
+          additionalProperties: false
+          required: [type, id, name]
+          properties:
+            type:
+              type: string
+              enum:
+                - item
+                - category
+                - zone
+                - supplier
+                - product
+                - price
+                - order
+                - recipe
+                - production
+                - count
+                - receipt
+                - issue
+                - waste
+                - transfer
+            id:
+              type: [string, "null"]
+              format: uuid
+              description: Empty when one entry holds several movements
+            name:
+              type: [string, "null"]
+              description: |
+                As it was called that day. The supplier of an order, the zone of a count (empty
+                for the whole kitchen), nothing for a movement. For a product or a price, the
+                item comes first and the supplier last.
+        changes:
+          type: array
+          description: |
+            What was changed, or what something new started with. `contacts` has neither `from`
+            nor `to`: people are not kept in a journal.
+          items:
+            type: object
+            additionalProperties: false
+            required: [field, from, to, unit]
+            properties:
+              field: { type: string }
+              from: { $ref: "#/components/schemas/JournalValue" }
+              to: { $ref: "#/components/schemas/JournalValue" }
+              unit:
+                type: [string, "null"]
+                description: Of a quantity. `EUR` for a price
+        lines:
+          type: array
+          description: What was counted, or what went in and out
+          items:
+            type: object
+            additionalProperties: false
+            required: [itemId, itemName, baseUnit, quantity, previous, zone, fromZone]
+            properties:
+              itemId: { type: string, format: uuid }
+              itemName: { type: string }
+              baseUnit: { type: string }
+              quantity:
+                type: number
+                description: In the base unit. Negative when it goes out
+              previous:
+                type: [number, "null"]
+                description: What the app expected before a count
+              zone: { type: [string, "null"] }
+              fromZone: { type: [string, "null"], description: Where a transfer comes from }
+    JournalPage:
+      type: object
+      additionalProperties: false
+      required: [entries, nextCursor]
+      properties:
+        entries: { type: array, items: { $ref: "#/components/schemas/JournalEntry" } }
         nextCursor: { type: [string, "null"] }
     Error:
       type: object

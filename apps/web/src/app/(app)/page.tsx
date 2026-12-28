@@ -108,6 +108,11 @@ function Dashboard() {
           {can("zone.manage") ? "Gérer les zones" : "Voir les zones"}
         </Link>
       )}
+      {can("stock_movement.view") && (
+        <Link href="/journal" className="button quiet">
+          Voir le journal
+        </Link>
+      )}
     </>
   );
 }

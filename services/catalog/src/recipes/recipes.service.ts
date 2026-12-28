@@ -4,6 +4,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import pg from "pg";
 import { nameCursor, readNameCursor } from "../cursors.ts";
 import { insertItem } from "../items/items.service.ts";
+import { compare, record } from "../journal/record.ts";
 import { seesCosts } from "../stock/costs.ts";
 import { actorOf } from "../stock/history.ts";
 import { convert } from "../stock/quantities.ts";
@@ -180,7 +181,7 @@ export class RecipesService {
       const revisionId = await addRevision(db, access, id, 1, yieldQuantity, method ?? null);
       await addLines(db, access, revisionId, lines);
       await refuseLoop(db, made);
-      return readRecipe(db, access, id);
+      return tell(db, access, id, "added");
     });
   }
 
@@ -211,7 +212,7 @@ export class RecipesService {
         revision: number,
       });
       if (lines) await refuseLoop(db, recipe.itemId);
-      return readRecipe(db, access, id);
+      return tell(db, access, id, "changed", recipe);
     });
   }
 
@@ -219,17 +220,18 @@ export class RecipesService {
     return change(this.#pool, access, async (db) => {
       refuseArchived(checkVersion(await find(db, access, id), version));
       await updateRow(db, "recipes", id, { archived_at: new Date() });
-      return readRecipe(db, access, id);
+      return tell(db, access, id, "archived");
     });
   }
 
   restore(access: AccessTokenClaims, id: string, version: number): Promise<Recipe> {
     return change(this.#pool, access, async (db) => {
       const recipe = checkVersion(await find(db, access, id), version);
+      if (!recipe.archived) return recipe;
       await checkProduced(db, recipe.itemId);
       await updateRow(db, "recipes", id, { archived_at: null });
       await refuseLoop(db, recipe.itemId);
-      return readRecipe(db, access, id);
+      return tell(db, access, id, "restored");
     });
   }
 }
@@ -257,6 +259,44 @@ export async function readRecipe(
 ): Promise<Recipe> {
   const recipe = await find(db, access, id);
   if (!recipe) throw new ApiError(404, "not_found", "Nothing here has this id");
+  return recipe;
+}
+
+function describe(recipe: Recipe) {
+  const lines = recipe.lines as {
+    name: string;
+    quantity: number;
+    packagingLabel: string | null;
+    unit: string | null;
+    lossPercent: number;
+  }[];
+  return {
+    yieldQuantity: { value: recipe.yieldQuantity, unit: recipe.baseUnit as string },
+    ingredients: lines.map(
+      (it) =>
+        `${it.quantity} ${it.packagingLabel ? `× ${it.packagingLabel}` : it.unit}, ${it.name}` +
+        (it.lossPercent ? ` (-${it.lossPercent} %)` : ""),
+    ),
+    method: recipe.method,
+    isStocked: recipe.isStocked as boolean,
+    sellingPrice: { value: recipe.sellingPrice as number | null, unit: "EUR" },
+    vatRate: recipe.vatRate as string | null,
+  };
+}
+
+/** Records the change for the journal. Returns the recipe as it now stands. */
+async function tell(
+  db: pg.PoolClient,
+  access: AccessTokenClaims,
+  id: string,
+  action: "added" | "changed" | "archived" | "restored",
+  before?: Recipe,
+): Promise<Recipe> {
+  const recipe = await readRecipe(db, access, id);
+  const edited = action === "added" || action === "changed";
+  const changes = edited ? compare(before && describe(before), describe(recipe)) : [];
+  const subject = { type: "recipe" as const, id, name: recipe.name };
+  await record(db, access, { action, subject, changes });
   return recipe;
 }
 

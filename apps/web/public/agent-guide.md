@@ -34,7 +34,7 @@ Send the `accessToken` you receive as `Authorization: Bearer ...` with every req
 | `stock.view`            | What is left, the items and the past counts               |
 | `stock_count.submit`    | Record a count                                            |
 | `stock_movement.create` | Deliveries, uses, losses, transfers, and what is made     |
-| `stock_movement.view`   | The history of movements                                  |
+| `stock_movement.view`   | The history of movements, and the journal                 |
 | `item.create`           | Add items                                                 |
 | `item.update`           | Change items and their packagings                         |
 | `item.archive`          | Archive items                                             |
@@ -133,9 +133,12 @@ Idempotency-Key: 93ac27d8-...
 GET /api/catalog/v1/stock?low=true
 GET /api/catalog/v1/items/{itemId}/stock
 GET /api/catalog/v1/stock-movements?itemId=...
+GET /api/catalog/v1/journal?limit=20
 ```
 
 `low=true` gives what is under its alert level. A negative quantity means something was used before its delivery was recorded: ask about the delivery. Always say when the item was last counted: an old count is a weak answer.
+
+The journal tells who did what, the latest first: "qui a changé ça ?", "qu'est-ce que tu as noté aujourd'hui ?". Each entry has an `actor`, an `action` on a `subject`, the `changes` with the values before and after, and the `lines` that were counted or moved. `GET /api/catalog/v1/journal/actors` lists the people and agents. Give their `ids` as `actorId`, repeated if there are several, to read only what they did. You are in it too, under the name the chef gave you, and nobody can erase an entry.
 
 ## 6. Suppliers and orders
 
@@ -408,6 +411,8 @@ Lists are cut into pages: when `nextCursor` is not empty, ask again with `cursor
 | `POST /api/catalog/v1/stock-counts`                                    | `stock_count.submit`                                     |
 | `GET /api/catalog/v1/stock-counts/{countId}`                           | `stock.view`                                             |
 | `GET /api/catalog/v1/stock-movements`                                  | `stock_movement.view`                                    |
+| `GET /api/catalog/v1/journal`                                          | `stock_movement.view`                                    |
+| `GET /api/catalog/v1/journal/actors`                                   | `stock_movement.view`                                    |
 | `POST /api/catalog/v1/stock-movements`                                 | `stock_movement.create`                                  |
 | `POST /api/catalog/v1/stock-transfers`                                 | `stock_movement.create`                                  |
 | `POST /api/catalog/v1/stock-movements/{movementId}/cancel`             | `stock_movement.create`                                  |

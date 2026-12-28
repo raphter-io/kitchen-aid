@@ -274,6 +274,7 @@ test("an agent gets what it was given, until it is revoked", async () => {
   expect(await verify((await exchange()).json().accessToken)).toMatchObject({
     sub: agent.id,
     actor: "agent",
+    name: "Helper",
     permissions: ["stock.view", "stock_count.submit"],
   });
 

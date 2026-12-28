@@ -70,8 +70,19 @@ export async function startCatalog() {
   const contract = loadContract("catalog");
 
   /** Someone in an establishment. Every answer they get is checked against the contract. */
-  function person(establishment: string, permissions = CHEF, actor: "user" | "agent" = "user") {
-    const claims: AccessTokenClaims = { sub: randomUUID(), actor, establishment, permissions };
+  function person(
+    establishment: string,
+    permissions = CHEF,
+    actor: "user" | "agent" = "user",
+    name?: string,
+  ) {
+    const claims: AccessTokenClaims = {
+      sub: randomUUID(),
+      actor,
+      establishment,
+      permissions,
+      ...(name && { name }),
+    };
     const token = Buffer.from(JSON.stringify(claims)).toString("base64url");
     async function call(method: Method, url: string, body?: unknown, key: string = randomUUID()) {
       const response = await app.inject({

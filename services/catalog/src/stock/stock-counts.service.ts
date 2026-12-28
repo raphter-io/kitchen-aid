@@ -3,6 +3,7 @@ import { ApiError, withScope } from "@app/shared";
 import { Inject, Injectable } from "@nestjs/common";
 import pg from "pg";
 import { z } from "zod";
+import { record } from "../journal/record.ts";
 import { type Creation, create } from "../writes.ts";
 import { actorOf, type pageQuery, readCursor, toPage } from "./history.ts";
 import {
@@ -58,6 +59,16 @@ export class StockCountsService {
       const id = rows[0]?.id ?? "";
       await insertLines(db, access, id, converted, gaps, usual);
       await insertAdjustments(db, access, id, countedAt, gaps);
+      const zone = await db.query<{ name: string }>(
+        "SELECT name FROM storage_zones WHERE id = $1",
+        [zoneId],
+      );
+      await record(db, access, {
+        action: "added",
+        subject: { type: "count", id, name: zone.rows[0]?.name ?? null },
+        occurredAt: countedAt,
+        lines: { count: id },
+      });
       return read(db, access, id);
     });
   }

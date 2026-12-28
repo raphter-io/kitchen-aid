@@ -61,6 +61,7 @@ export class AccessController {
     return this.#issuer.issue({
       sub: agent.id,
       actor: "agent",
+      name: agent.agent_name,
       establishment: agent.establishment_id,
       permissions: agent.permissions,
     });

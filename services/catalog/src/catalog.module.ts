@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { ItemsController } from "./items/items.controller.ts";
 import { ItemsService } from "./items/items.service.ts";
+import { JournalController } from "./journal/journal.controller.ts";
 import { NeedsService } from "./orders/needs.service.ts";
 import { OrdersController } from "./orders/orders.controller.ts";
 import { OrdersService } from "./orders/orders.service.ts";
@@ -32,6 +33,7 @@ import { SuppliersService } from "./suppliers/suppliers.service.ts";
     OrdersController,
     RecipesController,
     ProductionsController,
+    JournalController,
   ],
   providers: [
     ItemsService,

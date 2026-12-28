@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type FormEvent, useCallback, useState } from "react";
 import { useKitchen } from "../../../components/kitchen.tsx";
 import { Field, Notice } from "../../../components/ui.tsx";
@@ -104,6 +105,12 @@ function Agents() {
       <p>
         Un agent est une IA qui met l’appli à jour pour toi, à partir de ce que tu lui dis. Il n’a
         que les droits cochés ici.
+        {can("stock_movement.view") && (
+          <>
+            {" "}
+            Tout ce qu’il fait est dans <Link href="/journal">le journal</Link>.
+          </>
+        )}
       </p>
       {added && <NewAccess agent={added} close={() => setAdded(undefined)} />}
       {!adding && !added && (

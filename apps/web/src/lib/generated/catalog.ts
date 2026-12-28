@@ -1556,6 +1556,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/journal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who did what, the most recent first
+         * @description Needs `stock_movement.view`. What concerns suppliers, prices and orders is left out
+         *     without `supplier.view`, and what concerns recipes without `recipe.view`.
+         *
+         *     Entries are never changed nor removed. Undoing something adds another entry. Follow
+         *     `nextCursor` to read the rest.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Only what these people or agents did, 50 at most */
+                    actorId?: string[];
+                    /** @description `nextCursor` of the previous page */
+                    cursor?: components["parameters"]["cursor"];
+                    limit?: components["parameters"]["limit"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One page of the journal */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JournalPage"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/journal/actors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who is in the journal
+         * @description Needs `stock_movement.view`. An agent that was given a new access keeps its name but
+         *     changes id: it is listed once, with all its ids.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description People and agents, the last one to have done something first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JournalActor"][];
+                    };
+                };
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/stock-transfers": {
         parameters: {
             query?: never;
@@ -3855,7 +3949,7 @@ export interface components {
             type: "user" | "agent";
             /** Format: uuid */
             id: string;
-            /** @description Not known for agents */
+            /** @description Empty when it is not known yet */
             name: string | null;
         };
         StockCount: {
@@ -4078,6 +4172,75 @@ export interface components {
         };
         StockMovementPage: {
             movements: components["schemas"]["StockMovement"][];
+            nextCursor: string | null;
+        };
+        JournalActor: {
+            /** @enum {string} */
+            type: "user" | "agent";
+            /** @description Empty when it is not known yet */
+            name: string | null;
+            ids: string[];
+            /** Format: date-time */
+            lastSeenAt: string;
+        };
+        /** @description Names and labels are those of that day */
+        JournalValue: string | number | boolean | string[] | null;
+        JournalEntry: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            recordedAt: string;
+            /**
+             * Format: date-time
+             * @description When it took place in the kitchen, for what happens to the stock
+             */
+            occurredAt: string | null;
+            actor: components["schemas"]["Actor"];
+            /** @enum {string} */
+            action: "added" | "changed" | "archived" | "restored" | "cancelled" | "sent" | "received";
+            subject: {
+                /** @enum {string} */
+                type: "item" | "category" | "zone" | "supplier" | "product" | "price" | "order" | "recipe" | "production" | "count" | "receipt" | "issue" | "waste" | "transfer";
+                /**
+                 * Format: uuid
+                 * @description Empty when one entry holds several movements
+                 */
+                id: string | null;
+                /**
+                 * @description As it was called that day. The supplier of an order, the zone of a count (empty
+                 *     for the whole kitchen), nothing for a movement. For a product or a price, the
+                 *     item comes first and the supplier last.
+                 */
+                name: string | null;
+            };
+            /**
+             * @description What was changed, or what something new started with. `contacts` has neither `from`
+             *     nor `to`: people are not kept in a journal.
+             */
+            changes: {
+                field: string;
+                from: components["schemas"]["JournalValue"];
+                to: components["schemas"]["JournalValue"];
+                /** @description Of a quantity. `EUR` for a price */
+                unit: string | null;
+            }[];
+            /** @description What was counted, or what went in and out */
+            lines: {
+                /** Format: uuid */
+                itemId: string;
+                itemName: string;
+                baseUnit: string;
+                /** @description In the base unit. Negative when it goes out */
+                quantity: number;
+                /** @description What the app expected before a count */
+                previous: number | null;
+                zone: string | null;
+                /** @description Where a transfer comes from */
+                fromZone: string | null;
+            }[];
+        };
+        JournalPage: {
+            entries: components["schemas"]["JournalEntry"][];
             nextCursor: string | null;
         };
         Error: {

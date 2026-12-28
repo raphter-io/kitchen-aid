@@ -932,6 +932,32 @@ summary {
   background: var(--soft);
 }
 
+/* The journal: what was done, then by whom, then the facts */
+
+.lines .entry {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.entry strong {
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.entry p {
+  overflow-wrap: anywhere;
+}
+
+.tag {
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 1rem;
+  background: var(--frozen);
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
 /* Two-factor authentication */
 
 code {

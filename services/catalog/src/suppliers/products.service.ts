@@ -4,6 +4,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import pg from "pg";
 import type { z } from "zod";
 import { nameCursor, readNameCursor } from "../cursors.ts";
+import { compare, record } from "../journal/record.ts";
 import { actorOf, readCursor, toPage } from "../stock/history.ts";
 import {
   type Creation,
@@ -114,7 +115,7 @@ export class SupplierProductsService {
       );
       const id = rows[0]?.id ?? "";
       await replacePackagings(db, access, id, body.packagings);
-      return read(db, id);
+      return tell(db, access, id, "added");
     });
   }
 
@@ -131,7 +132,7 @@ export class SupplierProductsService {
         ean: body.ean,
         is_preferred: body.isPreferred,
       });
-      return read(db, id);
+      return tell(db, access, id, "changed", product);
     });
   }
 
@@ -142,15 +143,17 @@ export class SupplierProductsService {
         archived_at: new Date(),
         is_preferred: false,
       });
-      return read(db, id);
+      return tell(db, access, id, "archived");
     });
   }
 
   restore(access: AccessTokenClaims, id: string, version: number): Promise<SupplierProduct> {
     return change(this.#pool, access, async (db) => {
-      checkVersion(await find(db, id), version);
+      // Its supplier or its item can be what is archived.
+      const product = checkVersion(await find(db, id), version);
+      if (!product.archived) return product;
       await updateRow(db, "supplier_products", id, { archived_at: null });
-      return read(db, id);
+      return tell(db, access, id, "restored");
     });
   }
 
@@ -205,6 +208,48 @@ async function find(db: pg.PoolClient, id: string): Promise<SupplierProduct | un
 async function read(db: pg.PoolClient, id: string): Promise<SupplierProduct> {
   const product = await find(db, id);
   if (!product) throw new ApiError(404, "not_found", "Nothing here has this id");
+  return product;
+}
+
+function describe(product: SupplierProduct) {
+  const packagings = product.packagings as unknown as {
+    label: string;
+    baseQuantity: number;
+    isOrdered: boolean;
+    orderMultiple: number;
+    minOrder: number | null;
+    isInvoiceUnit: boolean;
+  }[];
+  const ordered = packagings.filter((it) => it.isOrdered);
+  return {
+    label: product.label as string,
+    brand: product.brand as string | null,
+    reference: product.reference as string | null,
+    ean: product.ean as string | null,
+    isPreferred: product.isPreferred as boolean,
+    packagings: packagings.map((it) => `${it.label} = ${it.baseQuantity} ${product.baseUnit}`),
+    orderedIn: ordered.map((it) => it.label),
+    orderMultiples: ordered.flatMap((it) =>
+      it.orderMultiple === 1 ? [] : [`${it.orderMultiple} × ${it.label}`],
+    ),
+    minOrders: ordered.flatMap((it) => (it.minOrder ? [`${it.minOrder} × ${it.label}`] : [])),
+    invoicedIn: packagings.find((it) => it.isInvoiceUnit)?.label ?? null,
+  };
+}
+
+/** Records the change for the journal. Returns the product as it now stands. */
+async function tell(
+  db: pg.PoolClient,
+  access: AccessTokenClaims,
+  id: string,
+  action: "added" | "changed" | "archived" | "restored",
+  before?: SupplierProduct,
+): Promise<SupplierProduct> {
+  const product = await read(db, id);
+  const edited = action === "added" || action === "changed";
+  const changes = edited ? compare(before && describe(before), describe(product)) : [];
+  const name = `${product.itemName}, ${product.supplierName}`;
+  await record(db, access, { action, subject: { type: "product", id, name }, changes });
   return product;
 }
 
@@ -294,7 +339,7 @@ export async function recordPrice(
     source,
   }: Omit<NewPrice, "validFrom"> & { validFrom?: string | undefined },
 ): Promise<void> {
-  await db.query(
+  const { rows } = await db.query<{ validFrom: string }>(
     `INSERT INTO supplier_prices
        (establishment_id, packaging_id, price, base_quantity, valid_from, source, actor_id, actor_type)
      SELECT k.establishment_id, k.id, $2, k.base_quantity, d.day, $4, $5, $6
@@ -302,7 +347,29 @@ export async function recordPrice(
      WHERE k.id = $1 AND $2::numeric IS DISTINCT FROM (
        SELECT CASE WHEN x.base_quantity = k.base_quantity THEN x.price END
        FROM supplier_prices x WHERE x.packaging_id = k.id AND x.valid_from <= d.day
-       ORDER BY x.valid_from DESC, x.id DESC LIMIT 1)`,
+       ORDER BY x.valid_from DESC, x.id DESC LIMIT 1)
+     RETURNING valid_from::text AS "validFrom"`,
     [packagingId, price, validFrom, source, access.sub, access.actor],
   );
+  const day = rows[0]?.validFrom;
+  if (!day) return;
+  const { rows: told } = await db.query<{ id: string; name: string; previous: number | null }>(
+    `SELECT p.id, concat_ws(', ', i.name, k.label, s.name) AS name,
+       (SELECT x.price::float FROM supplier_prices x
+         WHERE x.packaging_id = k.id AND x.valid_from <= $2::date
+         ORDER BY x.valid_from DESC, x.id DESC OFFSET 1 LIMIT 1) AS previous
+     FROM supplier_product_packagings k JOIN supplier_products p ON p.id = k.product_id
+     JOIN suppliers s ON s.id = p.supplier_id JOIN items i ON i.id = p.item_id
+     WHERE k.id = $1`,
+    [packagingId, day],
+  );
+  const { id = null, name = null, previous = null } = told[0] ?? {};
+  await record(db, access, {
+    action: previous === null ? "added" : "changed",
+    subject: { type: "price", id, name },
+    changes: [
+      { field: "price", from: previous, to: price, unit: "EUR" },
+      { field: "validFrom", from: null, to: day, unit: null },
+    ],
+  });
 }

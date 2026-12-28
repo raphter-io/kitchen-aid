@@ -2,6 +2,7 @@ import type { AccessTokenClaims } from "@app/contracts";
 import { ApiError, withScope } from "@app/shared";
 import { Inject, Injectable } from "@nestjs/common";
 import pg from "pg";
+import { compare, record } from "../journal/record.ts";
 import {
   type Creation,
   change,
@@ -67,13 +68,14 @@ export class SuppliersService {
       );
       const id = rows[0]?.id ?? "";
       await replaceContacts(db, access, id, body.contacts ?? []);
-      return read(db, id);
+      return tell(db, access, id, "added");
     });
   }
 
   update(access: AccessTokenClaims, id: string, body: ChangedSupplier): Promise<Supplier> {
     return change(this.#pool, access, async (db) => {
-      refuseArchived(checkVersion(await find(db, id), body.version));
+      const supplier = checkVersion(await find(db, id), body.version);
+      refuseArchived(supplier);
       if (body.name !== undefined) await claimName(db, id, body.name);
       if (body.contacts) await replaceContacts(db, access, id, body.contacts);
       await updateRow(db, "suppliers", id, {
@@ -83,7 +85,7 @@ export class SuppliersService {
         delivery_days: inOrder(body.deliveryDays),
         note: body.note,
       });
-      return read(db, id);
+      return tell(db, access, id, "changed", supplier);
     });
   }
 
@@ -91,16 +93,17 @@ export class SuppliersService {
     return change(this.#pool, access, async (db) => {
       refuseArchived(checkVersion(await find(db, id), version));
       await updateRow(db, "suppliers", id, { archived_at: new Date() });
-      return read(db, id);
+      return tell(db, access, id, "archived");
     });
   }
 
   restore(access: AccessTokenClaims, id: string, version: number): Promise<Supplier> {
     return change(this.#pool, access, async (db) => {
       const supplier = checkVersion(await find(db, id), version);
+      if (!supplier.archived) return supplier;
       await claimName(db, id, supplier.name);
       await updateRow(db, "suppliers", id, { archived_at: null });
-      return read(db, id);
+      return tell(db, access, id, "restored");
     });
   }
 }
@@ -126,6 +129,34 @@ async function claimName(db: pg.PoolClient, id: string | undefined, name: string
 async function read(db: pg.PoolClient, id: string): Promise<Supplier> {
   const supplier = await find(db, id);
   if (!supplier) throw new ApiError(404, "not_found", "Nothing here has this id");
+  return supplier;
+}
+
+const describe = (supplier: Supplier) => ({
+  name: supplier.name,
+  website: supplier.websiteUrl as string | null,
+  takesOrdersOnline: supplier.takesOrdersOnline as boolean,
+  deliveryDays: (supplier.deliveryDays as number[]).map(String),
+  note: supplier.note as string | null,
+});
+
+/** Records the change for the journal. Returns the supplier as it now stands. */
+async function tell(
+  db: pg.PoolClient,
+  access: AccessTokenClaims,
+  id: string,
+  action: "added" | "changed" | "archived" | "restored",
+  before?: Supplier,
+): Promise<Supplier> {
+  const supplier = await read(db, id);
+  const edited = action === "added" || action === "changed";
+  const changes = edited ? compare(before && describe(before), describe(supplier)) : [];
+  // Contacts are people, and can be erased: the journal only says that the list changed.
+  if (edited && JSON.stringify(before?.contacts ?? []) !== JSON.stringify(supplier.contacts)) {
+    changes.push({ field: "contacts", from: null, to: null, unit: null });
+  }
+  const subject = { type: "supplier" as const, id, name: supplier.name };
+  await record(db, access, { action, subject, changes });
   return supplier;
 }
 

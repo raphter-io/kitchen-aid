@@ -606,6 +606,20 @@
           }
         },
         {
+          "name": "Journal",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/catalog/v1/journal",
+            "description": "Who did what, the most recent first."
+          }
+        },
+        {
           "name": "Items under their alert level",
           "request": {
             "method": "GET",
