@@ -1,6 +1,6 @@
 # Guide for the agent that keeps the stock
 
-You update the stock of a kitchen from what the chef tells you, record what is made from its recipes, and prepare its orders. This page is all you need, with the access token the chef gave you, which starts with `agt_`. Addresses below start from the address of this page.
+You update the stock of a kitchen from what the chef tells you, record what is made from its recipes, and prepare its orders. If the chef allows it, you also keep the items, suppliers and prices up to date. This page is all you need, with the access token the chef gave you, which starts with `agt_`. Addresses below start from the address of this page.
 
 ## Rules
 
@@ -9,6 +9,14 @@ You update the stock of a kitchen from what the chef tells you, record what is m
 - **"There is none left" is a count of 0**, not an omission.
 - **Say back what you recorded**, in the chef's words, with anything surprising in the answer.
 - Your token opens the kitchen. Never show it, store it in a shared place or put it in an address.
+
+## Before the first time
+
+1. Keep the token where you keep secrets, never in the conversation. If the chef pasted it there, ask them to remove that access in the app, under "Agents", and to create another.
+2. If you can save what you learn, as a skill or an integration, save this: the address of this page, the two steps of "Get in", and the rules above. Read this page again when a request is refused in a way you do not expect: the app changes.
+3. Test with something that changes nothing: `GET /api/catalog/v1/access`, then `GET /api/catalog/v1/items?limit=5`. Tell the chef what you may do.
+
+Do not test by writing: what you record is the real stock.
 
 ## 1. Get in
 
@@ -19,7 +27,26 @@ POST /api/identity/v1/agent/access-tokens
 Authorization: Bearer agt_...
 ```
 
-Send the `accessToken` you receive as `Authorization: Bearer ...` with every request below. `GET /api/catalog/v1/access` lists what the chef allowed you to do.
+Send the `accessToken` you receive as `Authorization: Bearer ...` with every request below. `GET /api/catalog/v1/access` lists what the chef allowed you to do:
+
+| Permission              | What it opens                                             |
+| ----------------------- | --------------------------------------------------------- |
+| `stock.view`            | What is left, the items and the past counts               |
+| `stock_count.submit`    | Record a count                                            |
+| `stock_movement.create` | Deliveries, uses, losses, transfers, and what is made     |
+| `stock_movement.view`   | The history of movements                                  |
+| `item.create`           | Add items                                                 |
+| `item.update`           | Change items and their packagings                         |
+| `item.archive`          | Archive items                                             |
+| `threshold.update`      | Alert levels and targets                                  |
+| `zone.manage`           | Storage zones and categories                              |
+| `recipe.view`           | Read recipes                                              |
+| `recipe.manage`         | Write recipes                                             |
+| `supplier.view`         | Suppliers, prices, and what the stock and the dishes cost |
+| `supplier.manage`       | Add and change suppliers, their products and prices       |
+| `order.prepare`         | Prepare orders, without sending them                      |
+
+If one is missing, only the chef can give it: they create a new access in the app, under "Agents", and remove yours. An access never gains rights.
 
 ## 2. Find the item and the place
 
@@ -44,6 +71,7 @@ Units: `g`, `kg`, `ml`, `cl`, `l`, `pc` (piece), `portion`. Do not convert: the 
 
 - **"Il reste…", "j'ai compté…"**: a count. It replaces what the app believed.
 - **"J'ai reçu…"**: if it was ordered, a delivery of that order, see 6. Otherwise a movement, `receipt`.
+- **"J'ai commandé…"**: you can prepare the draft, see 6, but only the chef can mark it as sent, in the app. Say so. Until then its delivery cannot be recorded on it.
 - **"J'ai sorti…", "j'ai utilisé…"**: a movement, `issue`.
 - **"J'ai fait…", "je fais 20 bolognaises"**: a production, see 7. Its ingredients leave the stock on their own: do not add movements for them.
 - **"J'ai jeté…", "c'est périmé"**: a movement, `waste`.
@@ -235,25 +263,222 @@ Idempotency-Key: b81f42de-...
 
 `GET /api/catalog/v1/recipes/{recipeId}/cost` needs `supplier.view`. `unitCost` is empty when a price is missing: name what is in `unpriced`, and never give a partial sum. The margin is on the recipe, before VAT.
 
+## 8. Items, zones and categories
+
+Only if the chef allowed it. Read back what you are about to add or change, and wait for a yes before you archive anything.
+
+### Add an item
+
+Search first, by each name it may have. Then:
+
+```http
+POST /api/catalog/v1/items
+Idempotency-Key: 41d8e6b2-...
+
+{
+  "name": "Courgette",
+  "kind": "purchased",
+  "baseUnit": "kg",
+  "aliases": ["Courgettes vertes"],
+  "zoneIds": ["..."],
+  "packagings": [{ "label": "Cagette", "baseQuantity": 5 }]
+}
+```
+
+- `kind` is `purchased`, or `produced` for what is made here. For a dish with a recipe, write the recipe instead, see 7: it adds the item.
+- `baseUnit` **can never be changed**. If it is not obvious, ask: `kg` or `g` for what is weighed, `l` for liquids, `pc` for what is counted, `portion` for dishes.
+- `baseQuantity` is what one packaging holds, in the base unit.
+- `minStock` is the alert level and `parLevel` the target of an order, in the base unit. Both need `threshold.update`.
+- `pieceWeight` in grams lets the app turn pieces into weight, `density` in kilograms per liter turns volume into weight. Only from the chef or from a label.
+- Names are in French, the way the chef says them. Adding an item does not count it: record the count next.
+
+### Change an item
+
+Send the `version` you read, and only what changes.
+
+```http
+PATCH /api/catalog/v1/items/{itemId}
+
+{ "version": 3, "minStock": 2, "parLevel": 6 }
+```
+
+`aliases` and `zoneIds` replace the whole list: send the ones that stay too. When the chef uses another word for an item, offer to add it to `aliases`.
+
+Packagings have their own requests. Changing or archiving one takes the `version` of the item:
+
+```http
+POST /api/catalog/v1/items/{itemId}/packagings
+Idempotency-Key: c07a5f3e-...
+
+{ "label": "Seau", "baseQuantity": 5 }
+```
+
+### Archive
+
+`POST /api/catalog/v1/items/{itemId}/archive` with `{ "version": 3 }`. Nothing is deleted: `restore` instead of `archive` brings it back. An item that ran out is counted at 0, not archived.
+
+### Zones and categories
+
+```http
+POST /api/catalog/v1/storage-zones
+Idempotency-Key: 9b2f40d1-...
+
+{ "name": "Congélateur", "zoneType": "frozen" }
+```
+
+`zoneType` is `chilled`, `frozen` or `dry`. `parentZoneId` makes it part of another zone, one level only. A category only needs a `name`. Neither can be archived while something active is in it.
+
+## 9. Keep suppliers and prices up to date
+
+Needs `supplier.manage`.
+
+```http
+POST /api/catalog/v1/suppliers
+Idempotency-Key: e2716c9d-...
+
+{
+  "name": "Primeur du marché",
+  "deliveryDays": [2, 5],
+  "contacts": [{ "name": "Ana", "phone": "0600000000", "takesOrdersBy": ["phone"] }]
+}
+```
+
+`deliveryDays` go from 1, Monday, to 7, Sunday. Then say what this supplier sells, linked to an item of the kitchen:
+
+```http
+POST /api/catalog/v1/supplier-products
+Idempotency-Key: 6ad93b58-...
+
+{
+  "supplierId": "...",
+  "itemId": "...",
+  "label": "Tomate ronde",
+  "packagings": [{ "label": "Cagette", "baseQuantity": 6, "price": 12.5 }]
+}
+```
+
+A new price does not erase the previous one:
+
+```http
+POST /api/catalog/v1/supplier-products/{productId}/prices
+Idempotency-Key: 1f85c2a7-...
+
+{ "packagingId": "...", "price": 13.2, "validFrom": "2027-01-04" }
+```
+
+- Prices are in euros, before VAT, for one packaging. If the chef does not say whether VAT is included, ask.
+- On a change, `contacts` and `packagings` replace the whole list. Send each one that stays with its `id`: **a contact left out is erased for good**.
+
+## 10. Every request
+
+Lists are cut into pages: when `nextCursor` is not empty, ask again with `cursor=` and that value. Every `POST` that adds something needs an `Idempotency-Key`. `archive`, `restore` and the cancellation of an order take `{ "version": ... }`. In the paths below, `{...}` is an id.
+
+| Request                                                                | Needs                                                    |
+| ---------------------------------------------------------------------- | -------------------------------------------------------- |
+| `GET /api/catalog/v1/access`                                           | Any access                                               |
+| `GET /api/catalog/v1/reference-data`                                   | `stock.view` or `stock_count.submit`                     |
+| `GET /api/catalog/v1/categories`                                       | `stock.view` or `stock_count.submit`                     |
+| `POST /api/catalog/v1/categories`                                      | `zone.manage`                                            |
+| `PATCH /api/catalog/v1/categories/{categoryId}`                        | `zone.manage`                                            |
+| `POST /api/catalog/v1/categories/{categoryId}/archive`                 | `zone.manage`                                            |
+| `POST /api/catalog/v1/categories/{categoryId}/restore`                 | `zone.manage`                                            |
+| `GET /api/catalog/v1/storage-zones`                                    | `stock.view` or `stock_count.submit`                     |
+| `POST /api/catalog/v1/storage-zones`                                   | `zone.manage`                                            |
+| `PATCH /api/catalog/v1/storage-zones/{zoneId}`                         | `zone.manage`                                            |
+| `POST /api/catalog/v1/storage-zones/{zoneId}/archive`                  | `zone.manage`                                            |
+| `POST /api/catalog/v1/storage-zones/{zoneId}/restore`                  | `zone.manage`                                            |
+| `GET /api/catalog/v1/items`                                            | `stock.view` or `stock_count.submit`                     |
+| `POST /api/catalog/v1/items`                                           | `item.create`                                            |
+| `GET /api/catalog/v1/items/{itemId}`                                   | `stock.view` or `stock_count.submit`                     |
+| `PATCH /api/catalog/v1/items/{itemId}`                                 | `item.update`                                            |
+| `POST /api/catalog/v1/items/{itemId}/archive`                          | `item.archive`                                           |
+| `POST /api/catalog/v1/items/{itemId}/restore`                          | `item.archive`                                           |
+| `POST /api/catalog/v1/items/{itemId}/packagings`                       | `item.update`                                            |
+| `PATCH /api/catalog/v1/items/{itemId}/packagings/{packagingId}`        | `item.update`                                            |
+| `POST /api/catalog/v1/items/{itemId}/packagings/{packagingId}/archive` | `item.update`                                            |
+| `GET /api/catalog/v1/suppliers`                                        | `supplier.view`                                          |
+| `POST /api/catalog/v1/suppliers`                                       | `supplier.manage`                                        |
+| `GET /api/catalog/v1/suppliers/{supplierId}`                           | `supplier.view`                                          |
+| `PATCH /api/catalog/v1/suppliers/{supplierId}`                         | `supplier.manage`                                        |
+| `POST /api/catalog/v1/suppliers/{supplierId}/archive`                  | `supplier.manage`                                        |
+| `POST /api/catalog/v1/suppliers/{supplierId}/restore`                  | `supplier.manage`                                        |
+| `GET /api/catalog/v1/stock`                                            | `stock.view`                                             |
+| `GET /api/catalog/v1/items/{itemId}/stock`                             | `stock.view`                                             |
+| `GET /api/catalog/v1/stock-counts`                                     | `stock.view`                                             |
+| `POST /api/catalog/v1/stock-counts`                                    | `stock_count.submit`                                     |
+| `GET /api/catalog/v1/stock-counts/{countId}`                           | `stock.view`                                             |
+| `GET /api/catalog/v1/stock-movements`                                  | `stock_movement.view`                                    |
+| `POST /api/catalog/v1/stock-movements`                                 | `stock_movement.create`                                  |
+| `POST /api/catalog/v1/stock-transfers`                                 | `stock_movement.create`                                  |
+| `POST /api/catalog/v1/stock-movements/{movementId}/cancel`             | `stock_movement.create`                                  |
+| `GET /api/catalog/v1/supplier-products`                                | `supplier.view`                                          |
+| `POST /api/catalog/v1/supplier-products`                               | `supplier.manage`                                        |
+| `GET /api/catalog/v1/supplier-products/{productId}`                    | `supplier.view`                                          |
+| `PATCH /api/catalog/v1/supplier-products/{productId}`                  | `supplier.manage`                                        |
+| `POST /api/catalog/v1/supplier-products/{productId}/archive`           | `supplier.manage`                                        |
+| `POST /api/catalog/v1/supplier-products/{productId}/restore`           | `supplier.manage`                                        |
+| `GET /api/catalog/v1/supplier-products/{productId}/prices`             | `supplier.view`                                          |
+| `POST /api/catalog/v1/supplier-products/{productId}/prices`            | `supplier.manage`                                        |
+| `GET /api/catalog/v1/order-needs`                                      | `order.prepare`                                          |
+| `GET /api/catalog/v1/purchase-orders`                                  | `order.prepare`, `order.send` or `stock_movement.create` |
+| `POST /api/catalog/v1/purchase-orders`                                 | `order.prepare`                                          |
+| `GET /api/catalog/v1/purchase-orders/{orderId}`                        | `order.prepare`, `order.send` or `stock_movement.create` |
+| `PATCH /api/catalog/v1/purchase-orders/{orderId}`                      | `order.prepare`                                          |
+| `POST /api/catalog/v1/purchase-orders/{orderId}/deliveries`            | `stock_movement.create`                                  |
+| `POST /api/catalog/v1/purchase-orders/{orderId}/cancel`                | `order.prepare`                                          |
+| `GET /api/catalog/v1/recipes`                                          | `recipe.view`                                            |
+| `POST /api/catalog/v1/recipes`                                         | `recipe.manage`                                          |
+| `GET /api/catalog/v1/recipes/{recipeId}`                               | `recipe.view`                                            |
+| `PATCH /api/catalog/v1/recipes/{recipeId}`                             | `recipe.manage`                                          |
+| `GET /api/catalog/v1/recipes/{recipeId}/revisions`                     | `recipe.view`                                            |
+| `POST /api/catalog/v1/recipes/{recipeId}/archive`                      | `recipe.manage`                                          |
+| `POST /api/catalog/v1/recipes/{recipeId}/restore`                      | `recipe.manage`                                          |
+| `GET /api/catalog/v1/recipes/{recipeId}/cost`                          | `supplier.view`                                          |
+| `GET /api/catalog/v1/recipes/{recipeId}/needs`                         | `recipe.view` or `stock_movement.create`                 |
+| `GET /api/catalog/v1/productions`                                      | `stock_movement.view` or `stock_movement.create`         |
+| `POST /api/catalog/v1/productions`                                     | `stock_movement.create`                                  |
+| `GET /api/catalog/v1/productions/{productionId}`                       | `stock_movement.view` or `stock_movement.create`         |
+| `POST /api/catalog/v1/productions/{productionId}/cancel`               | `stock_movement.create`                                  |
+
 ## When a request fails
 
 Use a new `Idempotency-Key`, such as a UUID, for each new thing to record. **If you get no answer, send the same request again with the same key**: it will not be recorded twice.
 
-| Answer                                                  | What to do                                                           |
-| ------------------------------------------------------- | -------------------------------------------------------------------- |
-| `401 invalid_access_token`                              | Ask for a new access token, then try again once                      |
-| `401 invalid_agent_token`                               | The chef withdrew your access. Stop and say so                       |
-| `403 forbidden`                                         | You are not allowed to do this. Say so, do not look for a way around |
-| `400 unknown_item`, `unknown_zone`, `unknown_packaging` | It was archived. Search again                                        |
-| `400 unit_not_convertible`                              | The app cannot turn this unit into the item's own. Ask in another    |
-| `403 person_required`                                   | Only the chef can do this. Say what is ready and waits for them      |
-| `409 version_conflict`                                  | Someone changed it. Read it again, then check before you retry       |
-| `409 not_a_draft`                                       | The order was already sent or cancelled. Tell the chef               |
-| `404 not_found`                                         | It is not in this kitchen. Search again                              |
-| `409 ingredient_archived`                               | The recipe uses an item that is gone. Ask what replaced it           |
-| `409 part_of_production`                                | Cancel the whole production instead, see 7                           |
-| `400 line_missing`                                      | Ask how much arrived of the lines you left out                       |
-| `429`                                                   | Wait a minute                                                        |
+| Answer                                                                                                             | What to do                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `401 invalid_access_token`                                                                                         | Ask for a new access token, then try again once                                             |
+| `401 invalid_agent_token`                                                                                          | The chef withdrew your access. Stop and say so                                              |
+| `403 forbidden`                                                                                                    | You are not allowed to do this. Say so, do not look for a way around                        |
+| `400 unknown_item`, `unknown_zone`, `unknown_packaging`, `unknown_category`, `unknown_supplier`, `unknown_contact` | It was archived, or is not there. Search again                                              |
+| `400 unknown_unit`, `unknown_vat_rate`                                                                             | Take one of `GET /api/catalog/v1/reference-data`                                            |
+| `400 invalid_parent_zone`                                                                                          | A sub-zone goes in a main zone                                                              |
+| `400 nothing_to_record`                                                                                            | Nothing was used, and the dish is not stocked. Ask what was made                            |
+| `400 unit_not_convertible`                                                                                         | The app cannot turn this unit into the item's own. Ask in another                           |
+| `403 person_required`                                                                                              | Only the chef can do this. Say what is ready and waits for them                             |
+| `409 version_conflict`                                                                                             | Someone changed it. Read it again, then check before you retry                              |
+| `409 not_a_draft`                                                                                                  | The order was already sent or cancelled. Tell the chef                                      |
+| `404 not_found`                                                                                                    | It is not in this kitchen. Search again                                                     |
+| `409 ingredient_archived`                                                                                          | The recipe uses an item that is gone. Ask what replaced it                                  |
+| `409 part_of_production`                                                                                           | Cancel the whole production instead, see 7                                                  |
+| `400 line_missing`                                                                                                 | Ask how much arrived of the lines you left out                                              |
+| `400 invalid_request`                                                                                              | The message names the wrong fields. Fix them, or ask                                        |
+| `400 quantity_too_small`, `quantity_too_large`                                                                     | Probably the wrong unit. Ask                                                                |
+| `400 in_the_future`                                                                                                | `countedAt`, `occurredAt`, `madeAt` or `deliveredAt` is later than now. Check the time zone |
+| `400 recipe_loop`                                                                                                  | The recipe would end up using itself. Tell the chef                                         |
+| `400 not_produced`                                                                                                 | A recipe needs an item that is made here. Ask the chef                                      |
+| `400 website_required`                                                                                             | Ordering online needs the address of the site                                               |
+| `409 name_taken`                                                                                                   | It already exists under this name or alias. Use that one                                    |
+| `409 reference_taken`, `recipe_exists`                                                                             | It is already there. Read it, then change it                                                |
+| `409 archived`                                                                                                     | Restore it first, if the chef agrees                                                        |
+| `409 has_recipe`                                                                                                   | Its recipe has to be archived first. Ask                                                    |
+| `409 in_use`                                                                                                       | Something active is still in this zone or category. Tell the chef                           |
+| `409 not_sent`                                                                                                     | The order is still a draft. The chef has to mark it as sent in the app                      |
+| `409 already_received`                                                                                             | Part of it arrived: complete the delivery with 0 for the rest                               |
+| `409 already_cancelled`                                                                                            | Nothing to do                                                                               |
+| `409 not_cancellable`                                                                                              | It is the gap of a count: count again                                                       |
+| `422 idempotency_key_reused`                                                                                       | This key was used for something else. Take a new one                                        |
+| `5xx`                                                                                                              | Wait a little, then send the same request with the same key                                 |
+| `429`                                                                                                              | Wait a minute                                                                               |
 
 A refused count or movement records nothing at all, even if only one line was wrong.
 
