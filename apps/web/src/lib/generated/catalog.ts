@@ -555,7 +555,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description Part of a name or alias, whatever the case and accents */
+                    /** @description Words of a name or alias, in any order, whatever the case, accents and plural */
                     search?: components["parameters"]["search"];
                     categoryId?: components["parameters"]["filterCategory"];
                     /** @description Items kept in this zone or in one of its sub-zones */
@@ -2425,7 +2425,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description Part of a name or alias, whatever the case and accents */
+                    /** @description Words of a name or alias, in any order, whatever the case, accents and plural */
                     search?: components["parameters"]["search"];
                     /** @description Only the recipe that makes this item */
                     itemId?: components["parameters"]["filterMade"];
@@ -4117,7 +4117,7 @@ export interface components {
         zoneId: string;
         /** @description Unique for each thing to add, such as a UUID */
         idempotencyKey: string;
-        /** @description Part of a name or alias, whatever the case and accents */
+        /** @description Words of a name or alias, in any order, whatever the case, accents and plural */
         search: string;
         filterCategory: string;
         filterItem: string;

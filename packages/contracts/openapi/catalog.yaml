@@ -1535,7 +1535,7 @@ components:
         name: search,
         in: query,
         schema: { type: string, minLength: 1, maxLength: 100 },
-        description: "Part of a name or alias, whatever the case and accents",
+        description: "Words of a name or alias, in any order, whatever the case, accents and plural",
       }
     filterCategory: { name: categoryId, in: query, schema: { type: string, format: uuid } }
     filterItem: { name: itemId, in: query, schema: { type: string, format: uuid } }

@@ -71,6 +71,7 @@ test("a recipe is written the way the kitchen says it, and adds the dish", async
   expect(await get(`/v1/items/${recipe.itemId}`)).toMatchObject({ kind: "produced" });
   expect(await get(`/v1/recipes/${recipe.id}`)).toEqual(recipe);
   expect((await get("/v1/recipes?search=BOLO")).recipes).toHaveLength(1);
+  expect((await get("/v1/recipes?search=bolognaises")).recipes).toHaveLength(1);
   expect((await get("/v1/recipes?search=lasagne")).recipes).toEqual([]);
   expect((await get(`/v1/recipes?ingredientId=${beef}`)).recipes).toHaveLength(1);
   expect((await get(`/v1/recipes?ingredientId=${recipe.itemId}`)).recipes).toEqual([]);
