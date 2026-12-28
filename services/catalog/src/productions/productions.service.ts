@@ -2,6 +2,7 @@ import type { AccessTokenClaims } from "@app/contracts";
 import { ApiError, withScope } from "@app/shared";
 import { Inject, Injectable } from "@nestjs/common";
 import pg from "pg";
+import { record } from "../journal/record.ts";
 import type { Recipe } from "../recipes/recipes.schemas.ts";
 import { readRecipe, refuseHidden } from "../recipes/recipes.service.ts";
 import { seesCosts } from "../stock/costs.ts";
@@ -136,6 +137,12 @@ export class ProductionsService {
         };
         await insert(db, access, "production_in", time, [dish]);
       }
+      await record(db, access, {
+        action: "added",
+        subject: { type: "production", id, name: recipe.name },
+        occurredAt: time,
+        lines: { production: id },
+      });
       return readProduction(db, access, id);
     });
   }
@@ -163,11 +170,17 @@ export class ProductionsService {
   /** Puts everything back at once: the ingredients in, the dish out. */
   cancel(access: AccessTokenClaims, id: string): Promise<Production> {
     return change(this.#pool, access, async (db) => {
-      const { cancelled } = await readProduction(db, access, id);
+      const { cancelled, name, madeAt } = await readProduction(db, access, id);
       if (cancelled) {
         throw new ApiError(409, "already_cancelled", "This production is already cancelled");
       }
       await reverse(db, access, "source_id", id);
+      await record(db, access, {
+        action: "cancelled",
+        subject: { type: "production", id, name: name as string },
+        occurredAt: madeAt as Date,
+        lines: { production: id },
+      });
       return readProduction(db, access, id);
     });
   }

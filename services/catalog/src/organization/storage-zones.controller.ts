@@ -16,6 +16,7 @@ import pg from "pg";
 import { z } from "zod";
 import { CurrentAccess, RequireOneOf } from "../access/token.guard.ts";
 import { flag, name, version, versionOnly } from "../fields.ts";
+import { compare, record } from "../journal/record.ts";
 import {
   change,
   checkVersion,
@@ -81,7 +82,7 @@ export class StorageZonesController {
          VALUES ($1, $2, $3, $4) RETURNING id`,
         [access.establishment, body.name, body.zoneType, body.parentZoneId],
       );
-      return announce(db, access, rows[0]?.id ?? "");
+      return announce(db, access, rows[0]?.id ?? "", "added");
     });
   }
 
@@ -94,14 +95,15 @@ export class StorageZonesController {
   ) {
     const body = parseBody(changedZone, request);
     return change(this.#pool, access, async (db) => {
-      refuseArchived(checkVersion(await find(db, id), body.version));
+      const zone = checkVersion(await find(db, id), body.version);
+      refuseArchived(zone);
       await checkParent(db, id, body.parentZoneId);
       await updateRow(db, "storage_zones", id, {
         name: body.name,
         zone_type: body.zoneType,
         parent_zone_id: body.parentZoneId,
       });
-      return announce(db, access, id);
+      return announce(db, access, id, "changed", zone);
     });
   }
 
@@ -125,7 +127,7 @@ export class StorageZonesController {
       );
       if (rowCount) throw new ApiError(409, "in_use", "Items or sub-zones are still in this zone");
       await updateRow(db, "storage_zones", id, { archived_at: new Date() });
-      return announce(db, access, id);
+      return announce(db, access, id, "archived");
     });
   }
 
@@ -140,9 +142,10 @@ export class StorageZonesController {
     const { version } = parseBody(versionOnly, request);
     return change(this.#pool, access, async (db) => {
       const zone = checkVersion(await find(db, id), version);
+      if (!zone.archived) return zone;
       await checkParent(db, id, zone.parentZoneId);
       await updateRow(db, "storage_zones", id, { archived_at: null });
-      return announce(db, access, id);
+      return announce(db, access, id, "restored");
     });
   }
 }
@@ -167,13 +170,27 @@ async function checkParent(
   }
 }
 
+const describe = async (db: pg.PoolClient, { name, zoneType, parentZoneId }: StorageZone) => ({
+  name,
+  zoneType,
+  parentZone: parentZoneId ? ((await find(db, parentZoneId))?.name ?? null) : null,
+});
+
+/** Records the change for the journal and for the other services. */
 async function announce(
   db: pg.PoolClient,
   access: AccessTokenClaims,
   id: string,
+  action: "added" | "changed" | "archived" | "restored",
+  before?: StorageZone,
 ): Promise<StorageZone> {
   const zone = await find(db, id);
   if (!zone) throw new Error("The storage zone just written is missing");
+  const edited = action === "added" || action === "changed";
+  const changes = edited
+    ? compare(before && (await describe(db, before)), await describe(db, zone))
+    : [];
+  await record(db, access, { action, subject: { type: "zone", id, name: zone.name }, changes });
   await appendEvent(db, {
     type: storageZoneSaved.shape.type.value,
     data: {

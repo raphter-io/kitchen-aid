@@ -3,6 +3,7 @@ import { ApiError, appendEvent, withScope } from "@app/shared";
 import { Inject, Injectable } from "@nestjs/common";
 import pg from "pg";
 import { nameCursor, readNameCursor } from "../cursors.ts";
+import { compare, record, type Snapshot } from "../journal/record.ts";
 import {
   type Creation,
   change,
@@ -127,7 +128,7 @@ export class ItemsService {
         density: body.density,
         piece_weight: body.pieceWeight,
       });
-      return announce(db, access, id);
+      return announce(db, access, id, "changed", item);
     });
   }
 
@@ -135,7 +136,7 @@ export class ItemsService {
     return change(this.#pool, access, async (db) => {
       refuseArchived(checkVersion(await find(db, id), version));
       await updateRow(db, "items", id, { archived_at: new Date() });
-      return announce(db, access, id);
+      return announce(db, access, id, "archived");
     });
   }
 
@@ -155,7 +156,7 @@ export class ItemsService {
          WHERE id = $1`,
         [id],
       );
-      return announce(db, access, id);
+      return announce(db, access, id, "restored");
     });
   }
 
@@ -165,11 +166,12 @@ export class ItemsService {
     creation: Creation<NewPackaging>,
   ): Promise<Item> {
     return create(this.#pool, access, creation, async (db) => {
-      const item = await find(db, id);
-      refuseArchived(checkVersion(item, item?.version ?? 0));
+      const found = await find(db, id);
+      const item = checkVersion(found, found?.version ?? 0);
+      refuseArchived(item);
       await insertPackaging(db, access, id, creation.body);
       await updateRow(db, "items", id, {});
-      return announce(db, access, id);
+      return announce(db, access, id, "changed", item);
     });
   }
 
@@ -216,7 +218,7 @@ export class ItemsService {
       }
       await work(db);
       await updateRow(db, "items", id, {});
-      return announce(db, access, id);
+      return announce(db, access, id, "changed", item);
     });
   }
 }
@@ -254,7 +256,7 @@ export async function insertItem(
   for (const packaging of body.packagings ?? []) {
     await insertPackaging(db, access, id, packaging);
   }
-  return announce(db, access, id);
+  return announce(db, access, id, "added");
 }
 
 async function find(db: pg.PoolClient, id: string): Promise<Item | undefined> {
@@ -264,10 +266,56 @@ async function find(db: pg.PoolClient, id: string): Promise<Item | undefined> {
   return rows[0]?.item;
 }
 
-/** Records the change for the other services. Returns the item as it now stands. */
-async function announce(db: pg.PoolClient, access: AccessTokenClaims, id: string): Promise<Item> {
+/** An item as the journal tells it. */
+async function describe(db: pg.PoolClient, item: Item): Promise<Snapshot> {
+  const { rows } = await db.query<{ category: string | null; zones: string[] }>(
+    `SELECT (SELECT name FROM categories WHERE id = $1) AS category,
+       ARRAY(SELECT name FROM storage_zones WHERE id = ANY ($2::uuid[]) ORDER BY name) AS zones`,
+    [item.categoryId, item.zoneIds],
+  );
+  const unit = item.baseUnit as string;
+  const packagings = item.packagings as {
+    label: string;
+    baseQuantity: number;
+    isCountDefault: boolean;
+  }[];
+  const amount = (value: unknown, of = unit) => ({ value: value as number | null, unit: of });
+  return {
+    name: item.name,
+    kind: item.kind,
+    baseUnit: unit,
+    category: rows[0]?.category ?? null,
+    zones: rows[0]?.zones ?? [],
+    aliases: item.aliases as string[],
+    minStock: amount(item.minStock),
+    parLevel: amount(item.parLevel),
+    packagings: packagings.map((it) => `${it.label} = ${it.baseQuantity} ${unit}`),
+    countedIn: packagings.find((it) => it.isCountDefault)?.label ?? null,
+    vatRate: item.vatRate as string | null,
+    shelfLifeDays: item.shelfLifeDays as number | null,
+    density: item.density as number | null,
+    pieceWeight: amount(item.pieceWeight, "g"),
+  };
+}
+
+/**
+ * Records the change for the journal and for the other services. Returns the item as it now
+ * stands. `before` is what it was, when it was edited.
+ */
+async function announce(
+  db: pg.PoolClient,
+  access: AccessTokenClaims,
+  id: string,
+  action: "added" | "changed" | "archived" | "restored",
+  before?: Item,
+): Promise<Item> {
   const item = await find(db, id);
   if (!item) throw new Error("The item just written is missing");
+  const edited = action === "added" || action === "changed";
+  const changes = edited
+    ? compare(before && (await describe(db, before)), await describe(db, item))
+    : [];
+  await record(db, access, { action, subject: { type: "item", id, name: item.name }, changes });
   await appendEvent(db, {
     type: itemSaved.shape.type.value,
     data: {

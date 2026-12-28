@@ -4,6 +4,7 @@ import { ApiError, withScope } from "@app/shared";
 import { createParamDecorator, type ExecutionContext } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
 import pg from "pg";
+import { rememberAgent } from "./journal/record.ts";
 
 const nameTaken = () => new ApiError(409, "name_taken", "This name is already used");
 
@@ -28,14 +29,16 @@ const REFUSALS: Readonly<Record<string, () => ApiError>> = {
 /** Runs a change on behalf of the caller, in one transaction. */
 export async function change<Result>(
   pool: pg.Pool,
-  { establishment: establishmentId }: AccessTokenClaims,
+  access: AccessTokenClaims,
   work: (db: pg.PoolClient) => Promise<Result>,
 ): Promise<Result> {
+  const { establishment: establishmentId } = access;
   try {
     return await withScope(pool, { establishmentId }, async (db) => {
       // One change at a time in an establishment. Rules that span several rows, such as
       // names that must not clash with aliases, can then be checked before writing.
       await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [establishmentId]);
+      await rememberAgent(db, access);
       return work(db);
     });
   } catch (error) {

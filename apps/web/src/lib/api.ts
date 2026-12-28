@@ -27,6 +27,8 @@ export type ChangeRecipe = catalog["schemas"]["ChangeRecipe"];
 export type RecipeNeed = catalog["schemas"]["RecipeNeeds"]["lines"][number];
 export type NewProduction = catalog["schemas"]["NewProduction"];
 export type Production = catalog["schemas"]["Production"];
+export type JournalEntry = catalog["schemas"]["JournalEntry"];
+export type JournalActor = catalog["schemas"]["JournalActor"];
 export type Category = catalog["schemas"]["Category"];
 export type ReferenceData = catalog["schemas"]["ReferenceData"];
 

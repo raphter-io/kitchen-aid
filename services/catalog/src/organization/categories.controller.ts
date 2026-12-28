@@ -16,6 +16,7 @@ import pg from "pg";
 import { z } from "zod";
 import { CurrentAccess, RequireOneOf } from "../access/token.guard.ts";
 import { flag, name, version, versionOnly } from "../fields.ts";
+import { compare, record } from "../journal/record.ts";
 import {
   change,
   checkVersion,
@@ -79,7 +80,7 @@ export class CategoriesController {
          RETURNING id`,
         [access.establishment, body.name, body.position],
       );
-      return find(db, rows[0]?.id ?? "");
+      return tell(db, access, rows[0]?.id ?? "", "added");
     });
   }
 
@@ -92,9 +93,10 @@ export class CategoriesController {
   ) {
     const { version, ...columns } = parseBody(changedCategory, request);
     return change(this.#pool, access, async (db) => {
-      refuseArchived(checkVersion(await find(db, id), version));
+      const category = checkVersion(await find(db, id), version);
+      refuseArchived(category);
       await updateRow(db, "categories", id, columns);
-      return find(db, id);
+      return tell(db, access, id, "changed", category);
     });
   }
 
@@ -115,7 +117,7 @@ export class CategoriesController {
       );
       if (rowCount) throw new ApiError(409, "in_use", "Items still have this category");
       await updateRow(db, "categories", id, { archived_at: new Date() });
-      return find(db, id);
+      return tell(db, access, id, "archived");
     });
   }
 
@@ -129,12 +131,32 @@ export class CategoriesController {
   ) {
     const { version } = parseBody(versionOnly, request);
     return change(this.#pool, access, async (db) => {
-      checkVersion(await find(db, id), version);
+      const category = checkVersion(await find(db, id), version);
+      if (!category.archived) return category;
       await updateRow(db, "categories", id, { archived_at: null });
-      return find(db, id);
+      return tell(db, access, id, "restored");
     });
   }
 }
 
 const find = async (db: pg.PoolClient, id: string) =>
   (await db.query<Category>(`${SELECT} WHERE id = $1`, [id])).rows[0];
+
+const describe = ({ name, position }: Category) => ({ name, position });
+
+/** Records the change for the journal. Returns the category as it now stands. */
+async function tell(
+  db: pg.PoolClient,
+  access: AccessTokenClaims,
+  id: string,
+  action: "added" | "changed" | "archived" | "restored",
+  before?: Category,
+): Promise<Category> {
+  const category = await find(db, id);
+  if (!category) throw new Error("The category just written is missing");
+  const edited = action === "added" || action === "changed";
+  const changes = edited ? compare(before && describe(before), describe(category)) : [];
+  const subject = { type: "category" as const, id, name: category.name };
+  await record(db, access, { action, subject, changes });
+  return category;
+}

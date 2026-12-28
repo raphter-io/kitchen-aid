@@ -4,6 +4,7 @@ import { ApiError, withScope } from "@app/shared";
 import { Inject, Injectable } from "@nestjs/common";
 import pg from "pg";
 import { z } from "zod";
+import { record as recordInJournal } from "../journal/record.ts";
 import { type Creation, change, create } from "../writes.ts";
 import { seesCosts } from "./costs.ts";
 import { actorOf, pageQuery, readCursor, toPage } from "./history.ts";
@@ -106,7 +107,7 @@ export class StockMovementsService {
         transferId: null,
         totalPrice: lines[index]?.totalPrice,
       }));
-      return insert(db, access, type, time, rows);
+      return tell(db, access, "added", await insert(db, access, type, time, rows));
     });
   }
 
@@ -122,7 +123,7 @@ export class StockMovementsService {
           { itemId, zoneId: toZoneId, quantity: base, transferId },
         ];
       });
-      return insert(db, access, "transfer", time, rows);
+      return tell(db, access, "added", await insert(db, access, "transfer", time, rows));
     });
   }
 
@@ -148,9 +149,10 @@ export class StockMovementsService {
       if (movement.productionId) {
         throw new ApiError(409, "part_of_production", "Cancel the whole production");
       }
-      return movement.transferId
-        ? reverse(db, access, "transfer_group_id", movement.transferId)
-        : reverse(db, access, "id", id);
+      const undone = movement.transferId
+        ? await reverse(db, access, "transfer_group_id", movement.transferId)
+        : await reverse(db, access, "id", id);
+      return tell(db, access, "cancelled", undone);
     });
   }
 
@@ -167,6 +169,28 @@ export class StockMovementsService {
     const page = toPage(rows, query.limit, (row) => row.occurredAt);
     return { movements: page.rows, nextCursor: page.nextCursor };
   }
+}
+
+/** Records in the journal what was just said in one go. */
+async function tell(
+  db: pg.PoolClient,
+  access: AccessTokenClaims,
+  action: "added" | "cancelled",
+  told: { movements: Movement[] },
+) {
+  const [first] = told.movements;
+  if (!first) return told;
+  await recordInJournal(db, access, {
+    action,
+    subject: {
+      type: first.type as "receipt" | "issue" | "waste" | "transfer",
+      id: told.movements.length === 1 ? first.id : null,
+      name: null,
+    },
+    occurredAt: first.occurredAt,
+    lines: { movements: told.movements.map(({ id }) => id) },
+  });
+  return told;
 }
 
 export async function checkZones(db: pg.PoolClient, zoneIds: string[]): Promise<void> {

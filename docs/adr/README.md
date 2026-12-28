@@ -29,3 +29,4 @@ One record per choice that is costly to undo: the context, the decision and its 
 | [0023](0023-productions.md)             | Productions                                      | Accepted |
 | [0024](0024-recipe-costs.md)            | Cost of a recipe                                 | Accepted |
 | [0025](0025-counting-without-a-zone.md) | Counting without saying where                    | Accepted |
+| [0026](0026-journal.md)                 | Journal of who did what                          | Accepted |

@@ -178,6 +178,15 @@ async function createRestaurant(name: string): Promise<Restaurant> {
        VALUES ($1, $2, 1, 100, true, now(), $1, 'user')`,
       recipe,
     );
+    await db.query(
+      "INSERT INTO agent_replicas (establishment_id, agent_id, name) VALUES ($1, $1, 'Helper')",
+      [id],
+    );
+    await insert(
+      `INSERT INTO journal_entries
+         (establishment_id, actor_id, actor_type, action, subject_type)
+       VALUES ($1, $1, 'user', 'added', 'count')`,
+    );
     return { id, butter, fridge };
   });
 }
@@ -205,6 +214,8 @@ const TENANT_TABLES = [
   "recipe_revisions",
   "recipe_lines",
   "productions",
+  "agent_replicas",
+  "journal_entries",
 ];
 
 test.each(TENANT_TABLES)("%s: an establishment only sees its own rows", async (table) => {
@@ -330,6 +341,8 @@ test.each([
   ["rewrite a price", "UPDATE supplier_prices SET price = 1"],
   ["rewrite what a recipe said", "UPDATE recipe_lines SET net_quantity = 1"],
   ["rewrite a production", "UPDATE productions SET quantity = 1"],
+  ["rewrite the journal", "UPDATE journal_entries SET actor_type = 'user'"],
+  ["erase the journal", "DELETE FROM journal_entries"],
   ["add a unit", "INSERT INTO units VALUES ('x', 'x', 'count', NULL, 9)"],
   ["turn isolation off", "ALTER TABLE items DISABLE ROW LEVEL SECURITY"],
 ])("the service cannot %s", async (_, sql) => {
@@ -367,6 +380,43 @@ test("an event that arrives late does not bring an old name back", async () => {
   expect(member.rows).toEqual([{ display_name: "New name" }]);
   const establishment = await inside(camping.id, "SELECT name FROM establishment_replicas");
   expect(establishment.rows).toEqual([{ name: "Camping des Pins" }]);
+});
+
+test("the journal starts with what is already known", async () => {
+  const options = {
+    databaseUrl: container.getConnectionUri(),
+    dir: migrations,
+    migrationsTable: "schema_migrations",
+    log: () => {},
+  };
+  await runner({ ...options, direction: "down", file: "20270101100000_create-journal" });
+  await runMigrations(options.databaseUrl, migrations);
+
+  const { rows } = await inside(
+    camping.id,
+    `SELECT action, subject_type AS type, subject_name AS name, changes, lines
+     FROM journal_entries ORDER BY subject_type`,
+  );
+  const line = { itemName: "Beurre doux", baseUnit: "g", previous: null, fromZone: null };
+  expect(rows).toMatchObject([
+    { action: "added", type: "count", name: "Chambre froide" },
+    { action: "added", type: "order", name: "Grossiste", lines: [] },
+    {
+      action: "added",
+      type: "price",
+      name: "Beurre doux, Carton, Grossiste",
+      changes: [
+        { field: "price", from: null, to: 40, unit: "EUR" },
+        { field: "validFrom", to: "2026-01-01" },
+      ],
+    },
+    { action: "added", type: "production", name: "Beurre doux", lines: [{ quantity: 100 }] },
+    { action: "added", type: "receipt", name: null, lines: [{ ...line, quantity: 500 }] },
+    { action: "added", type: "recipe", name: "Beurre doux" },
+  ]);
+  expect(rows[0].lines).toEqual([
+    { ...line, itemId: camping.butter, quantity: 1000, zone: "Chambre froide" },
+  ]);
 });
 
 // Last: it empties the database.

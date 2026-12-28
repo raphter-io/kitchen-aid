@@ -2,6 +2,7 @@ import type { AccessTokenClaims } from "@app/contracts";
 import { ApiError, withScope } from "@app/shared";
 import { Inject, Injectable } from "@nestjs/common";
 import pg from "pg";
+import { compare, record } from "../journal/record.ts";
 import { actorOf, readCursor, toPage } from "../stock/history.ts";
 import { happenedAt } from "../stock/quantities.ts";
 import { checkZones, insert, usualZones } from "../stock/stock-movements.service.ts";
@@ -74,7 +75,7 @@ export class OrdersService {
       );
       const id = rows[0]?.id ?? "";
       await replaceLines(db, access, id, supplierId, lines);
-      return read(db, access, id);
+      return tell(db, access, id, "added");
     });
   }
 
@@ -87,7 +88,7 @@ export class OrdersService {
         expected_on: body.expectedOn,
         note: body.note,
       });
-      return read(db, access, id);
+      return tell(db, access, id, "changed", order);
     });
   }
 
@@ -113,7 +114,7 @@ export class OrdersService {
         sent_by: access.sub,
         sent_through: through,
       });
-      return read(db, access, id);
+      return tell(db, access, id, "sent", order);
     });
   }
 
@@ -136,14 +137,14 @@ export class OrdersService {
       if (complete && order.lines.some((it) => !told.has(it.packagingId) && !it.received)) {
         throw new ApiError(400, "line_missing", "Say how much arrived of each line, 0 included");
       }
-      await putInStock(db, access, id, time, lines);
+      const movements = await putInStock(db, access, id, time, lines);
       for (const { packagingId, price } of lines) {
         if (price !== undefined) await recordInvoicePrice(db, access, packagingId, price, time);
       }
       await updateRow(db, "purchase_orders", id, {
         ...(complete && { status: "received", received_at: time }),
       });
-      return read(db, access, id);
+      return tell(db, access, id, "received", order, { occurredAt: time, lines: { movements } });
     });
   }
 
@@ -163,7 +164,7 @@ export class OrdersService {
         refuseUnlessDraft(order);
       }
       await updateRow(db, "purchase_orders", id, { status: "cancelled" });
-      return read(db, access, id);
+      return tell(db, access, id, "cancelled");
     });
   }
 }
@@ -190,6 +191,34 @@ async function read(db: pg.PoolClient, access: AccessTokenClaims, id: string): P
   const { rows } = await db.query<Order>(`${SELECT} WHERE o.id = $1`, [id]);
   const [order] = await withLines(db, access, rows);
   if (!order) throw new ApiError(404, "not_found", "Nothing here has this id");
+  return order;
+}
+
+const describe = (order: Order) => ({
+  expectedOn: order.expectedOn as string | null,
+  note: order.note as string | null,
+  products: order.lines.map((it) => `${it.quantity} × ${it.packagingLabel}, ${it.itemName}`),
+  sentThrough: order.sentThrough as string | null,
+  // Said only when nothing more is expected.
+  complete: order.status === "received",
+});
+
+/** Records the change for the journal. Returns the order as it now stands. */
+async function tell(
+  db: pg.PoolClient,
+  access: AccessTokenClaims,
+  id: string,
+  action: "added" | "changed" | "sent" | "received" | "cancelled",
+  before?: Order,
+  delivery?: { occurredAt: Date; lines: { movements: string[] } },
+): Promise<Order> {
+  const order = await read(db, access, id);
+  await record(db, access, {
+    action,
+    subject: { type: "order", id, name: order.supplierName as string },
+    changes: action === "cancelled" ? [] : compare(before && describe(before), describe(order)),
+    ...delivery,
+  });
   return order;
 }
 
@@ -264,7 +293,7 @@ async function putInStock(
   orderId: string,
   time: Date,
   lines: NewDelivery["lines"],
-): Promise<void> {
+): Promise<string[]> {
   const { rows } = await db.query<{
     id: string;
     itemId: string;
@@ -308,7 +337,9 @@ async function putInStock(
       },
     ];
   });
-  if (arrived.length > 0) await insert(db, access, "receipt", time, arrived);
+  if (arrived.length === 0) return [];
+  const { movements } = await insert(db, access, "receipt", time, arrived);
+  return movements.map(({ id }) => id);
 }
 
 /**
